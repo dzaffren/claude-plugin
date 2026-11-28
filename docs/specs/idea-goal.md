@@ -380,7 +380,7 @@ The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
 
 ### Chunks
 
-Single chunk: the build does not split. The skill text and the check share the formats in `goal.md`, and the test fixtures need the check to exist.
+`Single chunk`: the build does not split. The skill text and the check share the formats in `goal.md`, and the test fixtures need the check to exist.
 
 ### Risks
 
