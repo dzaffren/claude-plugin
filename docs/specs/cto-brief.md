@@ -1,6 +1,6 @@
 # cto-brief
 
-**Version:** v1 · **Status:** Draft · **Type:** Enhancement · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Refined · **Type:** Enhancement · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/goal-thread/shape.md
 **Depends on:** `idea-goal` — the Goal part of each stop, and the `## Goal` section that the file brief sits on
@@ -228,6 +228,141 @@ The Stop hook adds these lines to its "Spec gate check failed:" list:
 ```
 
 The check judges only a doc that is new on this branch, as the goal check does (D181). It cannot see whether the brief is up to date.
+
+## Technical plan
+
+### Approach
+
+A new reference, `references/brief.md`, holds the Interface section: the four parts, the tags, the table of stops and the `## Brief` format. Each stage's stop points to it, as the stops point to `goal.md` after idea-goal. The `goal.py` check from idea-goal gains the brief check, so one script reads the top of each new doc.
+
+Relies on: the Stop hooks judge only the docs this work touched (D35), every unknown at a pause is asked in the question prompt (D39), `/build` and `/review` never stop to ask (D42), each stage prints its whole stop in the terminal (D163), the terminal draws diagrams in ASCII (D23), idea-goal's goal check on new docs only (D181), and the entries drafted below (D184, D185).
+
+```mermaid
+flowchart TB
+    subgraph refs["references/"]
+        BR["brief.md (new)"]
+        GO["goal.md (idea-goal)"]
+    end
+    subgraph skills["skills/"]
+        SH["shape/SKILL.md"]
+        SP["spec/SKILL.md and spec-template.md"]
+        BU["build, review, ship SKILL.md"]
+    end
+    SH -- "stop layout, ## Brief" --> BR
+    SP -- "stop layout, ## Brief" --> BR
+    BU -- "stop layout, ## Brief" --> BR
+    BR -- "the Goal part" --> GO
+    VG["verify-gates.sh"] -- "touched docs" --> GP["lib/goal.py check"]
+    GP -- "## Brief, then ## Goal" --> D["new shape.md or {slice}.md"]
+```
+
+The skills read the stop layout from `brief.md`, and `brief.md` takes the Goal part from `goal.md`. At Stop, `goal.py` reads the brief and the goal at the top of each new doc.
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant C as Claude in /build
+    participant F as docs/specs/refund-csv.md
+    participant V as verify-gates.sh
+    participant G as goal.py
+    C->>F: Status Built, rows for the choices made alone
+    C->>F: rewrite ## Brief: Updated by /build, Your call, Next /review
+    C->>U: Goal, Where we are, Your call, Next
+    C->>V: the turn ends
+    V->>G: check <project> <docs>
+    G-->>V: no finding: ## Brief is first, ## Goal is next
+    V-->>C: exit 0
+```
+
+1. `/build` finishes and writes its rows into the spec.
+2. It rewrites `## Brief` with the same Where we are, Your call and Next that it is about to print.
+3. It prints the four parts to the user.
+4. At Stop, `goal.py` reads the top of the doc. The brief is there, so the turn passes.
+
+Think of the handover sheet at a hospital shift change. Each nurse fills the same four boxes, in the same order: why the patient is here, what changed, what the next nurse must decide, and what to do next. The sheet also stays on the bed. The analogy stops working at the check: a script sees that the boxes are filled, not that they are true.
+
+### Changes
+
+| File | What changes | Why |
+| ---- | ------------ | --- |
+| `plugins/zuko/references/brief.md` | New. The Interface section, word for word, from "A stop in the terminal" to "The brief at the top of a doc". | Scenarios 1 to 4 |
+| `plugins/zuko/skills/shape/SKILL.md:117` | The step 6 template gets `## Brief` after the Project type line, right above `## Goal`. The terminal print at `:160` becomes the four parts, as `brief.md` says for `/shape`. | Scenarios 1, 4 |
+| `plugins/zuko/skills/spec/SKILL.md:75`, `:168`, `:234` | Each pause's stop prints the four parts, and rewrites `## Brief`, as `brief.md` says for that pause. | Scenarios 1, 2, 4 |
+| `plugins/zuko/skills/spec/references/spec-template.md:9` | A `## Brief` section after the two-sentence summary, right above `## Goal`. | Scenario 4 |
+| `plugins/zuko/skills/build/SKILL.md:135` | Step 7 prints the four parts and rewrites `## Brief`. Your call lists each `Decided alone` row with its Undo. | Scenario 3 |
+| `plugins/zuko/skills/review/SKILL.md:163` | The report layout goes under Where we are. Your call lists the choices made alone. The brief is rewritten with the fix commits. | Scenario 3 |
+| `plugins/zuko/skills/ship/SKILL.md:41`, `:160`, `:213`, `:242` | The refresh rewrites `## Brief` as it will read after the merge: Shipped, and the next slice's `/spec` command. The asks before the push and the merge, and the last reply, print the four parts. | Scenarios 1, 4 |
+| `plugins/zuko/scripts/lib/goal.py` | `check` also reads a new doc's first `## ` heading. It prints the three messages in the Interface section when `## Brief` is missing, not first, missing a part, or not right above `## Goal`. | Scenario 5 |
+| `plugins/zuko/scripts/tests/test-brief.sh` | New. The `goal.py` brief cases, and a check that each of the five skills names `brief.md` at its stops. | Scenarios 1 to 5 |
+| `plugins/zuko/scripts/tests/test-e2e-cto-brief.sh` | New e2e test. | All |
+| The five test files that idea-goal gives a Goal | Each new doc fixture also gets a short `## Brief` above its Goal. | Keeps the suite green |
+
+Reusing: idea-goal's `goal.py` walk, its base-branch test and its `path TAB message` output. `stop_scope.base_commit` and `fence.closes`, through `goal.py`. In the tests: `run.sh`'s `expect_exit`, `expect_match` and `expect_no_match`, and the `new_repo` and `g` helpers as `test-stop-scope.sh:10` defines them. The PR's own Your call rows come from `pr_body.py render`, unchanged (`scripts/lib/pr_body.py:143`).
+
+### Earn-it
+
+| Added | Triggered by |
+| ----- | ------------ |
+| `references/brief.md` | Scenarios 1 to 4: nine stops in five skills print the same four parts. One file keeps them the same. `goal.md` holds the goal formats, and a stop layout is a separate rule. |
+| The brief check in `goal.py` | Scenario 5, and the user's answer to check the brief (O3). It reads the same top of the same new docs as the goal check, so it adds no script and no git call. |
+
+No config option, no new dependency, no new hook.
+
+### Non-functionals
+
+|                      |                                                                               |
+| -------------------- | ----------------------------------------------------------------------------- |
+| **Load**             | No new process: the brief check runs inside the `goal.py` call that idea-goal adds. |
+| **Breaks first**     | Nothing at 10 times the docs. The check reads a few lines at the top of each new doc. |
+| **Security surface** | None new. `goal.py` reads the same paths, under `docs/specs/`, that `stop_scope.py` lists. |
+| **Proof it works**   | "has no ## Brief at its top" in a "Spec gate check failed:" list, the first time a new spec is saved without one. And the next real stop prints the four labels. |
+| **Rollout**          | Ships in the next zuko release, with no flag. Rollback: revert the commit. Without the check, the skill text still asks for the brief. |
+
+### Test plan
+
+Each test runs in a scratch git repo with a `main` branch and a work branch, because the verdict depends on what is on the base branch.
+
+| Scenario | Test | Command |
+| -------- | ---- | ------- |
+| 1. A pause prints the four parts | `test-brief.sh`: `spec/SKILL.md` names `brief.md` at the three pauses; `brief.md` has the four labels in order | `bash plugins/zuko/scripts/tests/run.sh test-brief` |
+| 2. Each item says how it fits the goal | `test-brief.sh`: `brief.md` has both tags, and the rule that a tagged item is still asked | same |
+| 3. A stage that never asks lists its choices | `test-brief.sh`: `build` and `review` name `brief.md`, and `brief.md` has "Your call: none" | same |
+| 4. The brief at the top, kept current | `test-brief.sh`: the shape template and `spec-template.md` have `## Brief` right above `## Goal`; `ship` rewrites it in the refresh | same |
+| 5. The check | `test-brief.sh`: no Brief, a Brief second, a Brief with no Your call, and a Brief with Problem between it and Goal each fail; an old spec with no Brief passes | same |
+| What Claude prints at a real stop | by hand, at the next real `/spec` pause | — |
+
+**E2E:** `test-e2e-cto-brief.sh`. In a scratch repo with `docs/specs/rm-forms.md` on `main`, it writes a new `docs/specs/refund-csv.md` with a Goal and no Brief, and runs `verify-gates.sh`. It expects exit 2 and "has no ## Brief at its top". It adds the Brief from the Interface section, runs the gate again, and expects exit 0. The old rm-forms spec gets no line. Run it with `bash plugins/zuko/scripts/tests/run.sh test-e2e-cto-brief`.
+
+The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
+
+### Chunks
+
+`Single chunk`: the build does not split. The skill text, `brief.md` and the check share one format, and `goal.py` comes from idea-goal.
+
+### Risks
+
+| Risk | Mitigation |
+| ---- | ---------- |
+| The four parts are a prompt rule, and no script sees a reply. A stop may skip a part. | One file holds the layout, and each stop points to it. The user checks it at the next real `/spec` pause. |
+| A brief in a file can be out of date: a stop rewrites it, but a hand edit does not. | Each brief names its Updated stop. The next stop rewrites it. |
+| This plan rests on `goal.py` and `goal.md`, which idea-goal has not built yet. | This branch starts from `feat/idea-goal`, and builds after idea-goal merges. |
+| The numbers of the two decisions below assume that idea-goal records its three first (D181 to D183, then D184 and D185). | `/build` takes the next free numbers, and edits the spec to match. |
+
+### Decisions to record
+
+## D184 · 2026-11-28 · Every stop prints Goal, Where we are, Your call and Next, with the details under Where we are
+
+Why: each stage ended in its own layout, and the user had to find what was decided and what waited for them (goal-thread shape O4). The same four parts at every stop let the user read each reply to the end. Nothing is cut, because the user opens no other place (D163, O1).
+Rejected: a fifth Details part (the details move away from the change that they explain, O1), details in the file only (the user does not open other places, O1), the four parts in every reply (progress notes get long, O4), a length cap (a short reply must never cost detail, shape "Not doing").
+Source: specs/cto-brief.md
+Status: active
+
+## D185 · 2026-11-28 · Each new shape and spec opens with a ## Brief right above ## Goal, and the Stop hook checks it
+
+Why: the user wanted the same brief at the top of each doc (shape O6). The Goal is written once, under the brief, so it is not copied twice (O2). One section is one thing for the check to find (O6). A prompt rule alone drifted before, as ste-voice showed (O3).
+Rejected: the four parts in the file (the goal twice, O2), three `## ` headings (three things to find, O6), the brief after Problem in a shape (shapes and specs then start differently, O5), a prompt rule only (O3).
+Source: specs/cto-brief.md
+Status: active
 
 ## Open items
 
