@@ -363,9 +363,9 @@ Rejected: a tick written without the user (shape O10), a point met when its firs
 Source: specs/goal-check.md
 Status: active
 
-## D189 · 2026-11-28 · The PR body shows a Scenarios table after Review, and the 300-word count leaves it out
+## D189 · 2026-11-28 · /ship builds the PR body from the spec: Your call, then Review, then a Scenarios table, then what ships; the 300-word count leaves the table out
 
-Why: the board used to show each scenario next to its test, and the user asked for that table in the PR body (shape O20, D169). A table reads at a glance, so the word count stays on the prose (O6). The rest of the body order stays as it was decided before (D46).
+Why: the board used to show each scenario next to its test, and the user asked for that table in the PR body (shape O20, D169). A table reads at a glance, so the word count stays on the prose (O6). The rest is kept from the earlier rule: Your call and Review come word for word from the spec, so the body is the same after a new session, and the prose from Review down stays at 300 words or fewer.
 Rejected: no table, as the earlier PR body rule said (shape O20 asks for it, O6), the table inside the 300 words (What ships and Verify by hand get cut, O6), the table in the spec's Review section only (the PR's reader does not see it, O6).
 Supersedes: D46
 Source: specs/goal-check.md
