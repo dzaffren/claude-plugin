@@ -9,18 +9,18 @@
 
 ## Brief
 
-_Updated 2026-11-28 by /spec goal-check pause 1._
+_Updated 2026-11-28 by /spec goal-check pause 2._
 
 **Where we are**
 
-- Pause 1 is written: 5 scenarios, and the slice test passes.
-- 4 questions answered, 0 open.
+- Pause 2 is written: the lines under each point, the tick question, the PR table and the `/status` line.
+- 5 questions answered, 0 open.
 
 **Your call**
 
-- Approve pause 1. Fits Done when 2.
+- Approve pause 2. Fits Done when 2.
 
-**Next:** pause 2, the exact text of a tick, the PR table and the `/status` line.
+**Next:** pause 3, the technical plan.
 
 ## Goal
 
@@ -130,6 +130,111 @@ Scenario: The last slice ships, and the idea is done
 - A tick that `/ship` writes without the user (shape O10).
 - A check that the proof is true. `/ship` names the test, and the user judges it.
 
+## Interface
+
+Three readers: the user answers each tick at `/ship`, the PR's reader sees the test table, and `/status` reads the lines under each point.
+
+```mermaid
+flowchart LR
+    SH["shape.md: Completes column, ## Goal points"] -- "points this slice completes" --> SP["/ship, before the push"]
+    SF["{slice}.md Test plan: Scenario, Test, Point"] -- "scenarios and their points" --> SP
+    SP -- "Is point 1 met? Proof: ..." --> U((User))
+    U -- "Yes, met / No, not met" --> SP
+    SP -- "Met or Owed line under each point" --> SH
+    SP -- "## Scenarios table" --> PR[PR body]
+    SH -- "Met and Owed lines" --> ST["/status goal line"]
+```
+
+`/ship` reads the points from the shape, and the scenarios from the spec. It asks the user each tick, writes the answer under the point, and puts the table in the PR body. `/status` reads the lines under each point.
+
+1. `/ship refund-csv` reads Completes `1, 2` in the shape.
+2. vat-columns also lists point 2 and is not Shipped, so `/ship` asks only about point 1.
+3. The user confirms point 1. `/ship` writes its Met line, and an Owed line under point 2.
+4. The PR body gets the scenario table, and `/status` shows "1 of 3 points met".
+
+**Like:** a stamp card at a coffee shop. Each visit adds a stamp, the card shows the empty boxes, and a full card means a free coffee.
+
+**Where it stops:** a shop stamps the card without asking. Here each stamp waits for the user's yes.
+
+### The lines under each point
+
+Each point in the shape's `## Goal` gets one line under it, indented three spaces. `/ship` rewrites these lines at each ship. Nothing else in the Goal changes.
+
+```markdown
+Done when:
+
+1. **Any month.** Finance picks a month and gets every refund in it.
+   Met 2026-12-10 by refund-csv: test-e2e-refund-csv exports March and gets all 41 refunds.
+2. **Opens in a spreadsheet.** The file opens in Excel and Google Sheets with no fix-up.
+   Owed by vat-columns.
+3. **No engineer.** Finance does it alone, with no ticket.
+   Yours to judge, after the last slice.
+```
+
+| Line | When |
+| ---- | ---- |
+| `Met {date} by {slice}: {proof}.` | The user confirmed the tick. |
+| `Owed by {slice}, {slice}.` | A slice that lists the point has not shipped. |
+| `Owed by {slice}. Not met at {slice} on {date}: {the user's reason}.` | The user said no, and named the slice that owes it now. |
+| `Yours to judge, after the last slice.` | The point says "You judge this point", and slices are left. |
+
+A shape with no lines yet has shipped nothing. `/status` works out the owed slices from the Completes column.
+
+### The tick at `/ship`
+
+The ticks are part of the stop before the push (cto-brief). Each one is a question in the question prompt:
+
+```text
+Your call
+  1. Point 1, Any month: is it met?                fits Done when 1
+     Proof: test-e2e-refund-csv exports March and gets all 41 refunds.
+  2. Push feat/refund-csv?
+```
+
+The answers are "Yes, met (Recommended)" and "No, not met". A typed reply is the reason it is not met. After a no, `/ship` asks "Which slice owes point 1 now?", with each slice that is not Shipped, then "A new slice, through /shape continue".
+
+### The PR body table
+
+The spec's Test plan table gains a Point column, written at pause 3. A scenario that serves no point has `—`:
+
+```markdown
+| Scenario | Test | Command | Point |
+| --- | --- | --- | --- |
+| 1. Export November | test-e2e-refund-csv.sh | run.sh test-e2e-refund-csv | 1 |
+| 2. A month with no refunds | test-refund-csv.sh | run.sh test-refund-csv | — |
+```
+
+The PR body gets a `## Scenarios` section after `## Review`:
+
+```markdown
+## Scenarios
+
+| Scenario | Test | Result | Point |
+| --- | --- | --- | --- |
+| 1. Export November | test-e2e-refund-csv.sh | pass | 1 |
+| 2. A month with no refunds | test-refund-csv.sh | pass | — |
+```
+
+An old spec with no Point column shows `—` in each row.
+
+### The `/status` goal line
+
+Under each idea's header, `/status` prints the goal count, then one line for each point:
+
+```text
+IDEA: refund export                       docs/specs/refund-export/shape.md
+  goal: 1 of 3 points met
+    1  Any month               met by refund-csv
+    2  Opens in a spreadsheet  owed by vat-columns
+    3  No engineer             yours to judge
+```
+
+When every point is met, the count line says `goal: 3 of 3 points met, done`. An old shape with no goal says `goal: none, older shape`.
+
+### The idea is done
+
+When the last point is met, the stop after the push says `refund-export is done: all 3 points are met.` The shape's Status line becomes `**Status:** Done`.
+
 ## Open items
 
 | ID  | What | Type     | Raised at | Owner | Status | Answer |
@@ -138,6 +243,7 @@ Scenario: The last slice ships, and the idea is done
 | O2  | A point that two slices complete: is it met when the first one ships? | question | spec p1 | user | Resolved | No. It stays owed until every slice that lists it has shipped. 2026-11-28 |
 | O3  | The user says a proposed point is not met. What happens? | question | spec p1 | user | Resolved | The point stays owed. `/ship` asks which slice owes it now, and the ship goes ahead. 2026-11-28 |
 | O4  | What marks an idea as done? | question | spec p1 | user | Resolved | `/ship` says so, and sets the shape's Status to `Done`. The checks learn the new Status. 2026-11-28 |
+| O5  | Where does a spec say which point each scenario serves? | question | spec p2 | user | Resolved | A Point column in the spec's Test plan table, written at pause 3. 2026-11-28 |
 
 ## Glossary
 
