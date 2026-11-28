@@ -159,7 +159,7 @@ flowchart LR
 
 ### The `## Goal` section in a shape
 
-It goes right after `## Problem`, as in `docs/specs/goal-thread/shape.md`.
+It goes right before `## Problem`, so that a shape and a spec start the same way. `cto-brief` puts its brief right above it (cto-brief O5). The goal-thread shape is older, and keeps its Goal after Problem.
 
 ```markdown
 ## Goal
@@ -328,7 +328,7 @@ Think of a passport office that checks only new passports. An old passport is ne
 | ---- | ------------ | --- |
 | `plugins/zuko/references/goal.md` | New. The Interface section, word for word: the Goal format in a shape and in a spec, the Completes column, the read-back, the stop opening, the "does not fit the goal" line, and how `/shape continue` changes a goal. | Scenarios 1 to 4 |
 | `plugins/zuko/skills/shape/SKILL.md:65` | "Usually three to five questions" goes. Step 1 asks until the three lock tests pass, then prints the read-back from `goal.md`. | Scenario 1 |
-| `plugins/zuko/skills/shape/SKILL.md:117` | The step 6 template gains `## Goal` after `## Problem`, and the Completes column in the slice table. The terminal print at `:160` opens with the goal. | Scenarios 1, 3 |
+| `plugins/zuko/skills/shape/SKILL.md:117` | The step 6 template gains `## Goal` before `## Problem`, and the Completes column in the slice table. The terminal print at `:160` opens with the goal. | Scenarios 1, 3 |
 | `plugins/zuko/skills/shape/SKILL.md:175` | Resuming: a request to change the goal runs the read-back again, adds a Resolved row, and copies the new goal into each spec that is not Shipped. | Scenario 4 |
 | `plugins/zuko/skills/spec/SKILL.md:32` | Orient: copy the shape's goal and mark this slice's points from its Completes cell. With no shape, or an old shape with no goal, pause 1 asks for one. This holds on the short route too (O12). | Scenario 2 |
 | `plugins/zuko/skills/spec/SKILL.md:75`, `:168`, `:234` | Each pause's stop opens with the goal, as `goal.md` says. An answer that would change it gets the "does not fit the goal" line. | Scenarios 3, 4 |
