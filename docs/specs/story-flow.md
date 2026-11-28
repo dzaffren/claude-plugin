@@ -142,6 +142,10 @@ flowchart LR
 
 Claude reads the story rule in `voice.md` and writes the section. The check reads the saved doc and names each part that is missing. A stop tells its story with the same labels.
 
+**Like:** a recipe card with four boxes: ingredients, steps, what it tastes like, and what not to swap. A blank box is easy to spot.
+
+**Where it stops:** a cook can tell whether a box is filled well. The check sees only that each box is filled.
+
 ### A story in a doc
 
 ```markdown
