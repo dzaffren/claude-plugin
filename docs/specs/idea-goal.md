@@ -140,6 +140,134 @@ Scenario: A new shape or spec with no Goal fails the check
 - Stories and analogies outside the read-back: `story-flow`, slice 5.
 - `/release` and the helper stages (shape O30).
 
+## Interface
+
+Three readers use the goal: the user reads it at each stop, Claude copies it from doc to doc, and the Stop hook checks it.
+
+```mermaid
+flowchart LR
+    SH["/shape step 6"] -- "writes ## Goal and the Completes column" --> SD["shape.md"]
+    SD -- "goal line, points, Completes cell" --> SP["/spec pause 1"]
+    SP -- "writes ## Goal, points marked" --> SF["{slice}.md"]
+    SF -- "goal line and points" --> ST["stop reply: /spec, /build, /review, /ship"]
+    SD -- "## Goal, ## Slices header" --> GC["verify-gates.sh goal check"]
+    SF -- "## Goal" --> GC
+    GC -- "one line for each finding" --> C[Claude]
+```
+
+`/shape` writes the goal, and `/spec` copies it with this slice's points marked. Each stop reads it from the spec. The goal check reads both docs and tells Claude what is missing.
+
+### The `## Goal` section in a shape
+
+It goes right after `## Problem`, as in `docs/specs/goal-thread/shape.md`.
+
+```markdown
+## Goal
+
+**Locked:** 2026-12-02, by the user after the read-back.
+
+Finance pulls any month of refunds into a spreadsheet, without asking an engineer.
+
+Done when:
+
+1. **Any month.** Finance picks a month and gets every refund in it.
+2. **Opens in a spreadsheet.** The file opens in Excel and Google Sheets with no fix-up.
+3. **No engineer.** Finance does it alone, with no ticket.
+```
+
+- One goal line, then two to four numbered points.
+- Each point starts with a short bold name, so a stop can name it.
+- A point is written so that it can be checked. Its yes-or-no test is said in the read-back, not written in the doc (O10).
+
+### The Completes column
+
+The slice table gets a Completes column, right after Slice:
+
+```markdown
+| # | Slice | Completes | What ships | Why this order |
+|---|-------|-----------|------------|----------------|
+| 1 | refund-csv | 1, 2 | ... | ... |
+| 2 | finance-button | 3 | ... | ... |
+| 3 | vat-columns | none | ... | ... |
+```
+
+Each Completes cell is point numbers, such as `1` or `1, 2`, or the word `none`. Each number is a point in the Goal. Text such as "supports 1 and 4" fails the check, so `goal-check` can read the cell with no guess (O8).
+
+### The `## Goal` section in a spec
+
+It goes right before `## Problem`. The Locked line says where the goal came from. The points that this slice completes end with "_This slice completes it._".
+
+```markdown
+## Goal
+
+**Locked:** 2026-12-02, by the user after the read-back. Copied from the shape.
+
+Finance pulls any month of refunds into a spreadsheet, without asking an engineer.
+
+Done when:
+
+1. **Any month.** Finance picks a month and gets every refund in it. _This slice completes it._
+2. **Opens in a spreadsheet.** The file opens in Excel and Google Sheets with no fix-up. _This slice completes it._
+3. **No engineer.** Finance does it alone, with no ticket.
+```
+
+A spec with no shape, or with an old shape, says "**Locked:** 2026-12-02, by the user at pause 1.".
+
+### The read-back at `/shape`
+
+Before it writes the shape, `/shape` prints the read-back, then asks in the question prompt:
+
+```text
+Here is the idea as I understand it.
+
+On 2 December, Aisha in finance needs November's refunds for the bank. Today she asks an engineer, and waits two days. With this idea, she picks November, gets one file, and opens it in Excel.
+
+Goal: Finance pulls any month of refunds into a spreadsheet, without asking an engineer.
+
+Done when, and how each one is checked:
+  1. Any month. Yes when a test exports March and gets all 41 March refunds.
+  2. Opens in a spreadsheet. Yes when the file opens in Excel and Google Sheets with no fix-up.
+  3. No engineer. Yes when Aisha exports a month alone, with no ticket.
+```
+
+The question is "Is that the goal?", with the answers "Yes, that's it" and "Not yet". A typed reply is a correction: `/shape` asks again and prints a new read-back.
+
+`/shape continue refund-export` with a request to change the goal runs the same read-back. On "Yes, that's it", it writes a new Locked line and adds a Resolved row with the old goal. It then copies the new goal into each spec of the idea that is not Shipped. A Shipped spec keeps the goal that it shipped with (O9).
+
+### The opening of each stop
+
+Each stop opens with these lines, before anything else:
+
+```text
+Goal: Finance pulls any month of refunds into a spreadsheet, without asking an engineer.
+  1. Any month              <- this slice
+  2. Opens in a spreadsheet <- this slice
+  3. No engineer
+```
+
+`/shape` prints no "this slice" marks. A doc with no goal that is already on the base branch opens with one line: `Goal: none, older shape.`
+
+An answer at a pause that would change the goal gets this line, and the answer is not taken:
+
+```text
+That answer does not fit the goal: "also email the file to the bank every Friday" is not in it. To change the goal, run /shape continue refund-export.
+```
+
+### The goal check's messages
+
+The Stop hook adds these lines to its "Spec gate check failed:" list:
+
+```text
+- docs/specs/refund-export/shape.md has no ## Goal section. A new shape or spec states its goal.
+- docs/specs/refund-export/shape.md has a slice table with no Completes column.
+- docs/specs/refund-export/shape.md ## Goal has no **Locked:** line.
+- docs/specs/refund-export/shape.md ## Goal has 5 Done when points. Write 2 to 4.
+- docs/specs/refund-export/shape.md slice vat-columns has Completes "supports 3". Write point numbers, such as "1, 2", or "none".
+- docs/specs/refund-export/shape.md slice vat-columns has Completes "5", and the Goal has no point 5.
+```
+
+The check judges only a doc that is new on this branch. A doc that is already on the base branch gets none of these lines, with a Goal or without one (O1).
+
 ## Open items
 
 | ID  | What | Type     | Raised at | Owner | Status | Answer |
@@ -150,6 +278,10 @@ Scenario: A new shape or spec with no Goal fails the check
 | O4  | Which replies open with the goal: only the stops (each pause and each stage's last reply), or every reply? | question | spec p1 | user | Resolved | Only the stops: each `/spec` pause and the last reply of each stage. 2026-11-28 |
 | O5  | The goal is fixed. Can the user still change it on purpose, and how? | question | spec p1 | user | Resolved | Only when the user asks, through `/shape continue {idea}`. It runs the three lock tests again and writes a new Locked line. The old goal stays as a Resolved row. 2026-11-28 |
 | O6  | Does the check also fail a new shape whose slice table has no Completes column? | question | spec p1 | user | Resolved | Yes. `goal-check` reads that column, so a new shape must have it. 2026-11-28 |
+| O7  | How much of the `## Goal` format does the check read: only that the heading is there, or also the Locked line and two to four points? | question | spec p2 | user | Resolved | The full format: the heading, a Locked line, a goal line, and two to four numbered points. 2026-11-28 |
+| O8  | Does the check read each Completes cell, so that `goal-check` can trust it: point numbers, or "none"? | question | spec p2 | user | Resolved | Yes. Each cell is point numbers or "none", and each number is a real point. 2026-11-28 |
+| O9  | When `/shape continue` changes a goal, what happens to the specs that copied the old one? | question | spec p2 | user | Resolved | It copies the new goal into each spec of the idea that is not Shipped. A Shipped spec keeps its goal. 2026-11-28 |
+| O10 | Where does each point's yes-or-no test live: only in the read-back, or also in the doc? | question | spec p2 | user | Resolved | Only in the read-back. The point's own text is written so that it can be checked. 2026-11-28 |
 
 ## Glossary
 
