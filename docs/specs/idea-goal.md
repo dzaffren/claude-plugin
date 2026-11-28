@@ -1,6 +1,6 @@
 # idea-goal
 
-**Version:** v1 · **Status:** Draft · **Type:** Enhancement · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Refined · **Type:** Enhancement · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/goal-thread/shape.md
 **Depends on:** `plain-words` — both slices change `verify-gates.sh` and `spec-template.md`, so this slice builds after plain-words merges
@@ -268,6 +268,153 @@ The Stop hook adds these lines to its "Spec gate check failed:" list:
 
 The check judges only a doc that is new on this branch. A doc that is already on the base branch gets none of these lines, with a Goal or without one (O1).
 
+## Technical plan
+
+### Approach
+
+One new reference, `references/goal.md`, holds the formats from the Interface section. `/shape`, `/spec`, `/build`, `/review` and `/ship` point to it, as they point to "Asking at a pause" in `ledger.md`. One new script, `lib/goal.py`, checks each new shape and spec at Stop, and `verify-gates.sh` adds its findings to the list.
+
+Relies on: the Stop hooks judge only the docs this work touched (D35), a zuko doc is known by its Version and Status line (D36), every unknown at a pause is asked in the question prompt (D39), each stage prints its whole stop in the terminal (D163), a word check reads the added lines at Stop (D178), and the entries drafted below (D181 to D183).
+
+```mermaid
+flowchart TB
+    subgraph skills["skills/"]
+        SH["shape/SKILL.md"]
+        SP["spec/SKILL.md and spec-template.md"]
+        ST["build, review, ship SKILL.md"]
+    end
+    G["references/goal.md"]
+    SH -- "read-back, Goal format, Completes column" --> G
+    SP -- "copy the goal, ask at pause 1, stop opening" --> G
+    ST -- "stop opening" --> G
+    VG["verify-gates.sh"] -- "project dir, touched docs" --> GP["lib/goal.py check"]
+    GP -- "base_commit, git" --> SS["lib/stop_scope.py"]
+    GP -- "closes(line, fence)" --> F["lib/fence.py"]
+```
+
+The skills read the formats from one file. At Stop, `verify-gates.sh` gives the touched docs to `goal.py`, which asks git which of them are new.
+
+```mermaid
+sequenceDiagram
+    participant C as Claude
+    participant CC as Claude Code
+    participant V as verify-gates.sh
+    participant S as stop_scope.py
+    participant G as goal.py
+    participant Git as git
+    C->>CC: ends the turn after writing docs/specs/refund-export/shape.md
+    CC->>V: Stop JSON
+    V->>S: project dir
+    S-->>V: touched docs, refund-export/shape.md among them
+    V->>G: check <project> <docs>
+    G->>Git: cat-file -e <merge-base>:docs/specs/refund-export/shape.md
+    Git-->>G: not found, so the doc is new
+    G-->>V: "path TAB has no ## Goal section..."
+    V-->>CC: "Spec gate check failed:" list, exit 2
+    CC-->>C: the list, and Claude adds the Goal
+```
+
+1. Claude writes a new shape and ends the turn.
+2. `verify-gates.sh` gets the touched docs from `stop_scope.py`.
+3. `goal.py` asks git whether each doc is on the base branch. This one is not, so it is new.
+4. `goal.py` reads its `## Goal` and slice table, and prints each finding.
+5. `verify-gates.sh` fails the turn, and Claude fixes the doc.
+
+Think of a passport office that checks only new passports. An old passport is never pulled back in for a check, but each new one must have every field. The analogy stops working at the edges: an old doc can still change in this work, and the check still skips it.
+
+### Changes
+
+| File | What changes | Why |
+| ---- | ------------ | --- |
+| `plugins/zuko/references/goal.md` | New. The Interface section, word for word: the Goal format in a shape and in a spec, the Completes column, the read-back, the stop opening, the "does not fit the goal" line, and how `/shape continue` changes a goal. | Scenarios 1 to 4 |
+| `plugins/zuko/skills/shape/SKILL.md:65` | "Usually three to five questions" goes. Step 1 asks until the three lock tests pass, then prints the read-back from `goal.md`. | Scenario 1 |
+| `plugins/zuko/skills/shape/SKILL.md:117` | The step 6 template gains `## Goal` after `## Problem`, and the Completes column in the slice table. The terminal print at `:160` opens with the goal. | Scenarios 1, 3 |
+| `plugins/zuko/skills/shape/SKILL.md:175` | Resuming: a request to change the goal runs the read-back again, adds a Resolved row, and copies the new goal into each spec that is not Shipped. | Scenario 4 |
+| `plugins/zuko/skills/spec/SKILL.md:32` | Orient: copy the shape's goal and mark this slice's points from its Completes cell. With no shape, or an old shape with no goal, pause 1 asks for one. This holds on the short route too (O12). | Scenario 2 |
+| `plugins/zuko/skills/spec/SKILL.md:75`, `:168`, `:234` | Each pause's stop opens with the goal, as `goal.md` says. An answer that would change it gets the "does not fit the goal" line. | Scenarios 3, 4 |
+| `plugins/zuko/skills/spec/references/spec-template.md:11` | A `## Goal` section before `## Problem`. | Scenario 2 |
+| `plugins/zuko/skills/build/SKILL.md:137`, `skills/review/SKILL.md:165`, `skills/ship/SKILL.md:242` | The last reply opens with the goal, or "Goal: none, older shape." for an old doc. | Scenario 3 |
+| `plugins/zuko/scripts/lib/goal.py` | New. `check <project> <path>...` prints one `path TAB message` line for each finding in the Interface section. A doc on the base branch is skipped, found with `git cat-file -e <base>:<rel>`. With no base, it prints `note TAB no base branch, so the goal check judged no doc` and judges nothing (O11). Exit 2 with a reason when git fails or a doc cannot be read. | Scenario 5 |
+| `plugins/zuko/scripts/verify-gates.sh:87` | After the word check, run `goal.py check` on `${docs[@]}`, and add each finding to `problems`. A `note` line goes to stdout, and the turn passes. | Scenario 5 |
+| `plugins/zuko/scripts/tests/test-goal.sh` | New unit tests for `goal.py`, and a check that each of the five skills names `goal.md`. | Scenarios 1 to 5 |
+| `plugins/zuko/scripts/tests/test-e2e-idea-goal.sh` | New e2e test. | All |
+| `test-stop-scope.sh`, `test-fence.sh`, `test-words.sh`, `test-e2e-hook-import-path.sh`, `test-drop-board.sh` in `plugins/zuko/scripts/tests/` | Each fixture that writes a new shape or spec in a git repo, and expects the gate to pass, gets a short `## Goal`. A shape fixture also gets a Completes column. | Keeps the suite green |
+
+Reusing: `stop_scope.base_commit`, `stop_scope.git` and `stop_scope.GitError` for the base branch and the `cat-file` call. `fence.closes` and `pr_body.FENCE` to skip code blocks. Each module loads its neighbour by path, as `stop_scope.py:27` loads `program.py`. In the tests: `run.sh`'s `expect_exit`, `expect_match` and `expect_no_match`, and the `new_repo` and `g` helpers as `test-stop-scope.sh:10` defines them.
+
+### Earn-it
+
+| Added | Triggered by |
+| ----- | ------------ |
+| `references/goal.md` | Scenario 3: five skills print the same opening. One file keeps the five the same, as `ledger.md` does for the pause questions. |
+| `lib/goal.py` | Scenario 5, and the full Goal format and Completes cells (O7, O8). `glossary.py` and `words.py` check words, not sections, and cannot tell a new doc from an old one. |
+
+No config option, no new dependency, no after-save hook. A missing Goal is normal halfway through a draft, so the check runs only at Stop.
+
+### Non-functionals
+
+|                      |                                                                               |
+| -------------------- | ----------------------------------------------------------------------------- |
+| **Load**             | One `python3` and one `git cat-file` for each touched doc, at each Stop. One to three docs in a normal turn. |
+| **Breaks first**     | Nothing at 10 times the docs. Thirty `cat-file` calls take well under a second. |
+| **Security surface** | Claude Code calls the Stop hook. `goal.py` reads only the paths that `stop_scope.py` listed under `docs/specs/`, and gives each to git after `<base>:`. It reads no secrets and stores nothing. |
+| **Proof it works**   | "has no ## Goal section" in a "Spec gate check failed:" list, the first time a new shape is saved without one. |
+| **Rollout**          | Ships in the next zuko release, with no flag: hooks have no switch. Rollback: remove the `goal.py` call from `verify-gates.sh`, or revert the commit. The skill text stays harmless without the check. |
+
+### Test plan
+
+Each test runs in a scratch git repo with a `main` branch and a work branch, because the verdict depends on what is on the base branch (the test-the-guard-where-it-fires lesson).
+
+| Scenario | Test | Command |
+| -------- | ---- | ------- |
+| 1. `/shape` locks the goal after the read-back | `test-goal.sh`: `shape/SKILL.md` names `goal.md`, has no "three to five questions", and its template has `## Goal` and Completes | `bash plugins/zuko/scripts/tests/run.sh test-goal` |
+| 2. `/spec` copies the goal, or asks for one | `test-goal.sh`: `spec/SKILL.md` and `spec-template.md` carry the rule and the section | same |
+| 3. Each stop opens with the goal | `test-goal.sh`: `build`, `review` and `ship` name `goal.md` at their last reply | same |
+| 4. An answer does not change the goal | `test-goal.sh`: `goal.md` has the "does not fit the goal" line and the `/shape continue` rule | same |
+| 5. The check | `test-goal.sh`: no Goal, no Locked line, 1 or 5 points, no Completes column, "supports 3", and a number with no point each fail; an old shape with no Goal passes; no base branch prints the note and passes; a git failure exits 2 | same |
+| What Claude prints at a real stop | by hand, at the next real `/shape` | — |
+
+**E2E:** `test-e2e-idea-goal.sh`. In a scratch repo with `docs/specs/guard-leads/shape.md` on `main`, it writes a new `docs/specs/refund-export/shape.md` with no Goal and runs `verify-gates.sh`. It expects exit 2 and the "has no ## Goal section" line. It adds the Goal from the Interface section with Completes `1, 2`, `3` and `none`, runs the gate again, and expects exit 0. It then writes `docs/specs/refund-csv.md` with the copied goal, and expects exit 0. The old guard-leads shape gets no line. Run it with `bash plugins/zuko/scripts/tests/run.sh test-e2e-idea-goal`.
+
+The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
+
+### Chunks
+
+Single chunk: the build does not split. The skill text and the check share the formats in `goal.md`, and the test fixtures need the check to exist.
+
+### Risks
+
+| Risk | Mitigation |
+| ---- | ---------- |
+| The stop opening is a prompt rule, and no script sees a reply (shape "Not doing"). Claude may skip it. | One file holds the rule, and each skill points to it. The user checks it at the next real `/shape`. |
+| A Stop hook's stdout on exit 0 may not show in the chat, so the "no base branch" note may go unseen. I have not checked this. | `/build` checks where the note shows. If it does not show, the note goes to stderr and the reply rule says it. |
+| Old fixtures in five test files fail when the check is added to `verify-gates.sh`. | The same commit gives each fixture a short Goal. The whole suite runs before the commit. |
+| plain-words also changes `verify-gates.sh` and `spec-template.md`. | This branch starts from `feat/plain-words`, and builds after plain-words merges. |
+| The goal-thread shape has Completes cells such as "supports 1 and 4", which fail the new format. | It is on the base branch, so the check skips it. `goal-check` reads it as it is, or its spec asks. |
+
+### Decisions to record
+
+## D181 · 2026-11-28 · A new shape or spec must carry a full Goal; a doc already on the base branch is never judged
+
+Why: the user lost the goal of ask-up-front between slices, because no file held it (goal-thread shape O28). A check is what keeps the section there, as the word check does for words (D178). Old docs stay as they are (shape O8), and the base branch tells old from new with no mark in the file (O1). With no base branch, the check judges nothing and says so (O11).
+Rejected: a "Goal: none, older shape" line written into each old doc (an edit to every old doc that a stage touches, O1), a date cut-off (a doc's date is not in git), the heading alone (an empty Goal passes, O7), every doc counted as new with no base branch (old docs fail in a repo with no main, O11).
+Source: specs/idea-goal.md
+Status: active
+
+## D182 · 2026-11-28 · The goal is locked by the read-back and changes only through /shape continue
+
+Why: the shape locks the goal so that no answer at a pause moves it (shape O25, O27). The user may still need to change it on purpose, and the read-back keeps that change as careful as the first lock (O5). Specs that are not Shipped get the new goal, and Shipped ones keep the goal that they shipped with (O9).
+Rejected: a goal that never changes (a wrong goal then needs a new idea, O5), an answer at any pause that changes it (the drift that the idea fixes), updating Shipped specs too (rewrites what shipped, O9).
+Source: specs/idea-goal.md
+Status: active
+
+## D183 · 2026-11-28 · A Completes cell is point numbers or "none", and the Stop hook checks it
+
+Why: `goal-check` reads the cell to say which slice owes each point (shape slice 6). A strict format lets it read the cell with no guess (O6, O8).
+Rejected: free text such as "supports 1 and 4" (goal-check would have to guess, O8), a check of the header only (a bad cell reaches goal-check, O8), a prompt rule only (a shape with no column reaches goal-check, O6).
+Source: specs/idea-goal.md
+Status: active
+
 ## Open items
 
 | ID  | What | Type     | Raised at | Owner | Status | Answer |
@@ -282,6 +429,8 @@ The check judges only a doc that is new on this branch. A doc that is already on
 | O8  | Does the check read each Completes cell, so that `goal-check` can trust it: point numbers, or "none"? | question | spec p2 | user | Resolved | Yes. Each cell is point numbers or "none", and each number is a real point. 2026-11-28 |
 | O9  | When `/shape continue` changes a goal, what happens to the specs that copied the old one? | question | spec p2 | user | Resolved | It copies the new goal into each spec of the idea that is not Shipped. A Shipped spec keeps its goal. 2026-11-28 |
 | O10 | Where does each point's yes-or-no test live: only in the read-back, or also in the doc? | question | spec p2 | user | Resolved | Only in the read-back. The point's own text is written so that it can be checked. 2026-11-28 |
+| O11 | With no base branch, the check cannot tell an old doc from a new one. What does it do? | question | spec p3 | user | Resolved | It judges no doc, and says so in one line. Old docs never fail. 2026-11-28 |
+| O12 | Does a bug-fix spec on the short route (light path), with no shape, still need a goal? | question | spec p3 | user | Resolved | Yes, every new spec has a goal: one line and two to four points. 2026-11-28 |
 
 ## Glossary
 
