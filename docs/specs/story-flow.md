@@ -9,18 +9,18 @@ A hard idea is told as one real example, walked step by step, then one analogy a
 
 ## Brief
 
-_Updated 2026-11-28 by /spec story-flow pause 1._
+_Updated 2026-11-28 by /spec story-flow pause 2._
 
 **Where we are**
 
-- Pause 1 is written: 5 scenarios, and the slice test passes.
-- 3 questions answered, 0 open.
+- Pause 2 is written: the four parts of a story, and the check's messages.
+- 4 questions answered, 0 open.
 
 **Your call**
 
-- Approve pause 1. Fits Done when 4.
+- Approve pause 2. Fits Done when 4.
 
-**Next:** pause 2, the exact text of a story and the check's messages.
+**Next:** pause 3, the technical plan.
 
 ## Goal
 
@@ -127,6 +127,82 @@ Scenario: Old docs and bug fixes
 - A check that step 2 matches arrow 2 of the diagram (O1).
 - A before-and-after storyboard as the story (shape "Not doing").
 
+## Interface
+
+Two readers use a story: the user reads it in a doc and at a stop, and the check reads it in a new doc.
+
+```mermaid
+flowchart LR
+    V["voice.md ## Stories"] -- "the four parts of a story" --> C[Claude]
+    C -- "writes ## Interface or ### Approach" --> D["new {slice}.md"]
+    D -- "the saved doc" --> K["after-save check, and the Stop hook"]
+    K -- "one line for each missing part" --> C
+    C -- "a stop that explains a flow" --> R["Where we are: example, steps, Like, Where it stops"]
+```
+
+Claude reads the story rule in `voice.md` and writes the section. The check reads the saved doc and names each part that is missing. A stop tells its story with the same labels.
+
+### A story in a doc
+
+```markdown
+### Approach
+
+The export reads one month of refunds and writes one CSV file.
+
+1. Aisha picks November 2026.
+2. The export reads the 41 refunds.
+3. It writes refunds-2026-11.csv.
+4. Aisha opens it in Excel.
+
+**Like:** a bank statement for one month, printed when you ask for it.
+
+**Where it stops:** a statement is fixed once printed. This file is made fresh each time, so a late refund shows up.
+```
+
+The four parts, in this order:
+
+1. **One real example:** real names, real dates, real numbers, as the scenarios use them.
+2. **Numbered steps:** a numbered list of two or more steps, outside code. Each step matches a box or an arrow in the section's diagram.
+3. **`**Like:**`** one analogy from ordinary life, on one line.
+4. **`**Where it stops:**`** one line on where the analogy stops working.
+
+The check reads each `## Interface` section, up to the next `## ` heading, and each `### Approach` section, up to the next `### ` or `## ` heading. One story anywhere in the section is enough. A doc with no such section yet gets no message.
+
+### A story at a stop
+
+Under Where we are, after the one-line changes, a stop that explains a flow prints the same parts:
+
+```text
+Where we are
+  - Pause 3 of refund-csv is written.
+
+  Aisha ──picks Nov──► export ──41 refunds──► refunds-2026-11.csv ──► Excel
+
+  1. Aisha picks November 2026.
+  2. The export reads the 41 refunds.
+  3. It writes refunds-2026-11.csv.
+  4. Aisha opens it in Excel.
+
+  Like: a bank statement for one month, printed when you ask for it.
+  Where it stops: this file is made fresh each time, so a late refund shows up.
+```
+
+A one-line answer, or a yes or no, gets no story.
+
+### The check's messages
+
+Right after a save, the check prints this on stderr and exits 2:
+
+```text
+Story check: docs/specs/refund-csv.md
+- ### Approach has no numbered steps. Walk one real example as 1. 2. 3.
+- ### Approach has no **Like:** line. Add one analogy from ordinary life.
+- ## Interface has no **Where it stops:** line. Say in one line where the analogy stops working.
+Fix these now. The check reads only docs that are new on this branch.
+```
+
+The Stop hook adds the same findings to its "Spec gate check failed:" list, as `- docs/specs/refund-csv.md ### Approach has no numbered steps. ...`. A doc that is already on the base branch gets no message.
+
 ## Open items
 
 | ID  | What | Type     | Raised at | Owner | Status | Answer |
@@ -134,6 +210,7 @@ Scenario: Old docs and bug fixes
 | O1  | How much does the check test: that numbered steps exist, or that each step number is on a diagram arrow? | question | spec p1 | user | Resolved | That the steps exist, with the analogy. Matching the diagram stays Claude's job, and `/review` reads it. 2026-11-28 |
 | O2  | Which docs does the check read? | question | spec p1 | user | Resolved | Only docs that are new on this branch, as the goal and brief checks do. 2026-11-28 |
 | O3  | Does a bug fix on the short route (light path) need a story in its Approach? | question | spec p1 | user | Resolved | Yes. Every new Interface and Approach gets steps and an analogy. A small fix gets a small story. 2026-11-28 |
+| O4  | How is the analogy marked, so that the check can find it? | question | spec p2 | user | Resolved | Two bold labels, `**Like:**` and `**Where it stops:**`, in docs and at stops. 2026-11-28 |
 
 ## Glossary
 
