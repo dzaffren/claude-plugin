@@ -1,6 +1,6 @@
 # goal-check
 
-**Version:** v1 · **Status:** Draft · **Type:** Enhancement · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Refined · **Type:** Enhancement · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/goal-thread/shape.md
 **Depends on:** `idea-goal` — the Done when points and the Completes column; `cto-brief` — the stop layout of `/ship` and `/status`
@@ -9,18 +9,18 @@
 
 ## Brief
 
-_Updated 2026-11-28 by /spec goal-check pause 2._
+_Updated 2026-11-28 by /spec goal-check pause 3._
 
 **Where we are**
 
-- Pause 2 is written: the lines under each point, the tick question, the PR table and the `/status` line.
-- 5 questions answered, 0 open.
+- Pause 3 is written: the technical plan, with two decisions to record. One of them replaces the earlier PR body rule (D46).
+- 6 questions answered, 0 open.
 
 **Your call**
 
-- Approve pause 2. Fits Done when 2.
+- None. Running `/build goal-check` approves the plan.
 
-**Next:** pause 3, the technical plan.
+**Next:** `/build goal-check`, after the four slices before it merge.
 
 ## Goal
 
@@ -235,6 +235,142 @@ When every point is met, the count line says `goal: 3 of 3 points met, done`. An
 
 When the last point is met, the stop after the push says `refund-export is done: all 3 points are met.` The shape's Status line becomes `**Status:** Done`.
 
+## Technical plan
+
+### Approach
+
+`goal.py`, from idea-goal, gains a `points` command that works out each point's state from the shape and the slice specs. `/ship` and `/status` call it, so the "owed until every slice ships" rule lives in code, not in prompt text. `pr_body.py render` adds the Scenarios table from the spec's Test plan. Claude writes the lines under each point after the user answers.
+
+Relies on: the Stop hooks judge only the docs this work touched (D35), every unknown is asked in the question prompt (D39), `/ship` builds the PR body from the spec (D46, in part), one `pr_body.py` reads the spec for the gate and the body (D50), the goal check on new docs and the Completes format (D181, D183), cto-brief's stops (D184), and the entries drafted below (D188, D189).
+
+```mermaid
+flowchart TB
+    SH["shape.md: ## Goal, slice table"] -- "points, Completes, Met lines" --> GP["goal.py points"]
+    SS["each {slice}.md Status"] -- "Shipped or not" --> GP
+    GP -- "point, state, slices" --> SHIP["/ship, before the push"]
+    GP -- "point, state, slices" --> ST["/status"]
+    SHIP -- "tick questions" --> U((User))
+    SHIP -- "Met and Owed lines, Status Done" --> SH
+    TP["{slice}.md Test plan with Point"] -- "scenario, test, point" --> PB["pr_body.py render"]
+    PB -- "## Scenarios after ## Review" --> PR[PR body]
+```
+
+`goal.py points` reads the shape and each slice's Status, and prints the state of each point. `/ship` asks the ticks and writes the answers into the shape. `pr_body.py` builds the table from the spec.
+
+```mermaid
+sequenceDiagram
+    participant C as Claude in /ship
+    participant G as goal.py points
+    participant U as User
+    participant F as refund-export/shape.md
+    participant P as pr_body.py render
+    C->>G: points docs/specs/refund-export/shape.md --shipping refund-csv
+    G-->>C: "1 ask refund-csv", "2 owed vat-columns", "3 judge"
+    C->>U: Is point 1 met? Proof: test-e2e-refund-csv
+    U-->>C: Yes, met
+    C->>F: Met line under 1, Owed line under 2, judge line under 3
+    C->>P: render docs/specs/refund-csv.md
+    P-->>C: Your call, Review, Scenarios
+    C->>U: Push feat/refund-csv?
+```
+
+1. `/ship refund-csv` runs `goal.py points` with `--shipping refund-csv`, which counts refund-csv as shipped.
+2. Point 1 has every slice shipped, so its state is `ask`. Point 2 waits on vat-columns.
+3. Claude asks the tick for point 1, with the proof from the Test plan.
+4. The user says yes. Claude writes the three lines into the shape, in the refresh before the push.
+5. `pr_body.py render` prints the body with its new Scenarios table, and `/ship` asks to push.
+
+**Like:** a teacher's mark book. The book works out who still owes homework, and the teacher only writes in the marks.
+
+**Where it stops:** a teacher marks alone. Here the user gives each mark, and `/ship` writes it in.
+
+### Changes
+
+| File | What changes | Why |
+| ---- | ------------ | --- |
+| `plugins/zuko/scripts/lib/goal.py` | A `points <shape> [--shipping <slice>]` command. For each point it prints `point TAB name TAB state TAB slices`, where state is `met`, `owed`, `ask` or `judge`. A point is `ask` when every slice that lists it is Shipped, or is the one being shipped, and it has no Met line. A point that says "You judge this point" is `judge` until no slice is left, then `ask`. The Goal check from idea-goal skips the indented lines under a point. | Scenarios 1, 2, 5 |
+| `plugins/zuko/scripts/lib/pr_body.py:143` | `render` adds `## Scenarios` after `## Review`: one row for each Test plan row, with Scenario, Test, Result and Point. Result is `pass`, because the ship gate stops on a red test. A test that a choice made without you (a Decided alone row) leaves red, passed as `--red <test>`, shows `fail, as on the base branch`. An old spec with no Point column shows `—`. | Scenario 4 |
+| `plugins/zuko/skills/ship/SKILL.md:41` | The refresh runs `goal.py points`, asks each `ask` point in the stop before the push, and writes the lines under each point. It asks which slice owes a point after a no. When no point is left, it sets the shape's Status to `Done`. | Scenarios 1 to 3, 5 |
+| `plugins/zuko/skills/ship/SKILL.md:142`, `:150` | "Do not list the scenarios" goes. The 300-word count runs from `## Review` to the end, and leaves out the Scenarios table (O6). | Scenario 4 |
+| `plugins/zuko/skills/ship/SKILL.md:242` | The last stop says that the idea is done, when it is. | Scenario 5 |
+| `plugins/zuko/skills/status/SKILL.md:34` | Print the goal line and one line for each point under each idea, from `goal.py points`. | Scenario 5 |
+| `plugins/zuko/skills/spec/references/spec-template.md:154` | The Test plan table gains a Point column. | Scenario 4 |
+| `plugins/zuko/scripts/check-open-items.sh:60` | A shape at `Done` with an Open row fails, as a `Shaped` one does. | Scenario 5 |
+| `plugins/zuko/scripts/tests/test-goal-check.sh` | New. `goal.py points` for each state, `pr_body.py render` with and without a Point column, `--red`, and a `Done` shape with an Open row. | Scenarios 1 to 5 |
+| `plugins/zuko/scripts/tests/test-e2e-goal-check.sh` | New e2e test. | All |
+| `plugins/zuko/scripts/tests/test-pr-body.sh` | Its expected render output gains the Scenarios section. | Keeps the suite green |
+
+Reusing: `pr_body.sections`, `pr_body.FENCE` and `CELL` to read the Test plan table. idea-goal's section walk and Completes parse in `goal.py`. `stop_scope.MARKER` to read each slice's Status line. In the tests: `run.sh`'s `expect_exit`, `expect_match` and `expect_no_match`.
+
+### Earn-it
+
+| Added | Triggered by |
+| ----- | ------------ |
+| `goal.py points` | Scenarios 2 and 5: "owed until every slice ships" and "ask the user's own point last" are rules over many files. In prompt text they would drift, and two stages need the same answer. |
+| The Scenarios table in `render` | Scenario 4, and the user's shape answer that asks for the table (shape O20). `render` already builds the parts of the body that come from the spec (D50). |
+| `--red` | Scenario 4 says pass or fail. The only way a red test reaches the PR is a choice made without you (Decided alone, `skills/ship/SKILL.md:117`). |
+| Status `Done` | Scenario 5, and the user's answer on what marks an idea as done (O4). |
+
+No config option, no new dependency, no new hook.
+
+### Non-functionals
+
+|                      |                                                                               |
+| -------------------- | ----------------------------------------------------------------------------- |
+| **Load**             | One `goal.py points` call at each `/ship` and each `/status`. It reads one shape and one spec for each slice, about 10 files. |
+| **Breaks first**     | Nothing at 10 times the slices. 100 small files read in well under a second. |
+| **Security surface** | `goal.py` reads docs under `docs/specs/`, by the slice names in the shape's table. A slice name with `/` or `..` is skipped, so it never reads outside `docs/specs/`. It runs no command from a doc. It stores nothing. |
+| **Proof it works**   | A `Met ... by ...` line in a shape after a real `/ship`, and `goal: 1 of 3 points met` from `/status`. |
+| **Rollout**          | Ships in the next zuko release, with no flag. Rollback: revert the commit. A shape with Met lines still reads as plain text. |
+
+### Test plan
+
+Each script test runs on fixture docs in a scratch folder. `/ship` and `/status` print from the script's output, so the rules are tested in the script.
+
+| Scenario | Test | Command | Point |
+| -------- | ---- | ------- | ----- |
+| 1. A tick is proposed and confirmed | `test-goal-check.sh`: point 1 is `ask` with `--shipping refund-csv`, and `met` once it has a Met line | `bash plugins/zuko/scripts/tests/run.sh test-goal-check` | 2 |
+| 2. A shared point waits for both slices | `test-goal-check.sh`: point 2 is `owed vat-columns` until vat-columns is Shipped | same | 2 |
+| 3. The user says not met | `test-goal-check.sh`: a point with an Owed line and a "Not met at" reason stays `owed`; `ship/SKILL.md` asks which slice owes it | same | 2 |
+| 4. The PR table | `test-goal-check.sh`: `render` prints `## Scenarios` after `## Review`, with `—` for an old spec, and `fail, as on the base branch` for `--red` | same | 2 |
+| 5. The idea is done | `test-goal-check.sh`: the judge point turns `ask` when no slice is left; a `Done` shape with an Open row fails `check-open-items.sh` | same | 2 |
+| What Claude asks at a real `/ship` | by hand, at the next real `/ship` | — | 2 |
+
+**E2E:** `test-e2e-goal-check.sh`. In a scratch repo with `refund-export/shape.md`, `refund-csv.md` at Built and `vat-columns.md` at Refined, it runs `goal.py points --shipping refund-csv` and expects point 1 `ask` and point 2 `owed`. It writes the Met line and sets refund-csv to Shipped. It then runs `points --shipping vat-columns`, and expects point 2 and point 3 `ask`. It writes both Met lines, and expects every point `met`. It renders the PR body and expects the Scenarios table. Run it with `bash plugins/zuko/scripts/tests/run.sh test-e2e-goal-check`.
+
+The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
+
+### Chunks
+
+`Single chunk`: the build does not split. The `/ship` and `/status` text and both scripts share the state names.
+
+### Risks
+
+| Risk | Mitigation |
+| ---- | ---------- |
+| Claude writes a Met line that the user did not confirm. | The tick is a question in the question prompt, and the Met line names the date and the proof. `/review` reads the diff of the shape. |
+| A slice is renamed in the shape, but its spec keeps the old name. `goal.py` then finds no spec. | `points` prints `owed` with the name it could not find. `/status` shows it. |
+| The PR body grows past one screen, because the table is not counted. | Each row is one scenario, and a slice has five or fewer (the slice test). |
+| `goal.py` and the Completes format come from idea-goal, which is not built yet. | This branch starts from `feat/story-flow`, and builds after the four slices before it merge. |
+| The numbers of the two decisions below assume that the slices before it record their entries first (D188, D189). | `/build` takes the next free numbers, and edits the spec to match. |
+
+### Decisions to record
+
+## D188 · 2026-11-28 · /ship proposes each Done when tick with its proof, the user confirms it, and a script works out which points are owed
+
+Why: the user lost track of whether a slice met the goal (goal-thread shape O28). The user confirms each tick, so no point is marked met by Claude alone (shape O10). A point stays owed until every slice that lists it has shipped (O2), and a no names the slice that owes it now (O3). A script gives `/ship` and `/status` the same answer.
+Rejected: a tick written without the user (shape O10), a point met when its first slice ships (O2), a no that stops the push (O3), the owed rule as prompt text only (two stages would drift apart), a separate Goal check table (a second place to look, O1).
+Source: specs/goal-check.md
+Status: active
+
+## D189 · 2026-11-28 · The PR body shows a Scenarios table after Review, and the 300-word count leaves it out
+
+Why: the board used to show each scenario next to its test, and the user asked for that table in the PR body (shape O20, D169). A table reads at a glance, so the word count stays on the prose (O6). The rest of the body order stays as it was decided before (D46).
+Rejected: no table, as the earlier PR body rule said (shape O20 asks for it, O6), the table inside the 300 words (What ships and Verify by hand get cut, O6), the table in the spec's Review section only (the PR's reader does not see it, O6).
+Supersedes: D46
+Source: specs/goal-check.md
+Status: active
+
 ## Open items
 
 | ID  | What | Type     | Raised at | Owner | Status | Answer |
@@ -244,6 +380,7 @@ When the last point is met, the stop after the push says `refund-export is done:
 | O3  | The user says a proposed point is not met. What happens? | question | spec p1 | user | Resolved | The point stays owed. `/ship` asks which slice owes it now, and the ship goes ahead. 2026-11-28 |
 | O4  | What marks an idea as done? | question | spec p1 | user | Resolved | `/ship` says so, and sets the shape's Status to `Done`. The checks learn the new Status. 2026-11-28 |
 | O5  | Where does a spec say which point each scenario serves? | question | spec p2 | user | Resolved | A Point column in the spec's Test plan table, written at pause 3. 2026-11-28 |
+| O6  | The Scenarios table goes against the earlier PR body rule, which left the scenario list out and capped the body at 300 words (D46). What happens? | question | spec p3 | user | Resolved | Replace that part of the earlier rule (D46). The table goes after Review, and the 300-word count leaves it out. 2026-11-28 |
 
 ## Glossary
 
