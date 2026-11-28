@@ -100,7 +100,7 @@ Scenario: A new doc with no brief fails the check
 - Each stop from `/shape` to `/ship` prints Goal, Where we are, Your call and Next, in that order, in plain words, with no length cap (shape O4).
 - Only the stops: each `/spec` pause and the last reply of each stage. Progress notes stay as they are (O4).
 - Where we are starts with one line for each change since the last stop (shape O7). The details follow under it: diagrams, scenarios, review findings and the PR body (O1).
-- Each item under Your call says how it fits the goal, such as "fits Done when 2" or "detail only" (shape O5). Every unknown is still asked, as D39 says.
+- Each item under Your call says how it fits the goal, such as "fits Done when 2" or "detail only" (shape O5). Every unknown is still asked in the question prompt (D39).
 - `/build` and `/review` never stop to ask (D42), so their Your call lists the choices made without you, with how to undo each. "Your call: none" is a valid part (shape O33).
 - Small fixes on the short route use the same four parts (shape O33).
 - Each shape and spec opens with a brief: Where we are, Your call and Next, right above `## Goal`, which is the fourth part (O2, shape O6). Each stage rewrites it at its end (shape O32).
