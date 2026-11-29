@@ -49,6 +49,7 @@ stop_scope = _load("stop_scope", "stop_scope.py")
 
 USAGE = "usage: words.py check <project dir> <path>..."
 VOICE = os.path.join(HERE, "..", "..", "references", "voice.md")
+STE = "~/.config/zuko/ste-words.tsv"
 KINDS = ("label", "metaphor", "hard")
 SCRIPT_COLUMNS = {"id", "type", "raised at", "owner", "status"}
 NUMBER = re.compile(r"(?<![\w./-])[DO][0-9]+(?![\w/-])")
@@ -60,6 +61,7 @@ MESSAGE = {
     "label": '"%s" is a zuko label used alone. Write "%s".',
     "metaphor": '"%s" is a metaphor. Write "%s".',
     "hard": '"%s" is a hard word. Write "%s".',
+    "ste": '"%s" is not an STE word. Write "%s".',
 }
 
 
@@ -99,6 +101,36 @@ def word_list():
     if not found:
         raise Unreadable("voice.md has no ## Word list table.")
     return found
+
+
+def ste_words():
+    """[(word, write instead)] from the user's words file, [] when it is absent,
+    or Unreadable. A "#" line, a line with one column and columns after the
+    second are skipped (D181)."""
+    path = os.path.expanduser(STE)
+    if not os.path.lexists(path):
+        return []
+    try:
+        with open(path, encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    except (OSError, UnicodeDecodeError) as error:
+        raise Unreadable("cannot read %s: %s." % (STE, getattr(error, "strerror", None) or error))
+    rows = []
+    for line in lines:
+        fields = [field.strip() for field in line.split("\t")]
+        if not line.startswith("#") and len(fields) >= 2 and fields[0] and fields[1]:
+            rows.append((fields[0], fields[1]))
+    if not rows:
+        raise Unreadable("%s has no word rows." % STE)
+    return rows
+
+
+def all_words():
+    """[(kind, word, write instead, pattern)]: the zuko rows, then the STE rows.
+    Each pattern is compiled once: 1,412 rows built again for each line took
+    40 s on one spec."""
+    rows = word_list() + [("ste", word, instead) for word, instead in ste_words()]
+    return [(kind, word, instead, glossary.use(word)) for kind, word, instead in rows]
 
 
 def added_lines(project, rel, count):
@@ -176,8 +208,8 @@ def in_brackets(line, at):
 
 def findings(line, words):
     found = []
-    for kind, word, instead in words:
-        for match in glossary.use(word).finditer(line):
+    for kind, word, instead, pattern in words:
+        for match in pattern.finditer(line):
             if kind == "label" and in_brackets(line, match.start()):
                 continue
             found.append((match.start(), MESSAGE[kind] % (match.group(0), instead)))
@@ -216,7 +248,7 @@ def main(argv):
             if not stop_scope.in_scope(relative(project, path)):
                 continue
             if words is None:
-                words = word_list()
+                words = all_words()
             for number, message in check(project, path, words):
                 print("%s\t%d\t%s" % (path, number, message))
     except Unreadable as error:

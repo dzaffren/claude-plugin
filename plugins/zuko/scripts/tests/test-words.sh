@@ -4,7 +4,8 @@
 # Sourced by run.sh, which provides $scripts, $work and the expect_* helpers.
 
 # git reads this machine's global config from HOME; the scratch repos get an empty one.
-export HOME="$work/words-home" XDG_CONFIG_HOME="$work/words-home/.config" GIT_CONFIG_NOSYSTEM=1
+# Python on Windows finds the home through USERPROFILE, so the words file is read there.
+export HOME="$work/words-home" USERPROFILE="$work/words-home" XDG_CONFIG_HOME="$work/words-home/.config" GIT_CONFIG_NOSYSTEM=1
 mkdir -p "$HOME"
 
 g() { git -C "$repo" -c user.name=Zuko -c user.email=zuko@example.com -c commit.gpgsign=false "$@"; }
@@ -216,3 +217,22 @@ words refund-export.md
 expect_match '"utilize" is a hard word\. Write "use"\.$' "$words_out" "voice.md: a cell with two spellings gives the first"
 expect_match '"utilise" is a hard word\. Write "use"\.$' "$words_out" "voice.md: and the second"
 expect_match '"in order to" is a hard word\. Write "to"\.$' "$words_out" "voice.md: a phrase of three words"
+
+# --- ste-dictionary: the user's words file in the home folder ---
+
+ste="$HOME/.config/zuko/ste-words.tsv"
+mkdir -p "$(dirname "$ste")"
+
+# Scenario 1: a word that STE does not approve gets its STE swap.
+new_repo
+printf 'commence\tstart\n' >"$ste"
+spec refund-export.md "The export will commence at 02:00."
+words refund-export.md
+n=$(line_of refund-export.md "The export will commence")
+expect_exit 0 "$words_status" "ste: words.py exits 0 when it printed findings"
+expect_match "	$n	\"commence\" is not an STE word\. Write \"start\"\.$" "$words_out" "ste: names the line and the STE swap"
+
+spec refund-export.md "The export will start at 02:00, as \`commence\` and \"commence\" say."
+words refund-export.md
+expect_match '^$' "$words_out" "ste: the swap, code and quotes give no finding"
+
