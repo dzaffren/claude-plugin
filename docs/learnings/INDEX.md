@@ -295,3 +295,6 @@ One line per lesson. Loaded into every session in this repo.
 - A Write or Edit hook never sees a file that Claude writes with Bash — back
   such a check with the Stop hook, and log hook starts in a spike.
   ([detail](a-file-hook-misses-bash-writes.md))
+- Compile a pattern once for each row when a user can grow the list — past
+  about 512 rows, Python's cache recompiles them on every line.
+  ([detail](compile-a-pattern-once-per-row.md))

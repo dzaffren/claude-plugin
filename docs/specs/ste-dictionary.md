@@ -1,6 +1,6 @@
 # ste-dictionary
 
-**Version:** v1 · **Status:** Refined · **Type:** Enhancement · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Built · **Type:** Enhancement · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/goal-thread/shape.md
 **Depends on:** plain-words
@@ -337,6 +337,7 @@ Recorded as D181 and D182.
 | O6  | Is making the words file from the PDF a zuko step? | question | spec p1 | user | Resolved | No. `voice.md` says what the file holds. The user asks Claude once to read the PDF and write the file. 2026-11-29 |
 | O7  | Until the user makes the words file, this slice changes only the missing-file message. | flag | spec p1 | user | Accepted risk | The user has no PDF yet. Build now, and the check starts the day the file exists. 2026-11-29 |
 | O8  | Does the session start line also show when the words file is found, with its word count? | question | spec p2 | user | Resolved | Yes. The found line gives the word count and the kept count. 2026-11-29 |
+| O9  | The full suite has 6 red tests on this machine: `test-e2e-chrome-lookup`, `test-e2e-node-lookup` and `test-e2e-rendered-drift` print "node: command not found". | flag | build | user | Decided alone | Chose: leave them, because `main` fails the same 6 tests on this machine, which has no Node. Other: install Node and run them here. Undo: install Node, then run `bash plugins/zuko/scripts/tests/run.sh`. 2026-11-29 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
