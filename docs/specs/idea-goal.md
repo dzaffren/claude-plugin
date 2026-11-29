@@ -274,7 +274,7 @@ The check judges only a doc that is new on this branch. A doc that is already on
 
 One new reference, `references/goal.md`, holds the formats from the Interface section. `/shape`, `/spec`, `/build`, `/review` and `/ship` point to it, as they point to "Asking at a pause" in `ledger.md`. One new script, `lib/goal.py`, checks each new shape and spec at Stop, and `verify-gates.sh` adds its findings to the list.
 
-Relies on: the Stop hooks judge only the docs this work touched (D35), a zuko doc is known by its Version and Status line (D36), every unknown at a pause is asked in the question prompt (D39), each stage prints its whole stop in the terminal (D163), a word check reads the added lines at Stop (D178), and the entries drafted below (D181 to D183).
+Relies on: the Stop hooks judge only the docs this work touched (D35), a zuko doc is known by its Version and Status line (D36), every unknown at a pause is asked in the question prompt (D39), each stage prints its whole stop in the terminal (D163), a word check reads the added lines at Stop (D178), and the entries drafted below (D183 to D185).
 
 ```mermaid
 flowchart TB
@@ -394,26 +394,7 @@ The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
 
 ### Decisions to record
 
-## D181 · 2026-11-28 · A new shape or spec must carry a full Goal; a doc already on the base branch is never judged
-
-Why: the user lost the goal of ask-up-front between slices, because no file held it (goal-thread shape O28). A check is what keeps the section there, as the word check does for words (D178). Old docs stay as they are (shape O8), and the base branch tells old from new with no mark in the file (O1). With no base branch, the check judges nothing and says so (O11).
-Rejected: a "Goal: none, older shape" line written into each old doc (an edit to every old doc that a stage touches, O1), a date cut-off (a doc's date is not in git), the heading alone (an empty Goal passes, O7), every doc counted as new with no base branch (old docs fail in a repo with no main, O11).
-Source: specs/idea-goal.md
-Status: active
-
-## D182 · 2026-11-28 · The goal is locked by the read-back and changes only through /shape continue
-
-Why: the shape locks the goal so that no answer at a pause moves it (shape O25, O27). The user may still need to change it on purpose, and the read-back keeps that change as careful as the first lock (O5). Specs that are not Shipped get the new goal, and Shipped ones keep the goal that they shipped with (O9).
-Rejected: a goal that never changes (a wrong goal then needs a new idea, O5), an answer at any pause that changes it (the drift that the idea fixes), updating Shipped specs too (rewrites what shipped, O9).
-Source: specs/idea-goal.md
-Status: active
-
-## D183 · 2026-11-28 · A Completes cell is point numbers or "none", and the Stop hook checks it
-
-Why: `goal-check` reads the cell to say which slice owes each point (shape slice 6). A strict format lets it read the cell with no guess (O6, O8).
-Rejected: free text such as "supports 1 and 4" (goal-check would have to guess, O8), a check of the header only (a bad cell reaches goal-check, O8), a prompt rule only (a shape with no column reaches goal-check, O6).
-Source: specs/idea-goal.md
-Status: active
+Recorded as D183, D184 and D185.
 
 ## Open items
 

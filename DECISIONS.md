@@ -1641,3 +1641,24 @@ Why: STE does not approve some words that every zuko doc needs, such as "commit"
 Rejected: a pass for a word in backticks only (plain prose "commit" still fails), no special rule (each software word is rewritten or quoted, O2).
 Source: specs/ste-dictionary.md
 Status: active
+
+## D183 · 2026-11-28 · A new shape or spec must carry a full Goal; a doc already on the base branch is never judged
+
+Why: the user lost the goal of ask-up-front between slices, because no file held it (goal-thread shape O28). A check is what keeps the section there, as the word check does for words (D178). Old docs stay as they are (shape O8), and the base branch tells old from new with no mark in the file (O1). With no base branch, the check judges nothing and says so (O11).
+Rejected: a "Goal: none, older shape" line written into each old doc (an edit to every old doc that a stage touches, O1), a date cut-off (a doc's date is not in git), the heading alone (an empty Goal passes, O7), every doc counted as new with no base branch (old docs fail in a repo with no main, O11).
+Source: specs/idea-goal.md
+Status: active
+
+## D184 · 2026-11-28 · The goal is locked by the read-back and changes only through /shape continue
+
+Why: the shape locks the goal so that no answer at a pause moves it (shape O25, O27). The user may still need to change it on purpose, and the read-back keeps that change as careful as the first lock (O5). Specs that are not Shipped get the new goal, and Shipped ones keep the goal that they shipped with (O9).
+Rejected: a goal that never changes (a wrong goal then needs a new idea, O5), an answer at any pause that changes it (the drift that the idea fixes), updating Shipped specs too (rewrites what shipped, O9).
+Source: specs/idea-goal.md
+Status: active
+
+## D185 · 2026-11-28 · A Completes cell is point numbers or "none", and the Stop hook checks it
+
+Why: `goal-check` reads the cell to say which slice owes each point (shape slice 6). A strict format lets it read the cell with no guess (O6, O8).
+Rejected: free text such as "supports 1 and 4" (goal-check would have to guess, O8), a check of the header only (a bad cell reaches goal-check, O8), a prompt rule only (a shape with no column reaches goal-check, O6).
+Source: specs/idea-goal.md
+Status: active
