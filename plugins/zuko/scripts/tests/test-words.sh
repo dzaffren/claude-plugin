@@ -257,3 +257,54 @@ expect_exit 1 "$count" "ste overlap: one finding for the line"
 spec refund-export.md "We utilize the export."
 words refund-export.md
 expect_no_match 'is not an STE word' "$words_out" "ste overlap: a zuko word in another case is dropped from the words file"
+
+# Skipped lines: a "#" line, a blank line and a third column.
+printf '# ASD-STE100 Issue 9. Private copy, never commit it.\n\ncommence\tstart\tpage 2-1-41\n' >"$ste"
+spec refund-export.md "The export will commence at 02:00."
+words refund-export.md
+expect_exit 0 "$words_status" "ste file: comments, blank lines and a third column are not an error"
+expect_match '"commence" is not an STE word\. Write "start"\.$' "$words_out" "ste file: the row with a third column is read"
+
+# Scenario 4: no words file means the zuko word list runs alone.
+rm -f "$ste"
+spec refund-export.md "The export will commence prior to 02:00."
+words refund-export.md
+expect_exit 0 "$words_status" "ste none: words.py runs"
+expect_no_match 'commence' "$words_out" "ste none: no STE finding"
+expect_match '"prior to" is a hard word' "$words_out" "ste none: the zuko word list still runs"
+
+# Scenario 5: a broken words file stops the check, and never passes.
+for n in $(seq 1 1412); do echo "commence start"; done >"$ste"
+words refund-export.md
+expect_exit 2 "$words_status" "ste broken: exits 2, never 0"
+expect_match '^~/\.config/zuko/ste-words\.tsv has no word rows\.$' "$words_out" "ste broken: says why"
+
+words_out=$(python3 "$scripts/lib/words.py" check "$repo" "$repo/README.md" 2>&1)
+expect_exit 0 "$?" "ste broken: a file that is not a doc still passes"
+
+rm -f "$ste"
+mkdir "$ste"
+words refund-export.md
+expect_exit 2 "$words_status" "ste unreadable: exits 2, never 0"
+expect_match '^cannot read ~/\.config/zuko/ste-words\.tsv: .+\.$' "$words_out" "ste unreadable: says why"
+rmdir "$ste"
+
+printf 'commence\tstart\n\377\376\n' >"$ste"
+words refund-export.md
+expect_exit 2 "$words_status" "ste not UTF-8: exits 2, never 0"
+
+# Speed: 1,500 made-up rows against a new 300-line spec. Each pattern built
+# again on each line took 40 s for one spec of this size.
+python3 -c '
+import random, string
+random.seed(7)
+for _ in range(1500):
+    print("q" + "".join(random.choices(string.ascii_lowercase, k=random.randint(4, 10))) + "\tplain")' >"$ste"
+body=$(for n in $(seq 1 300); do echo "Finance exports 40 refunds a week by hand, and checks row $n twice."; done)
+spec refund-export.md "$body"
+started=$(date +%s)
+words refund-export.md
+took=$(( $(date +%s) - started ))
+expect_exit 0 "$words_status" "ste speed: words.py runs on 1,500 rows"
+[ "$took" -lt 10 ]; expect_exit 0 $? "ste speed: a 300-line spec takes under 10 s (took $took s)"
+rm -f "$ste"
