@@ -84,3 +84,139 @@ expect_match 'An answer that would change the goal gets the "does not fit the go
   "spec: a pause answer that changes the goal is not taken"
 expect_match 'A request to change the goal runs the read-back again, as `goal\.md` › "Changing the goal" says\.' "$shape" \
   "shape resuming: a goal change runs the read-back again"
+
+# --- Scenario 5: a new shape or spec with no Goal fails the check ---
+# git reads this machine's global config from HOME; the scratch repos get an
+# empty one.
+export HOME="$work/goal-home" XDG_CONFIG_HOME="$work/goal-home/.config" GIT_CONFIG_NOSYSTEM=1
+mkdir -p "$HOME"
+
+g() { git -C "$repo" -c user.name=Zuko -c user.email=zuko@example.com -c commit.gpgsign=false "$@"; }
+
+new_repo() {   # new_repo [branch]: a git repo with one commit on branch (main); path in $repo
+  repo=$(mktemp -d -p "$work")
+  git init -q -b "${1:-main}" "$repo"
+  mkdir -p "$repo/docs/specs/guard-leads"
+  printf '# Guard leads\n\n**Project type:** CLI/Library · **Status:** Shaped\n\n## Problem\n\nThe guards miss leads.\n\n## Open items\n' \
+    >"$repo/docs/specs/guard-leads/shape.md"
+  g add -A
+  g commit -q -m "chore: start"
+}
+
+goal_section() {   # goal_section <points> [locked]: a ## Goal with that many points
+  echo "## Goal"
+  echo
+  [ "${2:-yes}" = yes ] && { echo "**Locked:** 2026-12-02, by the user after the read-back."; echo; }
+  echo "Finance pulls any month of refunds into a spreadsheet, without asking an engineer."
+  echo
+  echo "Done when:"
+  echo
+  local n
+  for n in $(seq 1 "$1"); do echo "$n. **Point $n.** Finance checks point $n."; done
+  echo
+}
+
+new_shape() {      # new_shape <goal: yes|no|N points|nolock|noline> <completes header: yes|no> <cell 3>
+  local doc="$repo/docs/specs/refund-export/shape.md"
+  mkdir -p "$(dirname "$doc")"
+  {
+    printf '# Refund export\n\n**Project type:** CLI/Library · **Status:** Shaped\n\n'
+    case "$1" in
+      yes) goal_section 3 ;;
+      nolock) goal_section 3 no ;;
+      noline) printf '## Goal\n\n**Locked:** 2026-12-02, by the user after the read-back.\n\nDone when:\n\n1. **One.** Finance checks one.\n2. **Two.** Finance checks two.\n\n' ;;
+      no) ;;
+      *) goal_section "$1" ;;
+    esac
+    printf '## Problem\n\nFinance asks an engineer for each month of refunds.\n\n## Slices\n\n'
+    if [ "$2" = yes ]; then
+      printf '| # | Slice | Completes | What ships | Why this order |\n|---|-------|-----------|------------|----------------|\n'
+      printf '| 1 | refund-csv | 1, 2 | a CSV | first |\n| 2 | finance-button | 3 | a button | second |\n| 3 | vat-columns | %s | VAT | last |\n' "$3"
+    else
+      printf '| # | Slice | What ships | Why this order |\n|---|-------|------------|----------------|\n| 1 | refund-csv | a CSV | first |\n'
+    fi
+    printf '\n```markdown\n## Goal\n```\n\n## Open items\n'
+  } >"$doc"
+}
+
+new_spec() {       # new_spec <goal: yes|no>
+  local doc="$repo/docs/specs/refund-csv.md"
+  {
+    printf '# refund-csv\n\n**Version:** v1 · **Status:** Draft · **Type:** Feature · **Project type:** CLI/Library\n\n'
+    [ "$1" = yes ] && goal_section 3
+    printf '## Problem\n\nFinance asks an engineer.\n\n## Open items\n'
+  } >"$doc"
+}
+
+check_goal() {     # check_goal: goal.py over every doc; sets goal_out goal_status
+  goal_out=$(python3 "$scripts/lib/goal.py" check "$repo" "$repo/docs/specs/guard-leads/shape.md" \
+    "$repo"/docs/specs/refund-export/shape.md "$repo"/docs/specs/refund-csv.md 2>&1)
+  goal_status=$?
+}
+
+shape_doc='docs/specs/refund-export/shape\.md'
+new_repo; g switch -q -c feat/refund-export
+
+new_shape no yes none; new_spec yes; check_goal
+expect_exit 0 "$goal_status" "no Goal: goal.py exits 0 with its findings"
+expect_match "^.*/$shape_doc	has no ## Goal section\. A new shape or spec states its goal\.\$" "$goal_out" "no Goal: the shape fails"
+expect_no_match 'guard-leads' "$goal_out" "no Goal: the old shape on main gets no line"
+expect_no_match 'refund-csv\.md' "$goal_out" "no Goal: the spec with a Goal passes"
+
+new_shape yes yes none; new_spec no; check_goal
+expect_match "^.*/docs/specs/refund-csv\.md	has no ## Goal section\. A new shape or spec states its goal\.\$" "$goal_out" "spec with no Goal: fails"
+expect_no_match "$shape_doc" "$goal_out" "full Goal and Completes: the shape passes"
+
+new_spec yes
+for case in "nolock|## Goal has no \*\*Locked:\*\* line\." "noline|## Goal has no goal line before its Done when points\." \
+            "1|## Goal has 1 Done when point\. Write 2 to 4\." "5|## Goal has 5 Done when points\. Write 2 to 4\."; do
+  new_shape "${case%%|*}" yes none; check_goal
+  expect_match "^.*/$shape_doc	${case#*|}\$" "$goal_out" "Goal ${case%%|*}: ${case#*|}"
+done
+
+new_shape yes no; check_goal
+expect_match "^.*/$shape_doc	has a slice table with no Completes column\.\$" "$goal_out" "no Completes column: fails"
+
+new_shape yes yes "supports 3"; check_goal
+expect_match "^.*/$shape_doc	slice vat-columns has Completes \"supports 3\"\. Write point numbers, such as \"1, 2\", or \"none\"\.\$" \
+  "$goal_out" "Completes text: fails"
+new_shape yes yes 5; check_goal
+expect_match "^.*/$shape_doc	slice vat-columns has Completes \"5\", and the Goal has no point 5\.\$" "$goal_out" "Completes number with no point: fails"
+expect_exit 1 "$(grep -c . <<<"$goal_out")" "Completes number with no point: one line only"
+
+new_shape yes yes "3"; check_goal
+expect_match '^$' "$goal_out" "every doc right: no line"
+
+# Committed on the branch is still new: only the base branch makes a doc old.
+g add -A; g commit -q -m "docs: refund export"
+new_shape no yes none; g commit -q -am "docs: drop the goal"; check_goal
+expect_match "^.*/$shape_doc	has no ## Goal section" "$goal_out" "committed on the branch: still judged"
+
+# No base branch: nothing is judged, and one note says so.
+new_repo trunk; new_shape no no; check_goal
+expect_exit 0 "$goal_status" "no base branch: exit 0"
+expect_match '^note	no base branch, so the goal check judged no doc$' "$goal_out" "no base branch: one note"
+expect_no_match 'has no ## Goal' "$goal_out" "no base branch: no doc judged"
+
+# git fails: exit 2 with the reason.
+new_repo; g switch -q -c feat/refund-export; new_shape no yes none
+stub="$work/goal-stub"; mkdir -p "$stub"
+printf '#!/bin/sh\ncase " $* " in *" ls-tree "*) echo "fatal: not a tree object" >&2; exit 128 ;; esac\nexec "%s" "$@"\n' \
+  "$(command -v git)" >"$stub/git"
+chmod +x "$stub/git"
+goal_out=$(PATH="$stub:$PATH" python3 "$scripts/lib/goal.py" check "$repo" "$repo/docs/specs/refund-export/shape.md" 2>&1)
+expect_exit 2 "$?" "git fails: exit 2"
+expect_match '^goal\.py: git ls-tree .*not a tree object' "$goal_out" "git fails: says why"
+
+if deny r "$repo/docs/specs/refund-export/shape.md"; then
+  goal_out=$(python3 "$scripts/lib/goal.py" check "$repo" "$repo/docs/specs/refund-export/shape.md" 2>&1)
+  expect_exit 2 "$?" "unreadable doc: exit 2"
+  expect_match '^goal\.py: cannot read .*shape\.md' "$goal_out" "unreadable doc: says which"
+  allow "$repo/docs/specs/refund-export/shape.md"
+else
+  skip "unreadable doc: exit 2" "this machine cannot deny a read"
+fi
+
+goal_out=$(python3 "$scripts/lib/goal.py" 2>&1)
+expect_exit 2 "$?" "no arguments: exit 2"
+expect_match '^usage: goal\.py check <project dir> <path>\.\.\.$' "$goal_out" "no arguments: prints the usage"
