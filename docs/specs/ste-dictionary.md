@@ -329,7 +329,7 @@ Recorded as D181 and D182.
 
 2026-11-29 · 3 raw findings, 2 survived, 2 fixed.
 
-- correctness · `plugins/zuko/scripts/lib/words.py:301` in `main` · skip a file that is not a zuko doc before the word lists load, so a broken words file cannot fail its save · `9789034`
+- correctness · `plugins/zuko/scripts/lib/words.py:303` in `main` · skip a file that is not a zuko doc before the word lists load, so a broken words file cannot fail its save · `9789034`
 - correctness · `plugins/zuko/scripts/lib/words.py:160` in `all_words` · drop the zuko-word filter that the overlap skip covers, and name the test for what it checks · `1b12f9a`
 
 ## Open items
