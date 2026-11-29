@@ -2,6 +2,7 @@
 """Find the hard words in the lines that this work added to a shape or spec.
 
 Usage: words.py check <project dir> <path>...
+       words.py status
 
   check  one "<path>\t<line>\t<message>" line for each finding, in the order
          of the paths given. A path that is not a zuko doc in docs/specs/
@@ -16,13 +17,23 @@ Usage: words.py check <project dir> <path>...
          metaphor or a hard word never passes. A D or O number passes only
          inside brackets.
 
+         The user's words file, ~/.config/zuko/ste-words.tsv, adds the words
+         that STE does not approve: word TAB write instead, one to a line
+         (D181). A word in voice.md's "## Keep list" table, or in the word
+         list, is dropped from it (D182). No file: the word list runs alone.
+
+  status the session start line: the words file's word count, "none at" its
+         path, or why it cannot be used. Always exit 0 unless voice.md
+         cannot be read.
+
          Not read: fenced code, inline code, text in double quotes, headings,
          the "## Glossary" section, the "### Decisions to record" section, and
          the ID, Type, Raised at, Owner and Status columns of a table. The
          rules are in docs/specs/plain-words.md.
 
 Exit 0 printed (nothing when no added line has a finding). Exit 2 bad usage,
-a doc that cannot be read, git failed, or voice.md has no word list.
+a doc that cannot be read, git failed, voice.md has no word list, or the
+words file exists but cannot be read or has no word rows.
 """
 import importlib.util
 import os
