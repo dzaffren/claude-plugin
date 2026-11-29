@@ -420,7 +420,7 @@ so no word can be checked against it), STE over the project's CLAUDE.md
 inside zuko docs (the user's global CLAUDE.md already lets a project's file
 override it).
 Source: specs/ste-voice.md
-Status: active
+Status: superseded by D181
 
 ## D38 · 2026-10-12 · The STE rules are prompt text, and nothing measures sentence length
 
@@ -1625,4 +1625,19 @@ Status: active
 Why: Claude follows the list as a prompt rule in replies, and the check reads it in docs. One table keeps the two the same, and the user adds a word with one row.
 Rejected: a closed tuple in the script, as `glossary.py` keeps its terms (a second copy that can disagree with voice.md, and a code change for each word), a separate words file (a third file for each stage to read).
 Source: specs/plain-words.md
+Status: active
+
+## D181 · 2026-11-29 · The word check also reads the user's own STE words file at ~/.config/zuko/ste-words.tsv, and zuko ships no STE words
+
+Why: zuko writes to the ASD-STE100 writing rules, and a project's own writing rules win, as D37 said. D37 left out the STE dictionary because the repo had no copy. The repo is public and the standard warns against copies passed on through other sites, so the copy stays in the user's home. A words file of words that STE does not approve, each with its STE swap, fits the word check that D178 added.
+Rejected: the STE dictionary in the repo (public repo, goal-thread shape), the AGPL word list from PyPI (license clash with MIT), reading the PDF on each check (an untested layout parse and a poppler dependency, O3), a path in an environment variable (must be set in every shell, O1), a flag on each word that is not on the approved list (every file name and tool name fails, O4).
+Supersedes: D37
+Source: specs/ste-dictionary.md
+Status: active
+
+## D182 · 2026-11-29 · Software words pass the STE check through a keep list in voice.md
+
+Why: STE does not approve some words that every zuko doc needs, such as "commit" and "merge" (goal-thread shape O19). A table beside the word list keeps them in one place that the user edits with one row, as D180 does for the word list.
+Rejected: a pass for a word in backticks only (plain prose "commit" still fails), no special rule (each software word is rewritten or quoted, O2).
+Source: specs/ste-dictionary.md
 Status: active

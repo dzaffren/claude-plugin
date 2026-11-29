@@ -197,7 +197,7 @@ The count shows that the check read the file (O8).
 
 `words.py` gets a second word source. It reads the words file from the user's home, drops each row whose word is on the keep list or the zuko word list, and checks the rest with the same line walk. A new session start hook calls a new `status` command in the same script. `check-words.sh` and `verify-gates.sh` do not change, because they already print each finding and each failure that `words.py` gives.
 
-Relies on: the word check reads only the lines this work added, after each save and at Stop (D178), the word list is a table in `voice.md` that the check reads (D180), the Stop hooks judge only the docs this work touched (D35), scripts read and write UTF-8 with LF (D98, D99), and the entries drafted below (D190, D191).
+Relies on: the word check reads only the lines this work added, after each save and at Stop (D178), the word list is a table in `voice.md` that the check reads (D180), the Stop hooks judge only the docs this work touched (D35), scripts read and write UTF-8 with LF (D98, D99), and the new rule on the STE copy (D181), and the keep list (D182).
 
 ```mermaid
 flowchart TB
@@ -259,11 +259,11 @@ It is like a spell checker with two dictionaries: the house dictionary wins, and
 | `plugins/zuko/scripts/lib/words.py:209` | A new `status` command prints one of the three session start lines from the Interface section, with the count as `1,412`. It always exits 0. | Scenario 4 (O8) |
 | `plugins/zuko/scripts/load-ste-words.sh` | New SessionStart hook, as `load-decisions.sh` is built. It prints the line from `words.py status`. When Python fails, it prints "STE words file: the status check could not run." It never blocks a session. | Scenario 4 |
 | `plugins/zuko/hooks/hooks.json:115` | A fifth SessionStart hook after `load-decisions.sh`, for `load-ste-words.sh`. | Scenario 4 |
-| `plugins/zuko/references/voice.md:46` | "It does not use the STE dictionary of approved words." becomes "zuko does not ship the STE dictionary. The word check reads the user's own copy, as the Keep list section says." | The new rule on the STE copy (D190) |
+| `plugins/zuko/references/voice.md:46` | "It does not use the STE dictionary of approved words." becomes "zuko does not ship the STE dictionary. The word check reads the user's own copy, as the Keep list section says." | The new rule on the STE copy (D181) |
 | `plugins/zuko/references/voice.md:131` | A new `## Keep list` section before `## Tone`: the text and the 9-row table from the Interface section, and how to make the words file. | Scenario 2 (O6) |
 | `plugins/zuko/scripts/tests/test-words.sh` | New STE tests in a scratch home, with `HOME` and `USERPROFILE` set, as `test-e2e-strix-code.sh:133` sets them. | Scenarios 1 to 5 |
 | `plugins/zuko/scripts/tests/test-load-ste-words.sh` | New. The three session start lines. | Scenario 4 (O8) |
-| `plugins/zuko/scripts/tests/test-ste-voice.sh:21` | Check the new sentence, and that `## Keep list` has a `Word` table. | The new rule on the STE copy (D190) |
+| `plugins/zuko/scripts/tests/test-ste-voice.sh:21` | Check the new sentence, and that `## Keep list` has a `Word` table. | The new rule on the STE copy (D181) |
 | `plugins/zuko/scripts/tests/test-e2e-ste-dictionary.sh` | New e2e test. | All |
 
 Reusing: `glossary.use` for the whole-word match, `Unreadable` and the `could not run` path that `check-words.sh` and `verify-gates.sh` already print, `cells()` for the keep list table, the line walk in `readable()` and `added_lines()` as they are, and `run.sh`'s `expect_exit`, `expect_match` and `expect_no_match`.
@@ -323,22 +323,7 @@ The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
 
 ### Decisions to record
 
-```markdown
-## D190 · 2026-11-29 · The word check also reads the user's own STE words file at ~/.config/zuko/ste-words.tsv, and zuko ships no STE words
-
-Why: zuko writes to the ASD-STE100 writing rules, and a project's own writing rules win, as D37 said. D37 left out the STE dictionary because the repo had no copy. The repo is public and the standard warns against copies passed on through other sites, so the copy stays in the user's home. A words file of words that STE does not approve, each with its STE swap, fits the word check that D178 added.
-Rejected: the STE dictionary in the repo (public repo, goal-thread shape), the AGPL word list from PyPI (license clash with MIT), reading the PDF on each check (an untested layout parse and a poppler dependency, O3), a path in an environment variable (must be set in every shell, O1), a flag on each word that is not on the approved list (every file name and tool name fails, O4).
-Supersedes: D37
-Source: specs/ste-dictionary.md
-Status: active
-
-## D191 · 2026-11-29 · Software words pass the STE check through a keep list in voice.md
-
-Why: STE does not approve some words that every zuko doc needs, such as "commit" and "merge" (goal-thread shape O19). A table beside the word list keeps them in one place that the user edits with one row, as D180 does for the word list.
-Rejected: a pass for a word in backticks only (plain prose "commit" still fails), no special rule (each software word is rewritten or quoted, O2).
-Source: specs/ste-dictionary.md
-Status: active
-```
+Recorded as D181 and D182.
 
 ## Open items
 
