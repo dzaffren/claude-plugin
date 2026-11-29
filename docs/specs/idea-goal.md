@@ -399,6 +399,12 @@ The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
 
 Recorded as D183, D184 and D185.
 
+## Review
+
+2026-11-30 · 2 raw findings, 1 survived, 1 fixed.
+
+- correctness · `plugins/zuko/scripts/lib/goal.py:82` · read only the first table under `## Slices` · `3e856f9`
+
 ## Open items
 
 | ID  | What | Type     | Raised at | Owner | Status | Answer |
