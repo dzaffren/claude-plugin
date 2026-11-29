@@ -2,6 +2,7 @@
 """Find the hard words in the lines that this work added to a shape or spec.
 
 Usage: words.py check <project dir> <path>...
+       words.py status
 
   check  one "<path>\t<line>\t<message>" line for each finding, in the order
          of the paths given. A path that is not a zuko doc in docs/specs/
@@ -16,13 +17,23 @@ Usage: words.py check <project dir> <path>...
          metaphor or a hard word never passes. A D or O number passes only
          inside brackets.
 
+         The user's words file, ~/.config/zuko/ste-words.tsv, adds the words
+         that STE does not approve: word TAB write instead, one to a line
+         (D181). A word in voice.md's "## Keep list" table, or in the word
+         list, is dropped from it (D182). No file: the word list runs alone.
+
+  status the session start line: the words file's word count, "none at" its
+         path, or why it cannot be used. Always exit 0 unless voice.md
+         cannot be read.
+
          Not read: fenced code, inline code, text in double quotes, headings,
          the "## Glossary" section, the "### Decisions to record" section, and
          the ID, Type, Raised at, Owner and Status columns of a table. The
          rules are in docs/specs/plain-words.md.
 
 Exit 0 printed (nothing when no added line has a finding). Exit 2 bad usage,
-a doc that cannot be read, git failed, or voice.md has no word list.
+a doc that cannot be read, git failed, voice.md has no word list, or the
+words file exists but cannot be read or has no word rows.
 """
 import importlib.util
 import os
@@ -47,8 +58,9 @@ fence = _load("fence", "fence.py")
 glossary = _load("glossary", "glossary.py")
 stop_scope = _load("stop_scope", "stop_scope.py")
 
-USAGE = "usage: words.py check <project dir> <path>..."
+USAGE = "usage: words.py check <project dir> <path>... | words.py status"
 VOICE = os.path.join(HERE, "..", "..", "references", "voice.md")
+STE = "~/.config/zuko/ste-words.tsv"
 KINDS = ("label", "metaphor", "hard")
 SCRIPT_COLUMNS = {"id", "type", "raised at", "owner", "status"}
 NUMBER = re.compile(r"(?<![\w./-])[DO][0-9]+(?![\w/-])")
@@ -60,6 +72,7 @@ MESSAGE = {
     "label": '"%s" is a zuko label used alone. Write "%s".',
     "metaphor": '"%s" is a metaphor. Write "%s".',
     "hard": '"%s" is a hard word. Write "%s".',
+    "ste": '"%s" is not an STE word. Write "%s".',
 }
 
 
@@ -71,34 +84,82 @@ def cells(line):
     return [cell.strip() for cell in pr_body.CELL.split(line.strip())[1:-1]]
 
 
-def word_list():
-    """[(kind, word, write instead)] from voice.md, or Unreadable."""
+def voice_lines():
     try:
         with open(VOICE, encoding="utf-8") as handle:
-            lines = handle.read().splitlines()
+            return handle.read().splitlines()
     except (OSError, UnicodeDecodeError) as error:
         raise Unreadable("cannot read voice.md: %s" % error)
-    found, inside, header = [], False, None
+
+
+def table(lines, heading, header):
+    """The rows of the table under "## heading", when its header row is header."""
+    rows, inside, seen = [], False, None
     for line in lines:
         if line.startswith("## "):
             if inside:
                 break
-            inside = line.strip() == "## Word list"
+            inside = line.strip() == "## " + heading
             continue
         if not inside or not line.lstrip().startswith("|"):
             continue
         row = cells(line)
-        if header is None:
-            header = [cell.lower() for cell in row]
-            continue
-        if header != ["kind", "word", "write instead"] or set("".join(row)) <= set("-: "):
-            continue
+        if seen is None:
+            seen = [cell.lower() for cell in row]
+        elif seen == header and not set("".join(row)) <= set("-: "):
+            rows.append(row)
+    return rows
+
+
+def word_list(lines):
+    """[(kind, word, write instead)] from voice.md, or Unreadable."""
+    found = []
+    for row in table(lines, "Word list", ["kind", "word", "write instead"]):
         if len(row) == 3 and row[0] in KINDS:
             for word in row[1].split(" / "):
                 found.append((row[0], word.strip(), row[2]))
     if not found:
         raise Unreadable("voice.md has no ## Word list table.")
     return found
+
+
+def keep_list(lines):
+    """The software words that pass the STE check (D182)."""
+    return [row[0] for row in table(lines, "Keep list", ["word"]) if len(row) == 1 and row[0]]
+
+
+def ste_words():
+    """[(word, write instead)] from the user's words file, [] when it is absent,
+    or Unreadable. A "#" line, a line with one column and columns after the
+    second are skipped (D181)."""
+    path = os.path.expanduser(STE)
+    if not os.path.lexists(path):
+        return []
+    try:
+        with open(path, encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    except (OSError, UnicodeDecodeError) as error:
+        raise Unreadable("cannot read %s: %s." % (STE, getattr(error, "strerror", None) or error))
+    rows = []
+    for line in lines:
+        fields = [field.strip() for field in line.split("\t")]
+        if not line.startswith("#") and len(fields) >= 2 and fields[0] and fields[1]:
+            rows.append((fields[0], fields[1]))
+    if not rows:
+        raise Unreadable("%s has no word rows." % STE)
+    return rows
+
+
+def all_words():
+    """[(kind, word, write instead, pattern)]: the zuko rows, then the STE rows
+    whose word is not kept. findings() lets the zuko word list win.
+    Each pattern is compiled once: 1,412 rows built again for each line took
+    40 s on one spec."""
+    lines = voice_lines()
+    zuko = word_list(lines)
+    kept = {word.lower() for word in keep_list(lines)}
+    rows = zuko + [("ste", word, instead) for word, instead in ste_words() if word.lower() not in kept]
+    return [(kind, word, instead, glossary.use(word)) for kind, word, instead in rows]
 
 
 def added_lines(project, rel, count):
@@ -175,9 +236,15 @@ def in_brackets(line, at):
 
 
 def findings(line, words):
-    found = []
-    for kind, word, instead in words:
-        for match in glossary.use(word).finditer(line):
+    found, zuko = [], []
+    for kind, word, instead, pattern in words:
+        for match in pattern.finditer(line):
+            # The zuko rows come first: an STE match inside one of their
+            # matches, such as "prior" in "prior to", is not a second finding.
+            if kind != "ste":
+                zuko.append(match.span())
+            elif any(start <= match.start() < end for start, end in zuko):
+                continue
             if kind == "label" and in_brackets(line, match.start()):
                 continue
             found.append((match.start(), MESSAGE[kind] % (match.group(0), instead)))
@@ -206,17 +273,39 @@ def check(project, path, words):
     return out
 
 
+def status():
+    """The session start line: whether the STE part of the check is on (O8)."""
+    try:
+        rows = ste_words()
+    except Unreadable as error:
+        return "STE words file: %s Each save of a shape or spec stops until it is fixed." % error
+    if not rows:
+        return "STE words file: none at %s. The zuko word list runs alone." % STE
+    return "STE words file: {:,} {} from {}, {} kept.".format(
+        len(rows), "word" if len(rows) == 1 else "words", STE, len(keep_list(voice_lines())))
+
+
 def main(argv):
+    if argv == ["status"]:
+        try:
+            print(status())
+        except Unreadable as error:
+            print(error, file=sys.stderr)
+            return 2
+        return 0
     if len(argv) < 3 or argv[0] != "check":
         print(USAGE, file=sys.stderr)
         return 2
     project, words = argv[1], None
     try:
         for path in argv[2:]:
-            if not stop_scope.in_scope(relative(project, path)):
+            # A path that is not a zuko doc never reads the word lists, so a
+            # broken words file cannot fail its save.
+            if not stop_scope.in_scope(relative(project, path)) or not os.path.isfile(path) \
+                    or not stop_scope.is_zuko_doc(path):
                 continue
             if words is None:
-                words = word_list()
+                words = all_words()
             for number, message in check(project, path, words):
                 print("%s\t%d\t%s" % (path, number, message))
     except Unreadable as error:

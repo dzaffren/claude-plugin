@@ -4,7 +4,8 @@
 # Sourced by run.sh, which provides $scripts, $work and the expect_* helpers.
 
 # git reads this machine's global config from HOME; the scratch repos get an empty one.
-export HOME="$work/words-home" XDG_CONFIG_HOME="$work/words-home/.config" GIT_CONFIG_NOSYSTEM=1
+# Python on Windows finds the home through USERPROFILE, so the words file is read there.
+export HOME="$work/words-home" USERPROFILE="$work/words-home" XDG_CONFIG_HOME="$work/words-home/.config" GIT_CONFIG_NOSYSTEM=1
 mkdir -p "$HOME"
 
 g() { git -C "$repo" -c user.name=Zuko -c user.email=zuko@example.com -c commit.gpgsign=false "$@"; }
@@ -216,3 +217,99 @@ words refund-export.md
 expect_match '"utilize" is a hard word\. Write "use"\.$' "$words_out" "voice.md: a cell with two spellings gives the first"
 expect_match '"utilise" is a hard word\. Write "use"\.$' "$words_out" "voice.md: and the second"
 expect_match '"in order to" is a hard word\. Write "to"\.$' "$words_out" "voice.md: a phrase of three words"
+
+# --- ste-dictionary: the user's words file in the home folder ---
+
+ste="$HOME/.config/zuko/ste-words.tsv"
+mkdir -p "$(dirname "$ste")"
+
+# Scenario 1: a word that STE does not approve gets its STE swap.
+new_repo
+printf 'commence\tstart\n' >"$ste"
+spec refund-export.md "The export will commence at 02:00."
+words refund-export.md
+n=$(line_of refund-export.md "The export will commence")
+expect_exit 0 "$words_status" "ste: words.py exits 0 when it printed findings"
+expect_match "	$n	\"commence\" is not an STE word\. Write \"start\"\.$" "$words_out" "ste: names the line and the STE swap"
+
+spec refund-export.md "The export will start at 02:00, as \`commence\` and \"commence\" say."
+words refund-export.md
+expect_match '^$' "$words_out" "ste: the swap, code and quotes give no finding"
+
+
+# Scenario 2: a software word on the keep list passes.
+printf 'commit\tsend\nmerge\tjoin\n' >"$ste"
+spec refund-export.md "Commit the fix to the branch, and merge it."
+words refund-export.md
+expect_exit 0 "$words_status" "ste keep: words.py runs"
+expect_match '^$' "$words_out" "ste keep: commit and merge on the keep list give no finding"
+
+# Scenario 3: the zuko word list wins when both lists have the word.
+printf 'prior to\tbefore\nprior\tbefore\nUtilize\tuse\n' >"$ste"
+spec refund-export.md "Run the tests prior to the merge."
+words refund-export.md
+n=$(line_of refund-export.md "Run the tests prior")
+expect_match "	$n	\"prior to\" is a hard word\. Write \"before\"\.$" "$words_out" "ste overlap: the zuko finding is given"
+expect_no_match 'is not an STE word' "$words_out" "ste overlap: no second finding from the words file"
+count=$(grep -c . <<<"$words_out")
+expect_exit 1 "$count" "ste overlap: one finding for the line"
+
+spec refund-export.md "We utilize the export."
+words refund-export.md
+expect_no_match 'is not an STE word' "$words_out" "ste overlap: a zuko word in another case gives no STE finding"
+
+# Skipped lines: a "#" line, a blank line and a third column.
+printf '# ASD-STE100 Issue 9. Private copy, never commit it.\n\ncommence\tstart\tpage 2-1-41\n' >"$ste"
+spec refund-export.md "The export will commence at 02:00."
+words refund-export.md
+expect_exit 0 "$words_status" "ste file: comments, blank lines and a third column are not an error"
+expect_match '"commence" is not an STE word\. Write "start"\.$' "$words_out" "ste file: the row with a third column is read"
+
+# Scenario 4: no words file means the zuko word list runs alone.
+rm -f "$ste"
+spec refund-export.md "The export will commence prior to 02:00."
+words refund-export.md
+expect_exit 0 "$words_status" "ste none: words.py runs"
+expect_no_match 'commence' "$words_out" "ste none: no STE finding"
+expect_match '"prior to" is a hard word' "$words_out" "ste none: the zuko word list still runs"
+
+# Scenario 5: a broken words file stops the check, and never passes.
+for n in $(seq 1 1412); do echo "commence start"; done >"$ste"
+words refund-export.md
+expect_exit 2 "$words_status" "ste broken: exits 2, never 0"
+expect_match '^~/\.config/zuko/ste-words\.tsv has no word rows\.$' "$words_out" "ste broken: says why"
+
+words_out=$(python3 "$scripts/lib/words.py" check "$repo" "$repo/README.md" 2>&1)
+expect_exit 0 "$?" "ste broken: a file that is not a doc still passes"
+
+printf '# Notes\n\nPlain notes, not a zuko doc.\n' >"$repo/docs/specs/notes.md"
+words notes.md
+expect_exit 0 "$words_status" "ste broken: a docs/specs file that is not a zuko doc still passes"
+rm -f "$repo/docs/specs/notes.md"
+
+rm -f "$ste"
+mkdir "$ste"
+words refund-export.md
+expect_exit 2 "$words_status" "ste unreadable: exits 2, never 0"
+expect_match '^cannot read ~/\.config/zuko/ste-words\.tsv: .+\.$' "$words_out" "ste unreadable: says why"
+rmdir "$ste"
+
+printf 'commence\tstart\n\377\376\n' >"$ste"
+words refund-export.md
+expect_exit 2 "$words_status" "ste not UTF-8: exits 2, never 0"
+
+# Speed: 1,500 made-up rows against a new 300-line spec. Each pattern built
+# again on each line took 40 s for one spec of this size.
+python3 -c '
+import random, string
+random.seed(7)
+for _ in range(1500):
+    print("q" + "".join(random.choices(string.ascii_lowercase, k=random.randint(4, 10))) + "\tplain")' >"$ste"
+body=$(for n in $(seq 1 300); do echo "Finance exports 40 refunds a week by hand, and checks row $n twice."; done)
+spec refund-export.md "$body"
+started=$(date +%s)
+words refund-export.md
+took=$(( $(date +%s) - started ))
+expect_exit 0 "$words_status" "ste speed: words.py runs on 1,500 rows"
+[ "$took" -lt 10 ]; expect_exit 0 $? "ste speed: a 300-line spec takes under 10 s (took $took s)"
+rm -f "$ste"

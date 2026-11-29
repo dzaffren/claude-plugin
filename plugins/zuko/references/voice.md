@@ -42,8 +42,9 @@ Shapes. Never write these either:
 
 zuko writes to the writing rules of ASD-STE100, Issue 9 (January 2025).
 ASD-STE100 is Simplified Technical English, a standard from ASD, the European
-aerospace and defence association. zuko uses the writing rules only. It does
-not use the STE dictionary of approved words.
+aerospace and defence association. zuko uses the writing rules. zuko does not
+ship the STE dictionary. The word check reads the user's own copy, as the Keep
+list section says.
 
 The rules apply to each new sentence that zuko writes. This includes terminal
 replies, specs, shapes, PR bodies, commit bodies, CHANGELOG lines, reports and
@@ -128,6 +129,33 @@ again. The user adds a word with one new row.
 | hard     | prior to                            | before                             |
 | hard     | in order to                         | to                                 |
 | hard     | via                                 | through                            |
+
+## Keep list
+
+Software words that STE does not approve, which zuko keeps. The STE check
+never flags them. The user adds a word with one new row.
+
+The STE check reads the user's own words file at
+`~/.config/zuko/ste-words.tsv`, on every OS. Each line holds one word that STE
+does not approve, a tab, and the STE word to write instead. A line that starts
+with `#` is skipped. A word in the zuko word list above wins over the file.
+With no file, the zuko word list runs alone.
+
+To make the file, get ASD-STE100 from ASD. Then ask Claude: "Read my STE PDF,
+and write each word that STE does not approve, with its STE word, to
+~/.config/zuko/ste-words.tsv." Keep the file outside every repo.
+
+| Word   |
+| ------ |
+| commit |
+| merge  |
+| push   |
+| pull   |
+| branch |
+| rebase |
+| deploy |
+| tag    |
+| hook   |
 
 ## Tone
 
