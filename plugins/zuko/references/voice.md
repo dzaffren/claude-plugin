@@ -42,8 +42,9 @@ Shapes. Never write these either:
 
 zuko writes to the writing rules of ASD-STE100, Issue 9 (January 2025).
 ASD-STE100 is Simplified Technical English, a standard from ASD, the European
-aerospace and defence association. zuko uses the writing rules only. It does
-not use the STE dictionary of approved words.
+aerospace and defence association. zuko uses the writing rules. zuko does not
+ship the STE dictionary. The word check reads the user's own copy, as the Keep
+list section says.
 
 The rules apply to each new sentence that zuko writes. This includes terminal
 replies, specs, shapes, PR bodies, commit bodies, CHANGELOG lines, reports and

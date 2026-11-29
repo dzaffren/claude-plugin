@@ -18,7 +18,8 @@ ste=$(section "$voice" "Simplified Technical English")
 expect_match '## Banned outright\|## Simplified Technical English\|## Rules\|' "$(grep '^## ' "$voice" | tr '\n' '|')" \
   "voice.md: the STE section sits between 'Banned outright' and 'Rules'"
 expect_match 'ASD-STE100, Issue 9 \(January 2025\)' "$ste" "voice.md STE: names ASD-STE100 Issue 9, January 2025"
-expect_match 'It does not use the STE dictionary of approved words\.' "$ste" "voice.md STE: the dictionary is not used"
+expect_match 'zuko does not ship the STE dictionary\. The word check reads the user.s own copy, as the Keep list section says\.' "$ste" \
+  "voice.md STE: zuko ships no dictionary, and the check reads the user's copy (D181)"
 
 rules=(
   'An instruction has 20 words or fewer\. A description has 25 words or fewer\.'
@@ -94,3 +95,10 @@ words_section=$(section "$voice" "Word list")
 expect_match '\| Kind +\| Word +\| Write instead +\|' "$words_section" "voice.md Word list: the table has its three columns"
 expect_match 'Write the plain words first\. Put a zuko label, or a decision or row number such as D38 or O7, in brackets after them' \
   "$words_section" "voice.md Word list: the brackets rule"
+
+# --- ste-dictionary: the keep list that words.py reads (D182) ---
+keep_section=$(section "$voice" "Keep list")
+expect_match '\| Word +\| \| -+ \| \| commit +\|' "$keep_section" "voice.md Keep list: a one-column Word table that starts with commit"
+expect_match '~/\.config/zuko/ste-words\.tsv' "$keep_section" "voice.md Keep list: names the words file"
+expect_match '## Word list\|## Keep list\|## Tone\|' "$(grep '^## ' "$voice" | tr '\n' '|')" \
+  "voice.md: the Keep list sits between the Word list and Tone"
