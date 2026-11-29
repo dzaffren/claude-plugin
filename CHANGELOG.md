@@ -9,6 +9,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - zuko checks the words in each shape and spec right after Claude saves it, and again at the end of the turn. A zuko label such as "ledger" used alone, a metaphor, a hard word, or a decision number before its plain words is sent back to Claude to fix. The words live in a table in `voice.md` that you can extend.
+- zuko's word check also reads your own STE words file at `~/.config/zuko/ste-words.tsv`, kept outside every repo, and gives the STE word for each word that STE does not approve. Software words on a keep list in `voice.md`, such as commit and merge, pass, and each session start says whether the file was read.
 
 ### Removed
 

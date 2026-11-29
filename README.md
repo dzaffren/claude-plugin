@@ -278,6 +278,7 @@ projects.
 - The rm guard blocks a recursive delete of /, a path one level under /, or a home dir, in every spelling that bash and rm read
 - No zuko stage publishes a claude.ai page any more: not the idea board, not the hub, not the spec page. Each stage shows its full stop in the terminal instead
 - `voice.md` gets a zuko word list, and a check reads each shape and spec right after Claude saves it. Claude then fixes a hard word before the user reads it
+- The word check also reads the user's own STE words file, kept outside the repo, and flags each word that STE does not approve. A keep list in `voice.md` lets software words such as "commit" through
 
 ## Docs
 
