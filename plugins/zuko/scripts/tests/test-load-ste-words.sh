@@ -23,6 +23,10 @@ expect_exit 0 "$load_status" "found: exits 0"
 expect_match '^STE words file: 3 words from ~/\.config/zuko/ste-words\.tsv, 9 kept\.$' "$load_out" \
   "found: the word count and the kept count (O8)"
 
+printf 'commence\tstart\n' >"$ste"
+load
+expect_match '^STE words file: 1 word from ~/\.config/zuko/ste-words\.tsv, 9 kept\.$' "$load_out" "found: one row is one word"
+
 for n in $(seq 1 1412); do printf 'q%s\tplain\n' "$n"; done >"$ste"
 load
 expect_match '^STE words file: 1,412 words from ' "$load_out" "found: a count over 999 has a comma"

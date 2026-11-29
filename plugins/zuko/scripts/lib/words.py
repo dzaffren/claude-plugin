@@ -281,7 +281,8 @@ def status():
         return "STE words file: %s Each save of a shape or spec stops until it is fixed." % error
     if not rows:
         return "STE words file: none at %s. The zuko word list runs alone." % STE
-    return "STE words file: {:,} words from {}, {} kept.".format(len(rows), STE, len(keep_list(voice_lines())))
+    return "STE words file: {:,} {} from {}, {} kept.".format(
+        len(rows), "word" if len(rows) == 1 else "words", STE, len(keep_list(voice_lines())))
 
 
 def main(argv):
