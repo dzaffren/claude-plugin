@@ -116,7 +116,7 @@ goal_section() {   # goal_section <points> [locked]: a ## Goal with that many po
   echo
 }
 
-new_shape() {      # new_shape <goal: yes|no|N points|nolock|noline> <completes header: yes|no> <cell 3>
+new_shape() {      # new_shape <goal: yes|no|N points|nolock|noline> <completes header: yes|no> <cell 3> [second table: yes]
   local doc="$repo/docs/specs/refund-export/shape.md"
   mkdir -p "$(dirname "$doc")"
   {
@@ -135,6 +135,7 @@ new_shape() {      # new_shape <goal: yes|no|N points|nolock|noline> <completes 
     else
       printf '| # | Slice | What ships | Why this order |\n|---|-------|------------|----------------|\n| 1 | refund-csv | a CSV | first |\n'
     fi
+    [ "${4:-}" = yes ] && printf '\n| Stage | Today | After |\n|-------|-------|-------|\n| /build | asks | decides |\n'
     printf '\n```markdown\n## Goal\n```\n\n## Open items\n'
   } >"$doc"
 }
@@ -186,6 +187,9 @@ expect_exit 1 "$(grep -c . <<<"$goal_out")" "Completes number with no point: one
 
 new_shape yes yes "3"; check_goal
 expect_match '^$' "$goal_out" "every doc right: no line"
+
+new_shape yes yes "3" yes; check_goal
+expect_match '^$' "$goal_out" "a second table under ## Slices: not read"
 
 # Committed on the branch is still new: only the base branch makes a doc old.
 g add -A; g commit -q -m "docs: refund export"

@@ -79,7 +79,12 @@ def goal_findings(lines):
 
 def slice_findings(lines, points):
     """Messages for the first table under ## Slices."""
-    rows = [cells(line) for line in lines if line.lstrip().startswith("|")]
+    rows = []
+    for line in lines:
+        if line.lstrip().startswith("|"):
+            rows.append(cells(line))
+        elif rows:
+            break
     if not rows:
         return []
     header = [cell.lower() for cell in rows[0]]
