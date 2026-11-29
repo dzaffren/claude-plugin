@@ -227,7 +227,7 @@ The Stop hook adds these lines to its "Spec gate check failed:" list:
 - docs/specs/refund-csv.md ## Brief is not right above ## Goal.
 ```
 
-The check judges only a doc that is new on this branch, as the goal check does (D181). It cannot see whether the brief is up to date.
+The check judges only a doc that is new on this branch, as the goal check does (D183). It cannot see whether the brief is up to date.
 
 ## Technical plan
 
@@ -235,7 +235,7 @@ The check judges only a doc that is new on this branch, as the goal check does (
 
 A new reference, `references/brief.md`, holds the Interface section: the four parts, the tags, the table of stops and the `## Brief` format. Each stage's stop points to it, as the stops point to `goal.md` after idea-goal. The `goal.py` check from idea-goal gains the brief check, so one script reads the top of each new doc.
 
-Relies on: the Stop hooks judge only the docs this work touched (D35), every unknown at a pause is asked in the question prompt (D39), `/build` and `/review` never stop to ask (D42), each stage prints its whole stop in the terminal (D163), the terminal draws diagrams in ASCII (D23), idea-goal's goal check on new docs only (D181), and the entries drafted below (D184, D185).
+Relies on: the Stop hooks judge only the docs this work touched (D35), every unknown at a pause is asked in the question prompt (D39), `/build` and `/review` never stop to ask (D42), each stage prints its whole stop in the terminal (D163), the terminal draws diagrams in ASCII (D23), idea-goal's goal check on new docs only (D183), and the entries drafted below (D186, D187).
 
 ```mermaid
 flowchart TB
@@ -346,23 +346,11 @@ The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
 | The four parts are a prompt rule, and no script sees a reply. A stop may skip a part. | One file holds the layout, and each stop points to it. The user checks it at the next real `/spec` pause. |
 | A brief in a file can be out of date: a stop rewrites it, but a hand edit does not. | Each brief names its Updated stop. The next stop rewrites it. |
 | This plan rests on `goal.py` and `goal.md`, which idea-goal has not built yet. | This branch starts from `feat/idea-goal`, and builds after idea-goal merges. |
-| The numbers of the two decisions below assume that idea-goal records its three first (D181 to D183, then D184 and D185). | `/build` takes the next free numbers, and edits the spec to match. |
+| The numbers of the two decisions below assume that idea-goal records its three first (D183 to D185, then D186 and D187). | `/build` takes the next free numbers, and edits the spec to match. |
 
 ### Decisions to record
 
-## D184 · 2026-11-28 · Every stop prints Goal, Where we are, Your call and Next, with the details under Where we are
-
-Why: each stage ended in its own layout, and the user had to find what was decided and what waited for them (goal-thread shape O4). The same four parts at every stop let the user read each reply to the end. Nothing is cut, because the user opens no other place (D163, O1).
-Rejected: a fifth Details part (the details move away from the change that they explain, O1), details in the file only (the user does not open other places, O1), the four parts in every reply (progress notes get long, O4), a length cap (a short reply must never cost detail, shape "Not doing").
-Source: specs/cto-brief.md
-Status: active
-
-## D185 · 2026-11-28 · Each new shape and spec opens with a ## Brief right above ## Goal, and the Stop hook checks it
-
-Why: the user wanted the same brief at the top of each doc (shape O6). The Goal is written once, under the brief, so it is not copied twice (O2). One section is one thing for the check to find (O6). A prompt rule alone drifted before, as ste-voice showed (O3).
-Rejected: the four parts in the file (the goal twice, O2), three `## ` headings (three things to find, O6), the brief after Problem in a shape (shapes and specs then start differently, O5), a prompt rule only (O3).
-Source: specs/cto-brief.md
-Status: active
+Recorded as D186 and D187.
 
 ## Open items
 
