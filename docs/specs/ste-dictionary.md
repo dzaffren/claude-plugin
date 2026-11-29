@@ -95,6 +95,102 @@ Scenario: A broken words file stops the check, and never passes
 - Parts of speech. A script cannot tell "test" the noun from "test" the verb.
 - A check on terminal replies. A script cannot see a reply, as the shape says.
 
+## Interface
+
+The slice has three readers. Claude reads the check's messages, the user reads the session start line, and the user edits the words file and the keep list.
+
+```mermaid
+flowchart LR
+    F["~/.config/zuko/ste-words.tsv"] -- "word TAB write instead" --> W["words.py check"]
+    K["voice.md ## Keep list"] -- "words that pass" --> W
+    V["voice.md ## Word list"] -- "zuko words, which win" --> W
+    W -- "line 12: not an STE word" --> M["after-save and Stop messages"]
+    F -- "found, count, or none" --> S["session start line"]
+    M -- "fix these lines" --> C[Claude]
+    S -- "is the STE check on?" --> U[User]
+```
+
+The words file, the keep list and the zuko word list feed the check. The check sends each finding to Claude. The session start line tells the user if the STE part of the check is on.
+
+### The words file
+
+A text file at `~/.config/zuko/ste-words.tsv`, on every OS. Each line holds one word that STE does not approve, a tab, and the STE word to write instead. The file is UTF-8.
+
+```text
+# ASD-STE100 Issue 9: words that STE does not approve. Private copy, never commit it.
+commence	start
+ensure	make sure
+approximately	about
+```
+
+- A line that starts with `#` and a blank line are skipped.
+- Columns after the second are skipped, so a note such as a page number can stay.
+- A line with fewer than two columns is skipped. The file fails only when no line has two columns.
+- Each word matches as a whole word, in any case, plural allowed, as in the zuko word list.
+
+### The keep list
+
+A new `## Keep list` section in `references/voice.md`, after `## Word list`. A word in it always passes the STE check. The zuko word list still checks it.
+
+```markdown
+## Keep list
+
+Software words that STE does not approve, which zuko keeps. The STE check
+never flags them. The user adds a word with one new row.
+
+| Word    |
+| ------- |
+| commit  |
+| merge   |
+| push    |
+| pull    |
+| branch  |
+| rebase  |
+| deploy  |
+| tag     |
+| hook    |
+```
+
+The same section tells the user how to make the words file:
+
+```text
+Get ASD-STE100 from ASD. Then ask Claude: "Read my STE PDF, and write each
+word that STE does not approve, with its STE word, to
+~/.config/zuko/ste-words.tsv." Keep the file outside every repo.
+```
+
+### The messages Claude sees
+
+A finding from the words file has its own line in the after-save message:
+
+```text
+Word check: docs/specs/refund-export.md
+- line 12: "commence" is not an STE word. Write "start".
+- line 8: "prior to" is a hard word. Write "before".
+Fix these lines now. The check reads only the lines that this work added.
+```
+
+The Stop hook adds the same lines to its "Spec gate check failed:" list, as it does for the zuko word list.
+
+When the words file exists but cannot be used, the check fails closed. It exits 2, and the save gets one of these:
+
+```text
+Word check could not run: ~/.config/zuko/ste-words.tsv has no word rows.
+Word check could not run: cannot read ~/.config/zuko/ste-words.tsv: Permission denied.
+```
+
+### The session start line
+
+One line at each session start in a repo, with three forms:
+
+```text
+STE words file: 1,412 words from ~/.config/zuko/ste-words.tsv, 9 kept.
+STE words file: none at ~/.config/zuko/ste-words.tsv. The zuko word list runs alone.
+STE words file: ~/.config/zuko/ste-words.tsv has no word rows. Each save of a shape or spec stops until it is fixed.
+```
+
+The count shows that the check read the file (O8).
+
 ## Open items
 
 | ID  | What | Type | Raised at | Owner | Status | Answer |
@@ -103,9 +199,10 @@ Scenario: A broken words file stops the check, and never passes
 | O2  | STE probably lacks software words such as commit and merge. How does the gate treat them? (from shape O19) | question | shape | user | Resolved | A keep list in `voice.md`. A word on it always passes the STE check. 2026-11-29 |
 | O3  | No STE copy is on this machine, and the STE dictionary comes as a PDF. What file does the check read? | question | spec p1 | user | Resolved | A words file outside the repo, one row for each word that STE does not approve, with its STE swap. Claude makes it from the PDF once. 2026-11-29 |
 | O4  | Does the check flag the words that STE does not approve, or every word that is not on the approved list? | question | spec p1 | user | Resolved | Only words that STE does not approve in any sense, with the STE swap. 2026-11-29 |
-| O5  | When the words file is missing, what does the user see? | question | spec p1 | user | Open | — |
-| O6  | Is making the words file from the PDF a zuko step? | question | spec p1 | user | Open | — |
-| O7  | Until the user makes the words file, this slice changes only the missing-file message. | flag | spec p1 | user | Open | — |
+| O5  | When the words file is missing, what does the user see? | question | spec p1 | user | Resolved | One line at session start: "STE words file: none at ~/.config/zuko/ste-words.tsv. The zuko word list runs alone." 2026-11-29 |
+| O6  | Is making the words file from the PDF a zuko step? | question | spec p1 | user | Resolved | No. `voice.md` says what the file holds. The user asks Claude once to read the PDF and write the file. 2026-11-29 |
+| O7  | Until the user makes the words file, this slice changes only the missing-file message. | flag | spec p1 | user | Accepted risk | The user has no PDF yet. Build now, and the check starts the day the file exists. 2026-11-29 |
+| O8  | Does the session start line also show when the words file is found, with its word count? | question | spec p2 | user | Open | — |
 
 _Never delete this section or its rows. See references/ledger.md._
 
