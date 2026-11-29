@@ -47,7 +47,7 @@ fence = _load("fence", "fence.py")
 glossary = _load("glossary", "glossary.py")
 stop_scope = _load("stop_scope", "stop_scope.py")
 
-USAGE = "usage: words.py check <project dir> <path>..."
+USAGE = "usage: words.py check <project dir> <path>... | words.py status"
 VOICE = os.path.join(HERE, "..", "..", "references", "voice.md")
 STE = "~/.config/zuko/ste-words.tsv"
 KINDS = ("label", "metaphor", "hard")
@@ -262,7 +262,25 @@ def check(project, path, words):
     return out
 
 
+def status():
+    """The session start line: whether the STE part of the check is on (O8)."""
+    try:
+        rows = ste_words()
+    except Unreadable as error:
+        return "STE words file: %s Each save of a shape or spec stops until it is fixed." % error
+    if not rows:
+        return "STE words file: none at %s. The zuko word list runs alone." % STE
+    return "STE words file: {:,} words from {}, {} kept.".format(len(rows), STE, len(keep_list(voice_lines())))
+
+
 def main(argv):
+    if argv == ["status"]:
+        try:
+            print(status())
+        except Unreadable as error:
+            print(error, file=sys.stderr)
+            return 2
+        return 0
     if len(argv) < 3 or argv[0] != "check":
         print(USAGE, file=sys.stderr)
         return 2
