@@ -23,7 +23,7 @@ review_all=$(squeezed "$review")
 deciding=$(section "$ledger" "Deciding alone")
 
 # --- /ship: the body and its order (scenario 1) ---
-expect_match 'Read `\$\{CLAUDE_PLUGIN_ROOT\}/references/voice\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/git-naming\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/ledger\.md` and `\$\{CLAUDE_PLUGIN_ROOT\}/references/goal\.md`\.' \
+expect_match 'Read `\$\{CLAUDE_PLUGIN_ROOT\}/references/voice\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/git-naming\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/ledger\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/goal\.md` and `\$\{CLAUDE_PLUGIN_ROOT\}/references/brief\.md`\.' \
   "$(squeezed "$ship")" "ship: reads ledger.md, because it adds rows"
 expect_match 'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/scripts/lib/pr_body\.py" render docs/specs/\{slice\}\.md > \{git-dir\}/zuko-pr-body\.md' \
   "$pr" "ship pr: render writes the body file in the git folder"

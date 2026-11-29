@@ -1,0 +1,49 @@
+# cto-brief: each stop prints Goal, Where we are, Your call and Next, and each
+# shape and spec opens with a ## Brief. The stage rules are prompt text, so
+# scenarios 1 to 4 check the text. Scenario 5 runs lib/goal.py in scratch git
+# repos.
+# Sourced by run.sh, which provides $scripts, $work and the expect_* helpers.
+
+zuko=$(dirname "$scripts")
+brief_md="$zuko/references/brief.md"
+
+squeezed() { [ -f "$1" ] && tr '\n' ' ' <"$1" | tr -s ' ' || echo "(missing: $1)"; }
+section() { [ -f "$1" ] && awk -v h="## $2" '$0==h{f=1;next} /^## /{f=0} f' "$1" | tr '\n' ' ' | tr -s ' ' || echo "(missing: $1)"; }
+
+brief=$(squeezed "$brief_md")
+parts='in the four parts of `brief\.md` › "A stop in the terminal"'
+
+# --- Scenario 1: a stop prints the four parts, with the details under Where we are ---
+terminal=$(section "$brief_md" "A stop in the terminal")
+expect_match '^ *Each stop prints these four parts, in this order, with these labels:' "$terminal" "brief.md: the four parts, in order"
+expect_match 'Goal: Finance pulls .* Where we are - Pause 1 of refund-csv is written\. .* Your call 1\. .* Next Answer the 2 questions' \
+  "$terminal" "brief.md: the example has Goal, Where we are, Your call and Next, in that order"
+expect_match '\*\*Where we are:\*\* one line for each change since the last stop, then the details for this stop, from the table below\. A diagram is in ASCII' \
+  "$terminal" "brief.md: Where we are starts with the changes, then the details"
+expect_match '\*\*Next:\*\* one action or one command\.' "$terminal" "brief.md: Next is one action"
+stops=$(section "$brief_md" "What each stop puts in its parts")
+for row in '`/shape`, at its end' '`/spec` pause 1' '`/spec` pause 2' '`/spec` pause 3' '`/build`, at its end' \
+           '`/review`, at its end' '`/ship`, before the push' '`/ship`, before the merge' '`/ship`, at its end'; do
+  expect_match "\\| ${row//\//\\/} \\|" "$stops" "brief.md table: a row for $row"
+done
+expect_match 'A small fix on the short route uses the same four parts\.' "$brief" "brief.md: the short route uses the four parts"
+expect_match 'Progress notes stay as they are\.' "$brief" "brief.md: progress notes stay as they are"
+
+spec_md="$zuko/skills/spec/SKILL.md"
+expect_match 'references/brief\.md' "$(squeezed "$spec_md")" "spec: reads brief.md"
+for pause in "1:Pause 1 — scope and acceptance" "2:Pause 2 — the interface" "3:Pause 3 — technical and ship plan"; do
+  expect_match "$parts, with the details that its table gives for pause ${pause%%:*}\\." "$(section "$spec_md" "${pause#*:}")" \
+    "spec pause ${pause%%:*}: the stop prints the four parts"
+done
+shape_md="$zuko/skills/shape/SKILL.md"
+expect_match 'references/brief\.md' "$(squeezed "$shape_md")" "shape: reads brief.md"
+expect_match "$parts, with the details that its table gives for \`/shape\`\\." "$(squeezed "$shape_md")" \
+  "shape step 6: the last reply prints the four parts"
+ship_md="$zuko/skills/ship/SKILL.md"
+expect_match 'references/brief\.md' "$(squeezed "$ship_md")" "ship: reads brief.md"
+expect_match "\\*\\*Ask before pushing\\.\\*\\* Print the ask $parts, with the details that its table gives before the push\\." \
+  "$(squeezed "$ship_md")" "ship: the ask before the push prints the four parts"
+expect_match "Ask before merging\\. Print the ask $parts, with the details that its table gives before the merge\\." \
+  "$(section "$ship_md" "Merge")" "ship: the ask before the merge prints the four parts"
+expect_match "$parts, with the details that its table gives for the end of \`/ship\`\\." "$(section "$ship_md" "Close out")" \
+  "ship close out: the last reply prints the four parts"

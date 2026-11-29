@@ -15,8 +15,9 @@ Take something half-formed and turn it into work that can be started. The
 output is a problem worth solving plus an ordered list of slices, each one
 shippable on its own.
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md` and
-`${CLAUDE_PLUGIN_ROOT}/references/goal.md` before writing anything.
+Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md`,
+`${CLAUDE_PLUGIN_ROOT}/references/goal.md` and
+`${CLAUDE_PLUGIN_ROOT}/references/brief.md` before writing anything.
 
 If `OVERVIEW.md` is missing at the repo root, or still says Draft, follow
 `${CLAUDE_PLUGIN_ROOT}/references/onboard.md` first, then continue.
@@ -167,7 +168,9 @@ fails a `Shaped` shape with an Open row.
 
 Then, in the terminal, open with the goal, as `goal.md` › "The opening of each stop" says. Then
 print the problem in two sentences, the slice list
-with the diagram, and any open items. Draw the slice map in ASCII. Then:
+with the diagram, and any open items. Draw the slice map in ASCII. Print it
+in the four parts of `brief.md` › "A stop in the terminal", with the details that its table
+gives for `/shape`. Then:
 
 - **If the project type is web UI and no design system exists** — say so:
   `/design-system` should run once, before the first UI slice, and takes
