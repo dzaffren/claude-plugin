@@ -18,7 +18,8 @@ Read these before starting:
 `${CLAUDE_PLUGIN_ROOT}/references/voice.md`,
 `${CLAUDE_PLUGIN_ROOT}/references/slicing.md`,
 `${CLAUDE_PLUGIN_ROOT}/references/diagram-set.md`,
-`${CLAUDE_PLUGIN_ROOT}/references/ledger.md`.
+`${CLAUDE_PLUGIN_ROOT}/references/ledger.md`,
+`${CLAUDE_PLUGIN_ROOT}/references/goal.md`.
 
 If `OVERVIEW.md` is missing at the repo root, or still says Draft, follow
 `${CLAUDE_PLUGIN_ROOT}/references/onboard.md` first, then continue.
@@ -34,6 +35,12 @@ written down without asking.
   `Handed to {slice}` for this slice becomes a new `Open` row in the spec,
   its What ending "(from shape O4)" with the shape row's ID. List these first
   when you print the open items.
+- Copy the shape's `## Goal` into the spec: the Locked line, the goal line
+  and every point. Mark the points that this slice completes, from its
+  Completes cell in the shape's slice table, as `goal.md` › "The Goal section
+  in a spec" says. With no shape, or a shape with no `## Goal`, pause 1 asks
+  for a goal line and its Done when points, and the spec gets a `## Goal`.
+  This holds on the short route (light path) too.
 - Read `CLAUDE.md`, `docs/learnings/`, and the related code.
 - Check for an existing spec of this name and apply the versioning rules
   (bottom of this file).

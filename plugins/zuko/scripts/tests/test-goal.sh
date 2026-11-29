@@ -30,3 +30,19 @@ expect_match 'The question is "Is that the goal\?", with the answers "Yes, that.
   "goal.md: the read-back question"
 expect_match 'A typed reply is a correction: `/shape` asks again and prints a new read-back\.' "$goal" \
   "goal.md: a correction asks again"
+
+# --- Scenario 2: /spec copies the goal in, or asks for one ---
+spec=$(squeezed "$zuko/skills/spec/SKILL.md")
+orient=$(section "$zuko/skills/spec/SKILL.md" "Before pause 1 — orient")
+template=$(squeezed "$zuko/skills/spec/references/spec-template.md")
+expect_match 'references/goal\.md' "$spec" "spec: names goal.md"
+expect_match "Copy the shape's \`## Goal\` into the spec" "$orient" "spec orient: copies the shape's goal"
+expect_match 'from its Completes cell' "$orient" "spec orient: marks this slice's points from the Completes cell"
+expect_match 'no shape, or a shape with no `## Goal`, pause 1 asks for a goal line and its Done when points' "$orient" \
+  "spec orient: no goal in the shape, pause 1 asks for one"
+expect_match 'This holds on the short route \(light path\) too\.' "$orient" "spec orient: the short route needs a goal too"
+expect_match '\*\*Depends on:\*\* .* ## Goal .* ## Problem' "$template" "spec template: ## Goal comes before ## Problem"
+expect_match 'end with "_This slice completes it\._"' "$goal" "goal.md: the spec marks this slice's points"
+expect_match '\*\*Locked:\*\* 2026-12-02, by the user after the read-back\. Copied from the shape\.' "$goal" \
+  "goal.md: the spec's Locked line names the shape"
+expect_match '"\*\*Locked:\*\* 2026-12-02, by the user at pause 1\."' "$goal" "goal.md: a goal asked at pause 1"

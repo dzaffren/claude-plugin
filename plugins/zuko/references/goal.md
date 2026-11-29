@@ -73,3 +73,28 @@ The slice table gets a Completes column, right after Slice:
 Each Completes cell is point numbers, such as `1` or `1, 2`, or the word
 `none`. Each number is a point in the Goal. Text such as "supports 1 and 4"
 fails the check.
+
+## The Goal section in a spec
+
+It goes right before `## Problem`. The spec copies the goal line and every
+point from the shape. The Locked line says where the goal came from. The
+points that this slice completes, from its Completes cell, end with "_This
+slice completes it._".
+
+```markdown
+## Goal
+
+**Locked:** 2026-12-02, by the user after the read-back. Copied from the shape.
+
+Finance pulls any month of refunds into a spreadsheet, without asking an engineer.
+
+Done when:
+
+1. **Any month.** Finance picks a month and gets every refund in it. _This slice completes it._
+2. **Opens in a spreadsheet.** The file opens in Excel and Google Sheets with no fix-up. _This slice completes it._
+3. **No engineer.** Finance does it alone, with no ticket.
+```
+
+A spec with no shape, or with an old shape that has no Goal, asks for the
+goal line and its points at pause 1. Its Locked line says "**Locked:**
+2026-12-02, by the user at pause 1.".
