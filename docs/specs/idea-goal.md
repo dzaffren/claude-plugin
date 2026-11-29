@@ -1,6 +1,6 @@
 # idea-goal
 
-**Version:** v1 · **Status:** Refined · **Type:** Enhancement · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Built · **Type:** Enhancement · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/goal-thread/shape.md
 **Depends on:** `plain-words` — both slices change `verify-gates.sh` and `spec-template.md`, so this slice builds after plain-words merges
@@ -261,6 +261,7 @@ The Stop hook adds these lines to its "Spec gate check failed:" list:
 - docs/specs/refund-export/shape.md has no ## Goal section. A new shape or spec states its goal.
 - docs/specs/refund-export/shape.md has a slice table with no Completes column.
 - docs/specs/refund-export/shape.md ## Goal has no **Locked:** line.
+- docs/specs/refund-export/shape.md ## Goal has no goal line before its Done when points.
 - docs/specs/refund-export/shape.md ## Goal has 5 Done when points. Write 2 to 4.
 - docs/specs/refund-export/shape.md slice vat-columns has Completes "supports 3". Write point numbers, such as "1, 2", or "none".
 - docs/specs/refund-export/shape.md slice vat-columns has Completes "5", and the Goal has no point 5.
@@ -307,8 +308,8 @@ sequenceDiagram
     V->>S: project dir
     S-->>V: touched docs, refund-export/shape.md among them
     V->>G: check <project> <docs>
-    G->>Git: cat-file -e <merge-base>:docs/specs/refund-export/shape.md
-    Git-->>G: not found, so the doc is new
+    G->>Git: ls-tree <merge-base> -- docs/specs/refund-export/shape.md
+    Git-->>G: no entry, so the doc is new
     G-->>V: "path TAB has no ## Goal section..."
     V-->>CC: "Spec gate check failed:" list, exit 2
     CC-->>C: the list, and Claude adds the Goal
@@ -334,13 +335,15 @@ Think of a passport office that checks only new passports. An old passport is ne
 | `plugins/zuko/skills/spec/SKILL.md:75`, `:168`, `:234` | Each pause's stop opens with the goal, as `goal.md` says. An answer that would change it gets the "does not fit the goal" line. | Scenarios 3, 4 |
 | `plugins/zuko/skills/spec/references/spec-template.md:11` | A `## Goal` section before `## Problem`. | Scenario 2 |
 | `plugins/zuko/skills/build/SKILL.md:137`, `skills/review/SKILL.md:165`, `skills/ship/SKILL.md:242` | The last reply opens with the goal, or "Goal: none, older shape." for an old doc. | Scenario 3 |
-| `plugins/zuko/scripts/lib/goal.py` | New. `check <project> <path>...` prints one `path TAB message` line for each finding in the Interface section. A doc on the base branch is skipped, found with `git cat-file -e <base>:<rel>`. With no base, it prints `note TAB no base branch, so the goal check judged no doc` and judges nothing (O11). Exit 2 with a reason when git fails or a doc cannot be read. | Scenario 5 |
+| `plugins/zuko/scripts/lib/goal.py` | New. `check <project> <path>...` prints one `path TAB message` line for each finding in the Interface section. A doc on the base branch is skipped, found with `git ls-tree --name-only -z <base> -- <rel>`. With no base, it prints `note TAB no base branch, so the goal check judged no doc` and judges nothing (O11). Exit 2 with a reason when git fails or a doc cannot be read. | Scenario 5 |
 | `plugins/zuko/scripts/verify-gates.sh:87` | After the word check, run `goal.py check` on `${docs[@]}`, and add each finding to `problems`. A `note` line goes to stdout, and the turn passes. | Scenario 5 |
 | `plugins/zuko/scripts/tests/test-goal.sh` | New unit tests for `goal.py`, and a check that each of the five skills names `goal.md`. | Scenarios 1 to 5 |
 | `plugins/zuko/scripts/tests/test-e2e-idea-goal.sh` | New e2e test. | All |
-| `test-stop-scope.sh`, `test-fence.sh`, `test-words.sh`, `test-e2e-hook-import-path.sh`, `test-drop-board.sh` in `plugins/zuko/scripts/tests/` | Each fixture that writes a new shape or spec in a git repo, and expects the gate to pass, gets a short `## Goal`. A shape fixture also gets a Completes column. | Keeps the suite green |
+| `test-stop-scope.sh` in `plugins/zuko/scripts/tests/` | Its spec fixture, which a git repo commits as new and expects the gate to pass, gets a short `## Goal`. | Keeps the suite green |
+| `test-glossary.sh` in `plugins/zuko/scripts/tests/` | Its passing gate runs in a folder that is not a git repo, so it reads past the goal check's one note. | Keeps the suite green |
+| `test-unattended-build.sh`, `test-decision-pr.sh` in `plugins/zuko/scripts/tests/` | They check the exact Read list of `build`, `review` and `ship`, which now names `goal.md`. | Keeps the suite green |
 
-Reusing: `stop_scope.base_commit`, `stop_scope.git` and `stop_scope.GitError` for the base branch and the `cat-file` call. `fence.closes` and `pr_body.FENCE` to skip code blocks. Each module loads its neighbour by path, as `stop_scope.py:27` loads `program.py`. In the tests: `run.sh`'s `expect_exit`, `expect_match` and `expect_no_match`, and the `new_repo` and `g` helpers as `test-stop-scope.sh:10` defines them.
+Reusing: `stop_scope.base_commit`, `stop_scope.git` and `stop_scope.GitError` for the base branch and the `ls-tree` call. `pr_body.sections` to read each `## ` section outside code blocks, and `pr_body.CELL` to split table rows. Each module loads its neighbour by path, as `stop_scope.py:27` loads `program.py`. In the tests: `run.sh`'s `expect_exit`, `expect_match` and `expect_no_match`, and the `new_repo` and `g` helpers as `test-stop-scope.sh:10` defines them.
 
 ### Earn-it
 
@@ -355,8 +358,8 @@ No config option, no new dependency, no after-save hook. A missing Goal is norma
 
 |                      |                                                                               |
 | -------------------- | ----------------------------------------------------------------------------- |
-| **Load**             | One `python3` and one `git cat-file` for each touched doc, at each Stop. One to three docs in a normal turn. |
-| **Breaks first**     | Nothing at 10 times the docs. Thirty `cat-file` calls take well under a second. |
+| **Load**             | One `python3` and one `git ls-tree` for each touched doc, at each Stop. One to three docs in a normal turn. |
+| **Breaks first**     | Nothing at 10 times the docs. Thirty `ls-tree` calls take well under a second. |
 | **Security surface** | Claude Code calls the Stop hook. `goal.py` reads only the paths that `stop_scope.py` listed under `docs/specs/`, and gives each to git after `<base>:`. It reads no secrets and stores nothing. |
 | **Proof it works**   | "has no ## Goal section" in a "Spec gate check failed:" list, the first time a new shape is saved without one. |
 | **Rollout**          | Ships in the next zuko release, with no flag: hooks have no switch. Rollback: remove the `goal.py` call from `verify-gates.sh`, or revert the commit. The skill text stays harmless without the check. |
@@ -388,7 +391,7 @@ The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
 | ---- | ---------- |
 | The stop opening is a prompt rule, and no script sees a reply (shape "Not doing"). Claude may skip it. | One file holds the rule, and each skill points to it. The user checks it at the next real `/shape`. |
 | A Stop hook's stdout on exit 0 may not show in the chat, so the "no base branch" note may go unseen. I have not checked this. | `/build` checks where the note shows. If it does not show, the note goes to stderr and the reply rule says it. |
-| Old fixtures in five test files fail when the check is added to `verify-gates.sh`. | The same commit gives each fixture a short Goal. The whole suite runs before the commit. |
+| Old fixtures fail when the check is added to `verify-gates.sh`. | The same commit gives each fixture a short Goal. The whole suite runs before the commit. Only the `test-stop-scope.sh` fixture and the `test-glossary.sh` output needed a change. |
 | plain-words also changes `verify-gates.sh` and `spec-template.md`. | This branch starts from `feat/plain-words`, and builds after plain-words merges. |
 | The goal-thread shape has Completes cells such as "supports 1 and 4", which fail the new format. | It is on the base branch, so the check skips it. `goal-check` reads it as it is, or its spec asks. |
 
@@ -412,6 +415,11 @@ Recorded as D183, D184 and D185.
 | O10 | Where does each point's yes-or-no test live: only in the read-back, or also in the doc? | question | spec p2 | user | Resolved | Only in the read-back. The point's own text is written so that it can be checked. 2026-11-28 |
 | O11 | With no base branch, the check cannot tell an old doc from a new one. What does it do? | question | spec p3 | user | Resolved | It judges no doc, and says so in one line. Old docs never fail. 2026-11-28 |
 | O12 | Does a bug-fix spec on the short route (light path), with no shape, still need a goal? | question | spec p3 | user | Resolved | Yes, every new spec has a goal: one line and two to four points. 2026-11-28 |
+| O13 | The plan said that `goal.py` finds an old doc with `git cat-file -e <base>:<rel>`. That command exits 128 both for a path that is not there and for a git failure, so the check could not tell them apart. | flag | build | user | Decided alone | Chose: `git ls-tree --name-only -z <base> -- <rel>`, which prints nothing for a new doc and exits 0, and fails only when git fails. Other: `cat-file -e`, with each exit 128 read as a new doc. Undo: change `on_base` in `lib/goal.py` to call `cat-file -e`. 2026-11-30 |
+| O14 | The Interface listed no message for a Goal with no goal line, but the full format (O7) needs one. | flag | build | user | Decided alone | Chose: `goal.py` prints "## Goal has no goal line before its Done when points.", and the Interface lists it. Other: check only the Locked line and the points. Undo: remove the goal-line test in `goal_findings` in `lib/goal.py`, and its line in the Interface. 2026-11-30 |
+| O15 | A new shape with no table under `## Slices` has no Completes column, but no scenario covers it. | flag | build | user | Decided alone | Chose: the check reads a slice table only when one is there, so such a shape gets no Completes line. Other: a new message for a shape with no slice table. Undo: return a message from `slice_findings` in `lib/goal.py` when it finds no rows. 2026-11-30 |
+| O16 | The plan said that `/build` checks whether the "no base branch" note on stdout shows in the chat. A build run cannot see the chat, so nobody checked it. | flag | build | user | Decided alone | Chose: the note stays on stdout, as "Goal check: no base branch, so the goal check judged no doc.", and the turn passes. Other: the note on stderr. Undo: add `>&2` to the `note` line in `verify-gates.sh`. 2026-11-30 |
+| O17 | `test-e2e-chrome-lookup`, `test-e2e-node-lookup` and `test-e2e-rendered-drift` fail on this machine, which has no Node. | flag | build | user | Decided alone | Chose: leave them red. They fail the same way on `main` at `7626fb0`. Other: install Node and run them. Undo: nothing to undo; run the three tests on a machine with Node. 2026-11-30 |
 
 ## Glossary
 
