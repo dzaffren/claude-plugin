@@ -47,7 +47,7 @@ Claude turns the user's STE PDF into a words file once. After that, each save of
 Scenario: A word that STE does not approve gets its STE swap
   Given ~/.config/zuko/ste-words.tsv has the row "commence" and "start"
   When Claude saves docs/specs/refund-export.md with line 12 "The export will commence at 02:00."
-  Then the check tells Claude: line 12: "commence" is not STE. Write "start".
+  Then the check tells Claude: line 12: "commence" is not an STE word. Write "start".
   And a save with "The export will start at 02:00." gets no message
 
 Scenario: A software word on the keep list passes
@@ -325,6 +325,13 @@ The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
 
 Recorded as D181 and D182.
 
+## Review
+
+2026-11-29 · 3 raw findings, 2 survived, 2 fixed.
+
+- correctness · `plugins/zuko/scripts/lib/words.py:301` in `main` · skip a file that is not a zuko doc before the word lists load, so a broken words file cannot fail its save · `9789034`
+- correctness · `plugins/zuko/scripts/lib/words.py:160` in `all_words` · drop the zuko-word filter that the overlap skip covers, and name the test for what it checks · `1b12f9a`
+
 ## Open items
 
 | ID  | What | Type | Raised at | Owner | Status | Answer |
@@ -338,6 +345,7 @@ Recorded as D181 and D182.
 | O7  | Until the user makes the words file, this slice changes only the missing-file message. | flag | spec p1 | user | Accepted risk | The user has no PDF yet. Build now, and the check starts the day the file exists. 2026-11-29 |
 | O8  | Does the session start line also show when the words file is found, with its word count? | question | spec p2 | user | Resolved | Yes. The found line gives the word count and the kept count. 2026-11-29 |
 | O9  | The full suite has 6 red tests on this machine: `test-e2e-chrome-lookup`, `test-e2e-node-lookup` and `test-e2e-rendered-drift` print "node: command not found". | flag | build | user | Decided alone | Chose: leave them, because `main` fails the same 6 tests on this machine, which has no Node. Other: install Node and run them here. Undo: install Node, then run `bash plugins/zuko/scripts/tests/run.sh`. 2026-11-29 |
+| O10 | Scenario 1 said: Then the check tells Claude: line 12: "commence" is not STE. Write "start". The Interface section gives "is not an STE word". | flag | review | user | Decided alone | Chose: scenario 1 now says "is not an STE word", as the Interface section and the code say. Other: change the message to "is not STE". Undo: change `MESSAGE["ste"]` in `words.py` and the tests that match it. 2026-11-29 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
