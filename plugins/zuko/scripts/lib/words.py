@@ -152,13 +152,13 @@ def ste_words():
 
 def all_words():
     """[(kind, word, write instead, pattern)]: the zuko rows, then the STE rows
-    whose word is neither kept nor a zuko word, so the zuko word list wins.
+    whose word is not kept. findings() lets the zuko word list win.
     Each pattern is compiled once: 1,412 rows built again for each line took
     40 s on one spec."""
     lines = voice_lines()
     zuko = word_list(lines)
-    taken = {word.lower() for _, word, _ in zuko} | {word.lower() for word in keep_list(lines)}
-    rows = zuko + [("ste", word, instead) for word, instead in ste_words() if word.lower() not in taken]
+    kept = {word.lower() for word in keep_list(lines)}
+    rows = zuko + [("ste", word, instead) for word, instead in ste_words() if word.lower() not in kept]
     return [(kind, word, instead, glossary.use(word)) for kind, word, instead in rows]
 
 

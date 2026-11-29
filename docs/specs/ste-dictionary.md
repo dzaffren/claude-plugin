@@ -242,7 +242,7 @@ Here is one real save, step by step:
 1. Claude saves `docs/specs/refund-export.md` with line 12 "The export will commence at 02:00."
 2. `check-words.sh` gives the path to `words.py check`.
 3. `words.py` reads 13 zuko words and 9 kept words from `voice.md`, then 1,412 rows from the words file.
-4. It drops the rows for kept words such as "commit", and for words that the zuko list already has, such as "prior to".
+4. It drops the rows for kept words such as "commit". An STE match inside a zuko match, such as "prior to", gives no second finding.
 5. It walks the added lines, and line 12 matches "commence".
 6. Claude gets "line 12: "commence" is not an STE word. Write "start"." and fixes the line.
 
@@ -253,7 +253,7 @@ It is like a spell checker with two dictionaries: the house dictionary wins, and
 | File | What changes | Why |
 | ---- | ------------ | --- |
 | `plugins/zuko/scripts/lib/words.py:51` | Add `STE = "~/.config/zuko/ste-words.tsv"`, read through `os.path.expanduser`, as `strix.py:76` reads its config. A new `ste_words()` returns `[]` when the file is missing. It raises `Unreadable` with the Interface text when the file cannot be read or has no row with two columns. It skips `#` lines, blank lines and extra columns. | Scenarios 1, 4, 5 |
-| `plugins/zuko/scripts/lib/words.py:74` | `word_list()` also reads the `## Keep list` table (one `Word` column). A new `all_words()` joins the zuko rows and the STE rows, kind `ste`. It drops an STE row whose word, in lower case, is a kept word or a zuko word. Each row carries its pattern, compiled once by `glossary.use`. | Scenarios 2, 3, and the 40 s save in Risks |
+| `plugins/zuko/scripts/lib/words.py:74` | `word_list()` also reads the `## Keep list` table (one `Word` column). A new `all_words()` joins the zuko rows and the STE rows, kind `ste`. It drops an STE row whose word, in lower case, is a kept word. Each row carries its pattern, compiled once by `glossary.use`. | Scenarios 2, 3, and the 40 s save in Risks |
 | `plugins/zuko/scripts/lib/words.py:59` | `MESSAGE["ste"] = '"%s" is not an STE word. Write "%s".'` | Scenario 1 |
 | `plugins/zuko/scripts/lib/words.py:177` | `findings()` uses the compiled pattern of each row. It skips an STE match inside the span of a zuko-list match, so "prior" never doubles "prior to". | Scenario 3 |
 | `plugins/zuko/scripts/lib/words.py:209` | A new `status` command prints one of the three session start lines from the Interface section, with the count as `1,412`. It always exits 0. | Scenario 4 (O8) |

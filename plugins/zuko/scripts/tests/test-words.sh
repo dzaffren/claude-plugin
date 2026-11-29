@@ -256,7 +256,7 @@ expect_exit 1 "$count" "ste overlap: one finding for the line"
 
 spec refund-export.md "We utilize the export."
 words refund-export.md
-expect_no_match 'is not an STE word' "$words_out" "ste overlap: a zuko word in another case is dropped from the words file"
+expect_no_match 'is not an STE word' "$words_out" "ste overlap: a zuko word in another case gives no STE finding"
 
 # Skipped lines: a "#" line, a blank line and a third column.
 printf '# ASD-STE100 Issue 9. Private copy, never commit it.\n\ncommence\tstart\tpage 2-1-41\n' >"$ste"
