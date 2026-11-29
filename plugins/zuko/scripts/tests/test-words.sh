@@ -282,6 +282,11 @@ expect_match '^~/\.config/zuko/ste-words\.tsv has no word rows\.$' "$words_out" 
 words_out=$(python3 "$scripts/lib/words.py" check "$repo" "$repo/README.md" 2>&1)
 expect_exit 0 "$?" "ste broken: a file that is not a doc still passes"
 
+printf '# Notes\n\nPlain notes, not a zuko doc.\n' >"$repo/docs/specs/notes.md"
+words notes.md
+expect_exit 0 "$words_status" "ste broken: a docs/specs file that is not a zuko doc still passes"
+rm -f "$repo/docs/specs/notes.md"
+
 rm -f "$ste"
 mkdir "$ste"
 words refund-export.md

@@ -298,7 +298,10 @@ def main(argv):
     project, words = argv[1], None
     try:
         for path in argv[2:]:
-            if not stop_scope.in_scope(relative(project, path)):
+            # A path that is not a zuko doc never reads the word lists, so a
+            # broken words file cannot fail its save.
+            if not stop_scope.in_scope(relative(project, path)) or not os.path.isfile(path) \
+                    or not stop_scope.is_zuko_doc(path):
                 continue
             if words is None:
                 words = all_words()
