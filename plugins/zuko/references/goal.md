@@ -117,3 +117,21 @@ bold name only. `/shape` prints no "this slice" marks.
 A doc with no goal that is already on the base branch opens with one line:
 `Goal: none, older shape.` Then the stage goes on. Nothing is written into the
 old file.
+
+## An answer that does not fit the goal
+
+No answer at a pause changes a locked goal. An answer at a pause that would
+change the goal gets this line, and the answer is not taken:
+
+```text
+That answer does not fit the goal: "also email the file to the bank every Friday" is not in it. To change the goal, run /shape continue refund-export.
+```
+
+## Changing the goal
+
+The user changes a goal only by asking, through `/shape continue {idea}`.
+`/shape` then runs the same read-back and the three lock tests. On "Yes,
+that's it", it writes a new Locked line and adds a Resolved row with the old
+goal to the open-items table. It then copies the new goal into each spec of
+the idea that is not Shipped. A Shipped spec keeps the goal that it shipped
+with.

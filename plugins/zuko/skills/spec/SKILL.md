@@ -40,7 +40,9 @@ written down without asking.
   Completes cell in the shape's slice table, as `goal.md` › "The Goal section
   in a spec" says. With no shape, or a shape with no `## Goal`, pause 1 asks
   for a goal line and its Done when points, and the spec gets a `## Goal`.
-  This holds on the short route (light path) too.
+  This holds on the short route (light path) too. No answer at a pause
+  changes the goal. An answer that would change the goal gets the "does not
+  fit the goal" line, as `goal.md` says.
 - Read `CLAUDE.md`, `docs/learnings/`, and the related code.
 - Check for an existing spec of this name and apply the versioning rules
   (bottom of this file).

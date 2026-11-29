@@ -183,4 +183,5 @@ STOP. Do not write a spec. Do not write code.
 
 `/shape continue {idea}` — read the existing doc, print what is settled and
 what is open in a few lines, ask which open items now have answers, then edit
-the file. Settled sections stay settled.
+the file. Settled sections stay settled. A request to change the goal runs
+the read-back again, as `goal.md` › "Changing the goal" says.

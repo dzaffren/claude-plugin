@@ -68,3 +68,19 @@ expect_match '`/shape` prints no "this slice" marks\.' "$stop" "goal.md opening:
 expect_match 'opens with one line: `Goal: none, older shape\.`' "$stop" "goal.md opening: an old doc gets one line"
 expect_match 'Nothing is written into the old file\.' "$stop" "goal.md opening: an old doc is not changed"
 expect_match 'Progress notes do not repeat it\.' "$stop" "goal.md opening: only the stops"
+
+# --- Scenario 4: an answer at a pause does not change the goal ---
+fit=$(section "$goal_md" "An answer that does not fit the goal")
+change=$(section "$goal_md" "Changing the goal")
+expect_match 'No answer at a pause changes a locked goal\.' "$fit" "goal.md: a pause answer never changes the goal"
+expect_match 'That answer does not fit the goal: "also email the file to the bank every Friday" is not in it\. To change the goal, run /shape continue refund-export\.' \
+  "$fit" "goal.md: the does-not-fit line"
+expect_match 'the answer is not taken' "$fit" "goal.md: the answer is not taken"
+expect_match 'runs the same read-back and the three lock tests' "$change" "goal.md: /shape continue runs the lock tests again"
+expect_match 'writes a new Locked line and adds a Resolved row with the old goal' "$change" "goal.md: the old goal stays as a Resolved row"
+expect_match 'copies the new goal into each spec of the idea that is not Shipped\. A Shipped spec keeps the goal that it shipped with\.' \
+  "$change" "goal.md: specs that are not Shipped get the new goal"
+expect_match 'An answer that would change the goal gets the "does not fit the goal" line, as `goal\.md` says\.' "$spec" \
+  "spec: a pause answer that changes the goal is not taken"
+expect_match 'A request to change the goal runs the read-back again, as `goal\.md` › "Changing the goal" says\.' "$shape" \
+  "shape resuming: a goal change runs the read-back again"
