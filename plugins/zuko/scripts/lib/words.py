@@ -73,34 +73,48 @@ def cells(line):
     return [cell.strip() for cell in pr_body.CELL.split(line.strip())[1:-1]]
 
 
-def word_list():
-    """[(kind, word, write instead)] from voice.md, or Unreadable."""
+def voice_lines():
     try:
         with open(VOICE, encoding="utf-8") as handle:
-            lines = handle.read().splitlines()
+            return handle.read().splitlines()
     except (OSError, UnicodeDecodeError) as error:
         raise Unreadable("cannot read voice.md: %s" % error)
-    found, inside, header = [], False, None
+
+
+def table(lines, heading, header):
+    """The rows of the table under "## heading", when its header row is header."""
+    rows, inside, seen = [], False, None
     for line in lines:
         if line.startswith("## "):
             if inside:
                 break
-            inside = line.strip() == "## Word list"
+            inside = line.strip() == "## " + heading
             continue
         if not inside or not line.lstrip().startswith("|"):
             continue
         row = cells(line)
-        if header is None:
-            header = [cell.lower() for cell in row]
-            continue
-        if header != ["kind", "word", "write instead"] or set("".join(row)) <= set("-: "):
-            continue
+        if seen is None:
+            seen = [cell.lower() for cell in row]
+        elif seen == header and not set("".join(row)) <= set("-: "):
+            rows.append(row)
+    return rows
+
+
+def word_list(lines):
+    """[(kind, word, write instead)] from voice.md, or Unreadable."""
+    found = []
+    for row in table(lines, "Word list", ["kind", "word", "write instead"]):
         if len(row) == 3 and row[0] in KINDS:
             for word in row[1].split(" / "):
                 found.append((row[0], word.strip(), row[2]))
     if not found:
         raise Unreadable("voice.md has no ## Word list table.")
     return found
+
+
+def keep_list(lines):
+    """The software words that pass the STE check (D182)."""
+    return [row[0] for row in table(lines, "Keep list", ["word"]) if len(row) == 1 and row[0]]
 
 
 def ste_words():
@@ -126,10 +140,14 @@ def ste_words():
 
 
 def all_words():
-    """[(kind, word, write instead, pattern)]: the zuko rows, then the STE rows.
+    """[(kind, word, write instead, pattern)]: the zuko rows, then the STE rows
+    whose word is neither kept nor a zuko word, so the zuko word list wins.
     Each pattern is compiled once: 1,412 rows built again for each line took
     40 s on one spec."""
-    rows = word_list() + [("ste", word, instead) for word, instead in ste_words()]
+    lines = voice_lines()
+    zuko = word_list(lines)
+    taken = {word.lower() for _, word, _ in zuko} | {word.lower() for word in keep_list(lines)}
+    rows = zuko + [("ste", word, instead) for word, instead in ste_words() if word.lower() not in taken]
     return [(kind, word, instead, glossary.use(word)) for kind, word, instead in rows]
 
 
@@ -207,9 +225,15 @@ def in_brackets(line, at):
 
 
 def findings(line, words):
-    found = []
+    found, zuko = [], []
     for kind, word, instead, pattern in words:
         for match in pattern.finditer(line):
+            # The zuko rows come first: an STE match inside one of their
+            # matches, such as "prior" in "prior to", is not a second finding.
+            if kind != "ste":
+                zuko.append(match.span())
+            elif any(start <= match.start() < end for start, end in zuko):
+                continue
             if kind == "label" and in_brackets(line, match.start()):
                 continue
             found.append((match.start(), MESSAGE[kind] % (match.group(0), instead)))

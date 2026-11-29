@@ -236,3 +236,24 @@ spec refund-export.md "The export will start at 02:00, as \`commence\` and \"com
 words refund-export.md
 expect_match '^$' "$words_out" "ste: the swap, code and quotes give no finding"
 
+
+# Scenario 2: a software word on the keep list passes.
+printf 'commit\tsend\nmerge\tjoin\n' >"$ste"
+spec refund-export.md "Commit the fix to the branch, and merge it."
+words refund-export.md
+expect_exit 0 "$words_status" "ste keep: words.py runs"
+expect_match '^$' "$words_out" "ste keep: commit and merge on the keep list give no finding"
+
+# Scenario 3: the zuko word list wins when both lists have the word.
+printf 'prior to\tbefore\nprior\tbefore\nUtilize\tuse\n' >"$ste"
+spec refund-export.md "Run the tests prior to the merge."
+words refund-export.md
+n=$(line_of refund-export.md "Run the tests prior")
+expect_match "	$n	\"prior to\" is a hard word\. Write \"before\"\.$" "$words_out" "ste overlap: the zuko finding is given"
+expect_no_match 'is not an STE word' "$words_out" "ste overlap: no second finding from the words file"
+count=$(grep -c . <<<"$words_out")
+expect_exit 1 "$count" "ste overlap: one finding for the line"
+
+spec refund-export.md "We utilize the export."
+words refund-export.md
+expect_no_match 'is not an STE word' "$words_out" "ste overlap: a zuko word in another case is dropped from the words file"

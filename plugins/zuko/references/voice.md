@@ -129,6 +129,33 @@ again. The user adds a word with one new row.
 | hard     | in order to                         | to                                 |
 | hard     | via                                 | through                            |
 
+## Keep list
+
+Software words that STE does not approve, which zuko keeps. The STE check
+never flags them. The user adds a word with one new row.
+
+The STE check reads the user's own words file at
+`~/.config/zuko/ste-words.tsv`, on every OS. Each line holds one word that STE
+does not approve, a tab, and the STE word to write instead. A line that starts
+with `#` is skipped. A word in the zuko word list above wins over the file.
+With no file, the zuko word list runs alone.
+
+To make the file, get ASD-STE100 from ASD. Then ask Claude: "Read my STE PDF,
+and write each word that STE does not approve, with its STE word, to
+~/.config/zuko/ste-words.tsv." Keep the file outside every repo.
+
+| Word   |
+| ------ |
+| commit |
+| merge  |
+| push   |
+| pull   |
+| branch |
+| rebase |
+| deploy |
+| tag    |
+| hook   |
+
 ## Tone
 
 Direct, warm, unhurried. A colleague who respects your time and doesn't
