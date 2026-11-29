@@ -165,7 +165,8 @@ as `ledger.md` › "Asking at a pause" says: answer it (`Resolved`), accept it w
 write Status `Draft` instead and name the rows that block it. The Stop hook
 fails a `Shaped` shape with an Open row.
 
-Then, in the terminal, print the problem in two sentences, the slice list
+Then, in the terminal, open with the goal, as `goal.md` › "The opening of each stop" says. Then
+print the problem in two sentences, the slice list
 with the diagram, and any open items. Draw the slice map in ASCII. Then:
 
 - **If the project type is web UI and no design system exists** — say so:

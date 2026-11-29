@@ -16,8 +16,9 @@ starts until the ledger is clear.
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md`,
 `${CLAUDE_PLUGIN_ROOT}/references/slicing.md`,
-`${CLAUDE_PLUGIN_ROOT}/references/git-naming.md` and
-`${CLAUDE_PLUGIN_ROOT}/references/ledger.md`.
+`${CLAUDE_PLUGIN_ROOT}/references/git-naming.md`,
+`${CLAUDE_PLUGIN_ROOT}/references/ledger.md` and
+`${CLAUDE_PLUGIN_ROOT}/references/goal.md`.
 
 If `OVERVIEW.md` is missing at the repo root, or still says Draft, follow
 `${CLAUDE_PLUGIN_ROOT}/references/onboard.md` first, then continue.
@@ -134,7 +135,8 @@ a flag that leaves half the change live is not a rollback.
 
 ### 7. Report
 
-Print: chunks and their results, tests added and passing, the e2e result, the
+Open the report with the goal, as `goal.md` › "The opening of each stop" says. Then
+print: chunks and their results, tests added and passing, the e2e result, the
 flag name, the branch, anything you did that the plan did not anticipate, and
 each `Decided alone` row you added.
 

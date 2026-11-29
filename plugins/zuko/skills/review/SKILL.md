@@ -14,8 +14,9 @@ allowed-tools: Bash(git diff *) Bash(git show *) Bash(git status *) Bash(git log
 One pass over the diff covering correctness, security, quality, the active
 decisions and test coverage. Nothing reaches the user unverified.
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md` and
-`${CLAUDE_PLUGIN_ROOT}/references/ledger.md`.
+Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md`,
+`${CLAUDE_PLUGIN_ROOT}/references/ledger.md` and
+`${CLAUDE_PLUGIN_ROOT}/references/goal.md`.
 
 If `OVERVIEW.md` is missing at the repo root, or still says Draft, follow
 `${CLAUDE_PLUGIN_ROOT}/references/onboard.md` first, then continue.
@@ -162,7 +163,8 @@ checked is checked.
 
 ## Report and fix
 
-Report only what survived, in this layout:
+Open the report with the goal, as `goal.md` › "The opening of each stop" says. Then
+report only what survived, in this layout:
 
 ```
 Security   checked A01 Broken Access Control, A05 Injection,

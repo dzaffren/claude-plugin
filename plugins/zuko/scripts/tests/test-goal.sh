@@ -46,3 +46,25 @@ expect_match 'end with "_This slice completes it\._"' "$goal" "goal.md: the spec
 expect_match '\*\*Locked:\*\* 2026-12-02, by the user after the read-back\. Copied from the shape\.' "$goal" \
   "goal.md: the spec's Locked line names the shape"
 expect_match '"\*\*Locked:\*\* 2026-12-02, by the user at pause 1\."' "$goal" "goal.md: a goal asked at pause 1"
+
+# --- Scenario 3: each stop opens with the goal ---
+opening='with the goal, as `goal\.md` › "The opening of each stop" says'
+expect_match "$opening" "$(section "$zuko/skills/spec/SKILL.md" "Pause 1 — scope and acceptance")" "spec pause 1: the stop opens with the goal"
+expect_match "$opening" "$(section "$zuko/skills/spec/SKILL.md" "Pause 2 — the interface")" "spec pause 2: the stop opens with the goal"
+expect_match "$opening" "$(section "$zuko/skills/spec/SKILL.md" "Pause 3 — technical and ship plan")" "spec pause 3: the stop opens with the goal"
+expect_match "in the terminal, open $opening\\. Then print the problem" "$shape" "shape step 6: the terminal print opens with the goal"
+build_report=$(awk '/^### 7\. Report/{f=1;next} /^#{2,3} /{f=0} f' "$zuko/skills/build/SKILL.md" | tr '\n' ' ' | tr -s ' ')
+expect_match "$opening" "$build_report" "build report: the last reply opens with the goal"
+for stage in review:"Report and fix" ship:"Close out"; do
+  expect_match "references/goal\\.md" "$(squeezed "$zuko/skills/${stage%%:*}/SKILL.md")" "${stage%%:*}: names goal.md"
+  expect_match "$opening" "$(section "$zuko/skills/${stage%%:*}/SKILL.md" "${stage#*:}")" \
+    "${stage%%:*} ${stage#*:}: the last reply opens with the goal"
+done
+expect_match 'references/goal\.md' "$(squeezed "$zuko/skills/build/SKILL.md")" "build: names goal.md"
+stop=$(section "$goal_md" "The opening of each stop")
+expect_match 'Goal: Finance pulls any month of refunds into a spreadsheet, without asking an engineer\. 1\. Any month <- this slice' \
+  "$stop" "goal.md opening: the goal line, then the points with this slice marked"
+expect_match '`/shape` prints no "this slice" marks\.' "$stop" "goal.md opening: /shape marks no slice"
+expect_match 'opens with one line: `Goal: none, older shape\.`' "$stop" "goal.md opening: an old doc gets one line"
+expect_match 'Nothing is written into the old file\.' "$stop" "goal.md opening: an old doc is not changed"
+expect_match 'Progress notes do not repeat it\.' "$stop" "goal.md opening: only the stops"

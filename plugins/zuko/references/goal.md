@@ -98,3 +98,22 @@ Done when:
 A spec with no shape, or with an old shape that has no Goal, asks for the
 goal line and its points at pause 1. Its Locked line says "**Locked:**
 2026-12-02, by the user at pause 1.".
+
+## The opening of each stop
+
+Each stop opens with these lines, before anything else:
+
+```text
+Goal: Finance pulls any month of refunds into a spreadsheet, without asking an engineer.
+  1. Any month              <- this slice
+  2. Opens in a spreadsheet <- this slice
+  3. No engineer
+```
+
+A stop is each `/spec` pause, and the last reply of `/shape`, `/build`,
+`/review` and `/ship`. Progress notes do not repeat it. Each point shows its
+bold name only. `/shape` prints no "this slice" marks.
+
+A doc with no goal that is already on the base branch opens with one line:
+`Goal: none, older shape.` Then the stage goes on. Nothing is written into the
+old file.
