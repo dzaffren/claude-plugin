@@ -9,20 +9,19 @@ Each stop from `/shape` to `/ship` prints the same four parts: Goal, Where we ar
 
 ## Brief
 
-_Updated 2026-11-30 by /build cto-brief._
+_Updated 2026-11-30 by /review cto-brief._
 
 **Where we are**
 
-- Built: `references/brief.md`, the stop text in five skills, and the brief check in `goal.py`.
-- The 5 scenarios and the e2e test pass. 3 tests that need Node fail, as on `main`.
+- Reviewed: 2 raw findings, 2 survived, 2 fixed.
+- `goal.md` now takes its list of stops from `brief.md`, so the `/ship` asks open with the Goal too.
+- The spec's test commands now run: `run.sh brief` and `run.sh e2e-cto-brief`.
 
 **Your call**
 
-- 3 tests that need Node stay red (O8). Undo: run them on a computer with Node.
-- `idea-goal.md` got a `## Brief` (O9). Undo: remove it after idea-goal merges.
-- The check names each missing part of a brief (O10). Undo: keep only the Your call line.
+- None. This review made no choice alone.
 
-**Next:** `/review cto-brief`
+**Next:** `/ship cto-brief`
 
 ## Goal
 
@@ -370,6 +369,13 @@ The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
 ### Decisions to record
 
 Recorded as D186 and D187.
+
+## Review
+
+2026-11-30 · 2 raw findings, 2 survived, 2 fixed.
+
+- quality · `plugins/zuko/references/brief.md:7` · `goal.md` takes its list of stops from `brief.md`, so the `/ship` asks open with the Goal · `88755f9`
+- quality · `docs/specs/cto-brief.md:346` · the Test plan and E2E commands drop the second `test-` prefix that `run.sh` adds · `7b2567a`
 
 ## Open items
 
