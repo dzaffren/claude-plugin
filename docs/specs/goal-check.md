@@ -332,14 +332,14 @@ Each script test runs on fixture docs in a scratch folder. `/ship` and `/status`
 
 | Scenario | Test | Command | Point |
 | -------- | ---- | ------- | ----- |
-| 1. A tick is proposed and confirmed | `test-goal-check.sh`: point 1 is `ask` with `--shipping refund-csv`, and `met` once it has a Met line | `bash plugins/zuko/scripts/tests/run.sh test-goal-check` | 2 |
+| 1. A tick is proposed and confirmed | `test-goal-check.sh`: point 1 is `ask` with `--shipping refund-csv`, and `met` once it has a Met line | `bash plugins/zuko/scripts/tests/run.sh goal-check` | 2 |
 | 2. A shared point waits for both slices | `test-goal-check.sh`: point 2 is `owed vat-columns` until vat-columns is Shipped | same | 2 |
 | 3. The user says not met | `test-goal-check.sh`: a point with an Owed line and a "Not met at" reason stays `owed`; `ship/SKILL.md` asks which slice owes it | same | 2 |
 | 4. The PR table | `test-goal-check.sh`: `render` prints `## Scenarios` after `## Review`, with `—` for an old spec, and `fail, as on the base branch` for `--red` | same | 2 |
 | 5. The idea is done | `test-goal-check.sh`: the judge point turns `ask` when no slice is left; a `Done` shape with an Open row fails `check-open-items.sh` | same | 2 |
 | What Claude asks at a real `/ship` | by hand, at the next real `/ship` | — | 2 |
 
-**E2E:** `test-e2e-goal-check.sh`. In a scratch repo with `refund-export/shape.md`, `refund-csv.md` at Built and `vat-columns.md` at Refined, it runs `goal.py points --shipping refund-csv` and expects point 1 `ask` and point 2 `owed`. It writes the Met line and sets refund-csv to Shipped. It then runs `points --shipping vat-columns`, and expects point 2 and point 3 `ask`. It writes both Met lines, and expects every point `met`. It renders the PR body and expects the Scenarios table. Run it with `bash plugins/zuko/scripts/tests/run.sh test-e2e-goal-check`.
+**E2E:** `test-e2e-goal-check.sh`. In a scratch repo with `refund-export/shape.md`, `refund-csv.md` at Built and `vat-columns.md` at Refined, it runs `goal.py points --shipping refund-csv` and expects point 1 `ask` and point 2 `owed`. It writes the Met line and sets refund-csv to Shipped. It then runs `points --shipping vat-columns`, and expects point 2 and point 3 `ask`. It writes both Met lines, and expects every point `met`. It renders the PR body and expects the Scenarios table. Run it with `bash plugins/zuko/scripts/tests/run.sh e2e-goal-check`.
 
 The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
 
