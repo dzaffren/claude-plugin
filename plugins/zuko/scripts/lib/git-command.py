@@ -1115,6 +1115,39 @@ def protected_path(word):
             or (len(folded) == 3 and len(folded[0]) == 1 and lower[1] == "users"))
 
 
+BRACE_WORDS = 256
+
+
+def expansions(word):
+    """The words that bash's brace expansion makes of word (D196): a `{...}`
+    with a comma at its own depth makes one word for each part, nested braces
+    too. A brace with no such comma, as in `{}`, and the `{` of `${`, stay
+    text. More than BRACE_WORDS words is a ValueError, so the hook blocks the
+    command as one it cannot check."""
+    depth, start, commas = 0, None, []
+    for at, char in enumerate(word):
+        if char == "{" and not (at and word[at - 1] == "$" and depth == 0):
+            if depth == 0:
+                start, commas = at, []
+            depth += 1
+        elif char == "}" and depth:
+            depth -= 1
+            if depth == 0 and commas:
+                parts, edges = [], [start] + commas + [at]
+                for left, right in zip(edges, edges[1:]):
+                    parts.append(word[left + 1:right])
+                found = []
+                for part in parts:
+                    for rest in expansions(word[:start] + part + word[at + 1:]):
+                        found.append(rest)
+                        if len(found) > BRACE_WORDS:
+                            raise ValueError("a brace makes more than %d words" % BRACE_WORDS)
+                return found
+        elif char == "," and depth == 1:
+            commas.append(at)
+    return [word]
+
+
 def rm_target(tokens):
     """The first protected path of an rm call with a recursive flag, or None.
     A recursive flag is a short bundle with r or R, or `--recursive` or a
@@ -1136,7 +1169,7 @@ def rm_target(tokens):
                 paths.append(word)
         if recursive:
             for path in paths:
-                if protected_path(path):
+                if any(protected_path(word) for word in expansions(path)):
                     return path
     return None
 
@@ -1187,7 +1220,11 @@ def main():
     if args == ["--hidden-words"]:
         return 1 if hidden_words(tokens) else 0
     if args == ["--rm"]:
-        target = rm_target(tokens)
+        try:
+            target = rm_target(tokens)
+        except ValueError as err:
+            sys.stderr.write("git-command.py: cannot check the command: %s\n" % err)
+            return 3
         if target is None:
             return 0
         print(target.replace("\n", " "))

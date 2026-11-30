@@ -1258,6 +1258,15 @@ rm_blocked 'a protected path' 'rm -rf "$HOME"' 'rm -rf $HOME' 'rm -rf ${HOME}/' 
 rm_blocked 'a ${HOME...} form' 'rm -rf ${HOME:-x}' 'rm -rf ${HOME:?}' 'rm -rf ${HOME%/}' \
   'rm -rf "${HOME:-/tmp}"/'
 
+# A brace is judged as the words bash makes of it, nested too (D196).
+rm_blocked 'a brace that makes a protected path' 'rm -rf {/,}' 'rm -rf $HOME/{.,}*' \
+  'rm -rf {/usr,/tmp/x}' 'rm -rf /tmp/x{,/../..}' 'rm -rf {/tmp/a,{/,/b}}'
+
+# A brace that makes more than 256 words is a command the guard cannot check.
+run_hook 'rm -rf /tmp/zuko-{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}' "$repo"
+expect_exit 2 "$hook_status" "rm-forms: a brace of 512 words is blocked"
+expect_match 'could not be checked: a brace makes more than 256 words' "$hook_err" "rm-forms: the brace cap says why"
+
 # A last part that is all glob can match every name, so its parent is judged.
 rm_blocked 'a glob that empties a protected path' 'rm -rf /usr/*' 'rm -rf /*' 'rm -rf /u*' \
   'rm -rf /home/*' 'rm -rf ~/*' 'rm -rf "$HOME"/*' 'rm -rf /tmp/*'
