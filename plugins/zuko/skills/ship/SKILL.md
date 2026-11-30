@@ -83,6 +83,47 @@ nothing. The gate below reads what this step writes, so it runs first.
   {slice} shipped`. The gate fails on an uncommitted tree, so this commit
   comes before it. A second `/ship` run that changes nothing makes no commit.
 
+### The goal ticks
+
+When the spec has a `**Shape doc:**` line, run this, with `{idea}` from that
+line:
+
+```
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lib/goal.py" points docs/specs/{idea}/shape.md --shipping {slice}
+```
+
+It prints one line for each Done when point: the number, the name, the state
+and the slices. The script works out the state, so do not work it out again.
+
+| State | Means | What /ship does |
+| ----- | ----- | --------------- |
+| `met` | The point has a Met line. | Nothing. |
+| `ask` | Every slice that lists the point has shipped, or ships now. | Ask the tick. |
+
+Ask each `ask` point in the stop before the push, as a question in the
+question prompt. Put the push question last:
+
+```text
+Your call
+  1. Point 1, Any month: is it met?                fits Done when 1
+     Proof: test-e2e-refund-csv exports March and gets all 41 refunds.
+  2. Push feat/refund-csv?
+```
+
+Proof: is the test of each Test plan row with that point in its Point column,
+and what the test shows. The answers are "Yes, met (Recommended)" and "No, not
+met". Never write a tick that the user did not confirm.
+
+After the answers, and before the push, write one line right under each
+point in the shape's `## Goal`, indented three spaces. Rewrite the line that
+is there. The goal line and the point text stay as they were locked.
+
+| Line | When |
+| ---- | ---- |
+| `Met {date} by {slice}: {proof}.` | The user confirmed the tick. |
+
+Commit the shape as `docs(spec): tick the {idea} goal at {slice}`.
+
 ## The gates
 
 Run `${CLAUDE_PLUGIN_ROOT}/scripts/verify-ship-gates.sh docs/specs/{slice}.md`.
