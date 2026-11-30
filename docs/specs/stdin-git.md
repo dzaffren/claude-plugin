@@ -14,6 +14,7 @@ _Updated 2026-11-30 by /spec stdin-git._
 **Where we are**
 
 - Built: each of the 5 scenarios has a test that runs the real hook, and each passes.
+- Code review: 4 bypasses and 3 smaller problems found and fixed, test-first (O10).
 - The whole suite gives 4,973 passed and 6 failed. The 6 need Node, and fail the same way on `main` (O9).
 - The refusal names the shell, so the fence tests still say what they saw (O7).
 
@@ -123,7 +124,10 @@ Scenario: every form that passed or failed before still does
 
 - A shell reads its script from stdin when it has no `-c` string and no script file, or `-s`, or `/dev/stdin`, `/dev/fd/0` or `/proc/self/fd/0` as its script. `source` and `.` at the start of a command read stdin with one of those paths.
 - Its stdin is a heredoc: the body is judged as commands (O1). A here-string: the word is judged as commands. A file after `<`: it passes, as `bash script.sh` does today.
-- Any other stdin is refused: a pipe, a group or subshell in a pipe, `< <( )`, and no redirection at all (O2). A `<( )` as the script of a shell or `source` is refused the same way (O3).
+- Any other stdin is refused: a pipe, a group or subshell in a pipe, `< <( )`, a copy of another fd such as `<&3`, and no redirection at all (O2, O10). A `<( )` as the script of a shell or `source` is refused the same way (O3). A `<( )` that is only an argument of a script, as in `bash diff.sh <(sort a)`, passes.
+- A here-string, or an unquoted heredoc body, that holds a `$( )` or a backtick is refused too. bash runs what the substitution prints, as it does for a pipe (O10).
+- Only fd 0 is stdin. An fd number before a redirection is not a word: `2>&1` and `3<<<'ls'` do not set stdin, and `0<<<'ls'` does (O10).
+- An `o` or `O` anywhere in an option group takes the next word, as bash reads `-euo pipefail` and `-oe pipefail` (O10).
 - `bash --version` and `bash --help` run no script, and pass.
 - `$'...'` is read with bash's escapes: `\n`, `\t`, `\\`, `\'`, `\nnn` octal, `\xHH`, `\uHHHH`, `\UHHHHHHHH`, `\cX` and the rest. A `\0` ends the word, as bash ends it. `$"..."` is read as `"..."`.
 - Each guard that calls `tokenise` gets these reads: the git, rm, secret, attribution, release-commit and verifier guards, the pentester fence and the pentest one-host guard.
@@ -243,7 +247,7 @@ No new file, option or dependency. The move of `reads_stdin` makes one copy wher
 
 | Risk | Mitigation |
 | ---- | ---------- |
-| A shell name as an argument is blocked, such as `file ./bash` or `ps aux \| grep bash`. If each shell word is judged (O4), 10 of 36,268 logged Bash calls hit this. | The message says what to change. Claude can quote the name or write the command another way. |
+| A shell name as an argument is blocked, such as `file ./bash` or `ps aux \| grep bash`. If each shell word is judged (O4), 10 of 36,268 logged Bash calls hit this. | The message names the shell. Quotes do not help, because `grep 'bash'` is blocked too. Claude can write a pattern that is not the name, such as `ps aux \| grep '[b]ash'`. The `$0` form `bash -c '...' bash` is blocked the same way (O11). |
 | The mark in place of a delimiter shows in a printed git line, such as `commit -F - << <mark>`. | No caller reads the word after `<<`. The suite's printed-line tests run on the branch. |
 | A decoded `$'...'` changes a printed line that a guard matched before, such as a commit message with `\n`. | Scenario 4 keeps a branch commit with `$'...\n...'` passing, and scenario 5 runs every old case. |
 
@@ -264,6 +268,8 @@ Recorded as D206, D207, D208.
 | O7 | Scenario 3 said the block reads "a shell reads its commands from another program's output". The fence tests check that its block names the program it saw, such as `bash` or `zsh`, and the general words failed 4 of them. | flag | build | user | Decided alone | Chose: the reason names the shell or `source`, such as "bash reads its commands". Other: keep "a shell", and change the four fence tests. Undo: drop `% name` from the three `UNREADABLE_SCRIPT` uses in `git-command.py`. 2026-11-30 |
 | O8 | The plan did not name `test-scope-pentester-bash.sh` or `test-block-pentest-target.sh`. The parser now refuses `printf x \| xargs sh`, `tar --to-command sh` and `echo curl ... \| sh` before the fence's own check and the target guard's host check see them. Each is still blocked. | flag | build | user | Decided alone | Chose: the two fence tests use `id` in place of `sh`, so they still test the xargs and tar checks, and the target test moves to the cannot-check group. Other: leave the tests on `sh`, and let them test the parser's refusal. Undo: `git revert 59bd618` for the test lines. 2026-11-30 |
 | O9 | The whole suite gives 6 failures: `test-e2e-chrome-lookup.sh` (3), `test-e2e-node-lookup.sh` (2) and `test-e2e-rendered-drift.sh` (1). Each says "node: command not found". | flag | build | user | Decided alone | Chose: leave them. Node is not installed on this machine, and `origin/main` at `087833f` fails the same 6 in the same way. Other: install Node and run them again. Undo: none needed. 2026-11-30 |
+| O10 | The code review proved 4 bypasses: `bash -euo pipefail <<<'...'` and `bash 2>/dev/null <<<'...'` pass, a pipe into `bash -s 3<<<'ls'` passes, and `bash <<<"$(curl ...)"` passes. It also found a false block on `bash diff.sh <(sort a)`, a traceback on `$'\uD800'`, and a wrong mitigation in Risks. Fix them in this slice? | question | review | user | Resolved | Yes, test-first. An o group takes a value, only fd 0 is stdin, `<&N` and a substitution in a here-string or unquoted heredoc are refused, `<( )` counts only as the script, a lone surrogate reads as U+FFFD, and the Risks line is corrected. 2026-11-30 |
+| O11 | The review also found that `ash`, `mksh`, `yash` and other shells are not in `SHELLS`, which is older than this slice, and that the cannot-check block ends with advice about a broken quote. | flag | review | user | Accepted risk | Left for a later slice, at the user's word. `ash <<<'git push --force origin main'` still passes, as it did before this slice. 2026-11-30 |
 
 ## Glossary
 
