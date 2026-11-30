@@ -15,8 +15,9 @@ One pass over the diff covering correctness, security, quality, the active
 decisions and test coverage. Nothing reaches the user unverified.
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md`,
-`${CLAUDE_PLUGIN_ROOT}/references/ledger.md` and
-`${CLAUDE_PLUGIN_ROOT}/references/goal.md`.
+`${CLAUDE_PLUGIN_ROOT}/references/ledger.md`,
+`${CLAUDE_PLUGIN_ROOT}/references/goal.md` and
+`${CLAUDE_PLUGIN_ROOT}/references/brief.md`.
 
 If `OVERVIEW.md` is missing at the repo root, or still says Draft, follow
 `${CLAUDE_PLUGIN_ROOT}/references/onboard.md` first, then continue.
@@ -163,8 +164,11 @@ checked is checked.
 
 ## Report and fix
 
-Open the report with the goal, as `goal.md` › "The opening of each stop" says. Then
-report only what survived, in this layout:
+Open the report with the goal, as `goal.md` › "The opening of each stop" says.
+Print it in the four parts of `brief.md` › "A stop in the terminal", with the details that
+its table gives for the end of `/review`. Your call lists each `Decided alone`
+row that this run added, with its Undo. No row → `Your call: none`. Under
+Where we are, report only what survived, in this layout:
 
 ```
 Security   checked A01 Broken Access Control, A05 Injection,

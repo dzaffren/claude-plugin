@@ -59,3 +59,15 @@ expect_match 'An answer that would change the goal gets the "does not fit the go
   "brief.md tags: an answer that changes the goal"
 expect_match 'with its tag, as "The tags under Your call" says\. The question prompt then asks each one\.' "$terminal" \
   "brief.md: each Your call item has a tag, and the prompt still asks it"
+
+# --- Scenario 3: a stage that never asks lists the choices it made alone ---
+expect_match 'Nothing waits → `Your call: none`\.' "$terminal" "brief.md: Your call: none when nothing waits"
+for stage in build:"7. Report" review:"Report and fix"; do
+  file="$zuko/skills/${stage%%:*}/SKILL.md"
+  expect_match 'references/brief\.md' "$(squeezed "$file")" "${stage%%:*}: reads brief.md"
+  stop=$(awk -v h="${stage#*:}" '$0=="## " h || $0=="### " h {f=1;next} f && /^#{2,3} [^#]/{f=0} f' "$file" | tr '\n' ' ' | tr -s ' ')
+  expect_match "$parts, with the details that its table gives for the end of \`/${stage%%:*}\`\\." "$stop" \
+    "${stage%%:*} ${stage#*:}: the last reply prints the four parts"
+  expect_match 'Your call lists each `Decided alone` row that this run added, with its Undo\. No row → `Your call: none`\.' "$stop" \
+    "${stage%%:*} ${stage#*:}: Your call lists the choices made alone"
+done

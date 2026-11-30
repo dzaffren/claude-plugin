@@ -17,8 +17,9 @@ starts until the ledger is clear.
 Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md`,
 `${CLAUDE_PLUGIN_ROOT}/references/slicing.md`,
 `${CLAUDE_PLUGIN_ROOT}/references/git-naming.md`,
-`${CLAUDE_PLUGIN_ROOT}/references/ledger.md` and
-`${CLAUDE_PLUGIN_ROOT}/references/goal.md`.
+`${CLAUDE_PLUGIN_ROOT}/references/ledger.md`,
+`${CLAUDE_PLUGIN_ROOT}/references/goal.md` and
+`${CLAUDE_PLUGIN_ROOT}/references/brief.md`.
 
 If `OVERVIEW.md` is missing at the repo root, or still says Draft, follow
 `${CLAUDE_PLUGIN_ROOT}/references/onboard.md` first, then continue.
@@ -141,6 +142,11 @@ flag name, the branch, anything you did that the plan did not anticipate, and
 each `Decided alone` row you added.
 
 Set spec Status to `Built`, unless a blocker set it to `Draft`.
+
+Print the report in the four parts of `brief.md` › "A stop in the terminal",
+with the details that its table gives for the end of `/build`. Your call lists
+each `Decided alone` row that this run added, with its Undo. No row →
+`Your call: none`.
 
 Capture lessons silently to `docs/learnings/` — corrections the user made,
 things the plan got wrong, patterns worth remembering. Do not narrate this.
