@@ -9,6 +9,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `/review` now checks for code that breaks only at a larger size: one database query, HTTP request, subprocess or file open for each item in a loop, a check-then-write that two runs at the same moment can both pass, and state that only grows. Each finding gives the count at the size the spec's Load row names and at 10 times it. With no Load row, the pattern is a lead for you to check, and it never blocks `/ship`.
+- Each `/review` finding now lists the steps its failing case rests on, and marks each one read, with the line or command the reviewer saw, or guessed. You see which steps to check by hand. The verifier never sees the steps, so it still judges each finding blind.
 
 ### Security
 

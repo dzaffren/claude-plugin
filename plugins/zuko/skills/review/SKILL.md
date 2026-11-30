@@ -140,7 +140,7 @@ Each finding goes to a `finding-verifier` agent that sees:
 - `BASE: <ref or sha>`, the branch point measured under "Size the effort", so
   it runs `git diff <BASE>...HEAD -- <file>` and `git show <BASE>:<file>`
 - the code, plus `DECISIONS.md` for a Decisions finding
-- nothing else — never the `FAILING CASE`, never the scope block
+- nothing else — never the `FAILING CASE`, never the `STEPS`, never the scope block
 
 It never sees the finder's reasoning — a verifier shown the reasoning agrees
 with it. It defaults to false-positive and confirms only when it has traced a
@@ -198,12 +198,18 @@ critical · A01:2025 Broken Access Control · routes/export.py:14 in export_ledg
   The diff removes @login_required from export_ledger.
   raised: removes a guard added by 4e1f9a2 fix(security): require login on /export
   Failing case: GET /export?customer=ACME-01 with no cookie returns ACME-01's invoices.
+    1. the diff deletes @login_required from export_ledger   read git diff main...HEAD -- routes/export.py
+    2. 4e1f9a2 added that guard as a security fix            read git show 4e1f9a2
+    3. export_ledger returns the invoices of ?customer=      read routes/export.py:18
   Fix: restore @login_required.
 
 medium · A05:2025 Injection · exporters/ledger.py:31 in export_ledger
   The new query builds SQL from order instead of calling db.run.
   Failing case: GET /export?customer=ACME-01&order=CASE WHEN (SELECT ...) THEN total
     ELSE issued_at END sorts by a secret, one bit per request.
+    1. export_ledger puts order into the SQL text            read exporters/ledger.py:31
+    2. order comes from the query string with no check       read routes/export.py:16
+    3. the database runs a subquery inside ORDER BY          guessed
   Fix: db.run with customer as a parameter, and order checked against
     ("issued_at", "total", "customer").
 
@@ -215,6 +221,9 @@ scale · routes/export.py:22 in export_ledger
   Load: about 4,000 invoices a month for each customer (docs/specs/ledger-export.md:146)
   Failing case: one export of ACME-01's November runs about 4,000 payment queries,
     and about 40,000 at 10 times the load.
+    1. export_ledger reads the customer's invoices for the month   read routes/export.py:18
+    2. it runs one payments query for each invoice                 read routes/export.py:22
+    3. one customer has about 4,000 invoices a month               read docs/specs/ledger-export.md:146
   Fix: one query with invoice_id = ANY(%s) for the whole export.
 
 scale · routes/refunds.py:23 in create_refund
@@ -222,10 +231,17 @@ scale · routes/refunds.py:23 in create_refund
   Overlap: gunicorn runs 4 workers (OVERVIEW.md:14)
   Failing case: two £300 refund requests for the £300 payment P-1042 at the same moment
     both pass the check, and £600 goes back.
+    1. gunicorn runs 4 workers                                             read OVERVIEW.md:14
+    2. create_refund sums the refunds for P-1042, then inserts a new one   read routes/refunds.py:15
+    3. no lock, constraint or transaction covers the sum and the insert    read routes/refunds.py:12
+    4. two requests for P-1042 run in two workers at the same moment       guessed
   Fix: one UPDATE whose WHERE clause checks that the refunds stay within the total.
 
 coverage · invoice_api/auth.py:22 in is_admin
   is_admin() changed and no test changed.
+    1. is_admin now calls role.lower()          read invoice_api/auth.py:22
+    2. no test file changed in the diff         read git diff --name-only main...HEAD
+    3. no test calls is_admin with "Admin"      read grep -rn is_admin tests/
   Fix: a test for the new roles-lookup-fails path.
 
 Needs validation   1 lead, not fixed, does not block /ship
@@ -245,13 +261,21 @@ the Needs validation part lists them after the findings. With no lead that
 holds, both stay out. The Needs validation part has the `LEAD` claim, the
 `UNKNOWN` and the `CHECK`, never the `TRACE`.
 
-Each finding gives what is wrong in one sentence, the concrete failing case,
-`file:line` with its symbol, and the fix. A scale finding prints its `Load:` line, or its `Overlap:` line for a race,
-right after the claim, with the quote and its `file:line`. `(deleted)` or `(caller)` goes after
+Each finding gives what is wrong in one sentence, the concrete failing case
+followed by its numbered steps, `file:line` with its symbol, and the fix.
+Each step is marked read or guessed (D200). A scale finding prints its `Load:`
+line, or its `Overlap:` line for a race, right after the claim, with the quote
+and its `file:line`. `(deleted)` or `(caller)` goes after
 the symbol when `CHANGE` is deleted or caller. A raised severity adds a
 `raised:` line naming the commit and its subject. Security findings come first,
 critical to low. Then correctness, scale, coverage, decisions and quality, in
 that order.
+
+Every finding that the report keeps prints all of its steps, in every
+category, also a scale or a coverage finding, and also one kept because its
+verifier cited no defence: under its failing case, or under its claim when it
+has no failing case line. The Needs validation part, the spec's `## Review`
+lines and the PR body never show steps or marks.
 
 The `Findings` line says how many raw findings there were and how many
 survived — that number is how the user knows the filter is working.

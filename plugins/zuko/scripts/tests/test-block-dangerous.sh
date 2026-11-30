@@ -1253,7 +1253,7 @@ rm_blocked 'a protected path' 'rm -rf "$HOME"' 'rm -rf $HOME' 'rm -rf ${HOME}/' 
   'rm -rf /Users/jane' 'rm -rf /root' 'rm -rf /c/Users/jane' 'sudo rm -rf /usr/' \
   '/bin/rm -rf /usr/' 'bash -c "rm -rf /usr/"'
 
-# rm-home-forms: every ${HOME...} form is the home dir (D200). Each one passed
+# rm-home-forms: every ${HOME...} form is the home dir (D201). Each one passed
 # the guard on 2026-11-30 (v2.8.0 pentest P1, S5).
 rm_blocked 'a ${HOME...} form' 'rm -rf ${HOME:-x}' 'rm -rf ${HOME:?}' 'rm -rf ${HOME%/}' \
   'rm -rf "${HOME:-/tmp}"/'
@@ -1263,7 +1263,7 @@ rm_blocked 'a ${HOME...} form' 'rm -rf ${HOME:-x}' 'rm -rf ${HOME:?}' 'rm -rf ${
 rm_blocked 'a nested ${HOME...} default' 'rm -rf ${HOME:-${TMPDIR}}' \
   'rm -rf ${HOME:=${TMPDIR:-/tmp}}/' 'rm -rf "${HOME:-${PWD}}"/*'
 
-# A brace is judged as the words bash makes of it, nested too (D201).
+# A brace is judged as the words bash makes of it, nested too (D202).
 rm_blocked 'a brace that makes a protected path' 'rm -rf {/,}' 'rm -rf $HOME/{.,}*' \
   'rm -rf {/usr,/tmp/x}' 'rm -rf /tmp/x{,/../..}' 'rm -rf {/tmp/a,{/,/b}}'
 
@@ -1273,7 +1273,7 @@ rm_blocked 'a sequence brace that makes a protected path' 'rm -rf /{h..h}ome/jan
   'rm -rf /{g..i}ome/jane' 'rm -rf /{T..V}sers/jane' 'rm -rf /tmp/x{1..2}/../../..'
 
 # A glob before the last part is protected when it can match home, Users or
-# a drive letter, with case ignored (D201).
+# a drive letter, with case ignored (D202).
 rm_blocked 'a middle glob that can match home or Users' 'rm -rf /h*/someuser' 'rm -rf /*/jane' \
   'rm -rf /c/U*/jane' 'rm -rf /?/users/jane' 'rm -rf /[Hh]ome/jane'
 

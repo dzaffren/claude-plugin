@@ -128,6 +128,7 @@ reachable path.
 A scope block first, once per review, then one entry per finding, then one
 LEAD block per lead. No reasoning, no narrative — the verifier must not see your thinking, because a
 verifier shown the reasoning agrees with it.
+`/review` sends neither `FAILING CASE` nor `STEPS` to the verifier, so mark each step plainly.
 
 ```
 SCOPE
@@ -158,13 +159,26 @@ EVIDENCE: {the command and its output, verbatim — whenever the claim rests on 
 LOAD: {the spec's Load row as written, with its file:line — scale findings of I/O in a loop or state that grows}
 OVERLAP: {the fact that shows two runs at the same moment, with its file:line — a scale race only}
 FAILING CASE: {these concrete inputs produce this concrete wrong outcome}
+STEPS: {the facts the failing case rests on, numbered from 1, one on each line, each ending with " · " and its mark}
 ```
+
+Each step ends with one of three marks:
+
+- `read {file:line}`: you opened that line in this review.
+- `read {command}`: you saw the fact in the output of a command that you ran in this review, such as `git diff --name-only main...HEAD` or `grep -rn is_admin tests/`. A line that you saw in a command's numbered output, such as `grep -n ''`, is `read {file:line}`.
+- `guessed`: no line or output you saw in this review shows it.
+
+The steps rules:
+
+- Every step carries a mark, also when all the steps are read.
+- `FAILING CASE` stays one sentence.
+- A LEAD has no `STEPS`.
 
 `CHANGE` is always there. `caller` means a changed call into an untouched
 function.
 
 `/review` sends `LOAD` and `OVERLAP` to the verifier, and never the
-`FAILING CASE`.
+`FAILING CASE` or the `STEPS`.
 
 A diff that touches no category gets `CHECKED: none` and every category under
 `NOT CHECKED:`.
@@ -194,6 +208,10 @@ SNIPPET: cursor.execute("SELECT * FROM invoices WHERE customer = '" + customer +
 CHANGE: added
 FAILING CASE: a logged-in user sends GET /export?customer=x' OR '1'='1 and gets
   every customer's invoices.
+STEPS:
+  1. export_ledger takes customer from the query string with no check · read exporters/ledger.py:24
+  2. export_ledger puts customer into the SQL string with no escaping · read exporters/ledger.py:31
+  3. a customer of x' OR '1'='1 makes the WHERE clause true for every row · read exporters/ledger.py:31
 ```
 
 A deleted guard, raised by its history, for example:
@@ -210,6 +228,10 @@ CHANGE: deleted
 EVIDENCE: $ git log --follow -S'@login_required' --oneline main -- routes/export.py
           4e1f9a2 fix(security): require login on /export
 FAILING CASE: GET /export?customer=ACME-01 with no cookie returns ACME-01's invoices.
+STEPS:
+  1. the diff deletes @login_required above export_ledger · read git diff main...HEAD -- routes/export.py
+  2. export_ledger returns the invoices of ?customer= with no session check of its own · read routes/export.py:18
+  3. the app adds no session check of its own on /export · read invoice_api/__init__.py:8
 ```
 
 A scale finding, for example:
@@ -224,6 +246,10 @@ CHANGE: added
 LOAD: about 4,000 invoices a month for each customer (docs/specs/ledger-export.md:146)
 FAILING CASE: one export of ACME-01's November runs about 4,000 payment queries,
   and about 40,000 at 10 times the load.
+STEPS:
+  1. export_ledger reads the customer's invoices for the month · read routes/export.py:18
+  2. export_ledger runs one payments query for each invoice · read routes/export.py:22
+  3. one customer has about 4,000 invoices a month · read docs/specs/ledger-export.md:146
 ```
 
 A scale race, for example:
@@ -238,6 +264,11 @@ CHANGE: added
 OVERLAP: gunicorn runs 4 workers (OVERVIEW.md:14)
 FAILING CASE: two £300 refund requests for the £300 payment P-1042 at the same moment
   both pass the check, and £600 goes back.
+STEPS:
+  1. gunicorn runs 4 workers · read OVERVIEW.md:14
+  2. create_refund sums the refunds for P-1042, then inserts a new one · read routes/refunds.py:15
+  3. no lock, constraint or transaction covers the sum and the insert · read routes/refunds.py:12
+  4. two requests for P-1042 run in two workers at the same moment · guessed
 ```
 
 A coverage finding, for example:
@@ -251,6 +282,10 @@ SNIPPET: return any(role.lower() == "admin" for (role,) in rows)
 CHANGE: added
 FAILING CASE: no test calls is_admin with a role of "Admin", the path the new
   lower() call opens.
+STEPS:
+  1. is_admin now calls role.lower() · read invoice_api/auth.py:22
+  2. no test file changed in the diff · read git diff --name-only main...HEAD
+  3. no test calls is_admin with "Admin" · read grep -rn is_admin tests/
 ```
 
 A Decisions finding, for example:
@@ -264,6 +299,10 @@ SNIPPET: sqlite3.connect("ledger.db")
 CHANGE: added
 FAILING CASE: D7 is active and nothing supersedes it; `import sqlite3` plus
   `sqlite3.connect("ledger.db")` puts month-end imports in the store D7 rejected.
+STEPS:
+  1. D7 "Use Postgres, not SQLite" is active and nothing supersedes it · read DECISIONS.md:41
+  2. open_store connects to ledger.db with sqlite3 · read invoice_cli/store.py:3
+  3. the month-end import calls open_store · read invoice_cli/import_month.py:12
 ```
 
 A lead is a possible defect that you traced in the code but could not prove,
