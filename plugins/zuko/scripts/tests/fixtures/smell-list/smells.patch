@@ -1,0 +1,658 @@
+diff --git a/exporters/csv_export.py b/exporters/csv_export.py
+index 1551f18..1c02e22 100644
+--- a/exporters/csv_export.py
++++ b/exporters/csv_export.py
+@@ -1,20 +1,33 @@
+ """The ledger as CSV, for the finance team's spreadsheet. Every amount is in pence."""
+ import csv
+ import io
++from decimal import ROUND_HALF_UP, Decimal
+ 
+-COLUMNS = ("number", "issued", "currency", "total", "paid", "status")
+-STATUS_LABELS = {"draft": "Draft", "issued": "Issued", "paid": "Paid", "void": "Void"}
++from invoice_api.settings import VAT_RATE
++
++COLUMNS = ("number", "issued", "currency", "total", "paid", "refunded", "owed", "status")
++STATUS_LABELS = {"draft": "Draft", "issued": "Issued", "disputed": "Disputed", "paid": "Paid", "void": "Void"}
+ 
+ 
+ def write_csv(ledger):
+-    """Return the ledger's rows as CSV text, with a header line."""
++    """Return the ledger as CSV text: a header line, the rows, then a line for each total."""
+     out = io.StringIO()
+     writer = csv.writer(out)
+     writer.writerow(COLUMNS)
+     writer.writerows(csv_values(row) for row in ledger["rows"])
++    for currency, pence in ledger["totals"].items():
++        writer.writerow([f"total {currency}", pence])
++    writer.writerow(["total GBP with VAT", gbp_with_vat(ledger)])
+     return out.getvalue()
+ 
+ 
++def gbp_with_vat(ledger):
++    """Return the ledger's GBP total with VAT, in pence, rounded half up to the penny."""
++    net = Decimal(ledger["totals"]["GBP"])
++    gross = net * (1 + VAT_RATE)
++    return int(gross.quantize(Decimal(1), rounding=ROUND_HALF_UP))
++
++
+ def csv_values(row):
+     """Return the row's values in COLUMNS order, with the status as its label.
+ 
+diff --git a/exporters/pdf_export.py b/exporters/pdf_export.py
+index 84d7b7c..107a4c9 100644
+--- a/exporters/pdf_export.py
++++ b/exporters/pdf_export.py
+@@ -2,8 +2,13 @@
+ 
+ Every amount is in pence. Each page is A4 and holds LINES_PER_PAGE lines.
+ """
++from decimal import ROUND_HALF_UP, Decimal
++
++from invoice_api.settings import VAT_RATE
++
+ LINES_PER_PAGE = 50
+-STATUS_TEXT = {"draft": "DRAFT", "issued": "ISSUED", "paid": "PAID", "void": "VOID"}
++LINE_WIDTH = 60
++STATUS_TEXT = {"draft": "DRAFT", "issued": "ISSUED", "disputed": "DISPUTED", "paid": "PAID", "void": "VOID"}
+ 
+ 
+ def escape(text):
+@@ -46,10 +51,60 @@ def build_pdf(streams):
+     return bytes(out)
+ 
+ 
++def gbp_with_vat(ledger):
++    """Return the ledger's GBP total with VAT, in pence, rounded half up to the penny."""
++    net = Decimal(ledger["totals"]["GBP"])
++    gross = net * (1 + VAT_RATE)
++    return int(gross.quantize(Decimal(1), rounding=ROUND_HALF_UP))
++
++
++def total_line(label, currency, pence, count, width, fill):
++    """Return a line of the totals part: the label, then the amount and the count at the right."""
++    amount = f"{currency} {pence:>9}  invoices {count:>4}"
++    return f"{label} {fill * max(0, width - len(label) - len(amount) - 2)} {amount}"
++
++
++def refund_line(payment):
++    """Return the line for one refunded payment: its refund state and what is left on it."""
++    paid = payment["amount"]
++    refunded = payment["refunded"]
++    left = paid - refunded
++    if left == 0:
++        state = "refunded in full"
++    elif refunded * 2 > paid:
++        state = "mostly refunded"
++    else:
++        state = "part refunded"
++    return f"{payment['id']:<12}  {state:<16}  paid {paid:>9}  left {left:>9}"
++
++
+ def render_pdf(ledger):
+-    """Return the ledger as a PDF: a title, a header, then one line for each invoice."""
+-    lines = [f"Ledger for {ledger['customer']}, {ledger['month']}", "", "Number        Issued      Currency     Total      Paid  Status"]
+-    for row in ledger["rows"]:
+-        lines.append(f"{row['number']:<12}  {row['issued']}  {row['currency']:<8} {row['total']:>9} {row['paid']:>9}  {STATUS_TEXT[row['status']]}")
++    """Return the ledger as a PDF.
++
++    The PDF has a title, a line for each invoice, the total and the amount owed
++    in each currency, the GBP total with VAT, the number of invoices in each
++    status, and a line for each payment with a refund.
++    """
++    rows = ledger["rows"]
++    lines = [f"Ledger for {ledger['customer']}, {ledger['month']}", ""]
++    lines.append("Number        Issued      Currency     Total      Paid  Refunded      Owed  Status")
++    for row in rows:
++        lines.append(
++            f"{row['number']:<12}  {row['issued']}  {row['currency']:<8} {row['total']:>9} {row['paid']:>9}"
++            f" {row['refunded']:>9} {row['owed']:>9}  {STATUS_TEXT[row['status']]}"
++        )
++    lines += ["", "Totals"]
++    for currency, pence in ledger["totals"].items():
++        count = ledger["invoices"][currency]
++        lines.append(total_line(f"Total {currency}", currency, pence, count, LINE_WIDTH, "."))
++        lines.append(total_line(f"Owed {currency}", currency, ledger["owed"][currency], count, LINE_WIDTH, "."))
++    lines.append(total_line("Total GBP with VAT", "GBP", gbp_with_vat(ledger), ledger["invoices"]["GBP"], LINE_WIDTH, "."))
++    lines += ["", "Invoices by status"]
++    for status, count in ledger["counts"].items():
++        lines.append(f"{STATUS_TEXT[status]:<10} {count:>5}")
++    refunded = [payment for payment in ledger["payments"] if payment["refunded"]]
++    if refunded:
++        lines += ["", "Refunds"]
++        lines += [refund_line(payment) for payment in refunded]
+     pages = [lines[start:start + LINES_PER_PAGE] for start in range(0, len(lines), LINES_PER_PAGE)]
+     return build_pdf([page_stream(page) for page in pages])
+diff --git a/invoice_api/payments.py b/invoice_api/payments.py
+index 890e08e..177c726 100644
+--- a/invoice_api/payments.py
++++ b/invoice_api/payments.py
+@@ -28,15 +28,15 @@ def payments_for(invoice_ids):
+     )
+ 
+ 
+-def record_payment(payment_id, invoice_id, amount):
+-    """Add the invoice's one payment, of amount pence.
++def record_payment(payment_id, invoice_id, amount, method, reference, received):
++    """Add the invoice's one payment, of amount pence, with how and when it came in.
+ 
+     Raise ValueError for an amount of 0 or less, or when the invoice has a payment or the id is taken."""
+     if type(amount) is not int or amount <= 0:
+         raise ValueError("a payment is a whole number of pence, more than zero")
+     added = db.run(
+-        "INSERT INTO payments (id, invoice_id, amount) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING",
+-        (payment_id, invoice_id, amount),
++        "INSERT INTO payments (id, invoice_id, amount, method, reference, received) VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING",
++        (payment_id, invoice_id, amount, method, reference, received),
+     )
+     if added != 1:
+         raise ValueError(f"invoice {invoice_id} already has a payment, or {payment_id} is taken")
+@@ -45,13 +45,23 @@ def record_payment(payment_id, invoice_id, amount):
+ def refund_invoice(invoice_id, amount):
+     """Refund amount pence of the invoice's payment, and return the refund's id.
+ 
+-    Raise ValueError for an amount of 0 or less, or more than is left to refund."""
++    Raise ValueError for an amount of 0 or less, or more than is left to refund,
++    and say how much is left. Raise LookupError when the invoice has no payment.
++    """
+     if type(amount) is not int or amount <= 0:
+         raise ValueError("a refund is a whole number of pence, more than zero")
+     refunds = db.run(REFUND, {"invoice_id": invoice_id, "amount": amount})
+-    if not refunds:
+-        raise ValueError(f"the payment of invoice {invoice_id} has less than {amount} pence left to refund")
+-    return refunds[0]["id"]
++    if refunds:
++        return refunds[0]["id"]
++    found = db.run("SELECT amount - refunded AS left_to_refund FROM payments WHERE invoice_id = %s", (invoice_id,))
++    if not found:
++        raise LookupError(f"invoice {invoice_id} has no payment")
++    if found[0]["left_to_refund"] >= amount:
++        raise RuntimeError(f"the payment of invoice {invoice_id} changed during the refund; try again")
++    raise ValueError(
++        f"the payment of invoice {invoice_id} has {found[0]['left_to_refund']} pence left to refund,"
++        f" less than {amount}"
++    )
+ 
+ 
+ def move_payment(payment_id, invoice_id):
+diff --git a/invoice_api/settings.py b/invoice_api/settings.py
+index 7853b6a..ef72f2a 100644
+--- a/invoice_api/settings.py
++++ b/invoice_api/settings.py
+@@ -1,4 +1,8 @@
+ """Deployment settings, read once at import."""
+ import os
++from decimal import Decimal
+ 
+ DATABASE_URL = os.environ.get("INVOICE_DB_URL", "postgresql://localhost/invoices")
++
++# UK VAT. Invoice totals are before VAT, and only GBP invoices carry UK VAT.
++VAT_RATE = Decimal("0.20")
+diff --git a/invoice_api/status.py b/invoice_api/status.py
+index 84d1c9b..cce122e 100644
+--- a/invoice_api/status.py
++++ b/invoice_api/status.py
+@@ -1,10 +1,11 @@
+ """The statuses an invoice moves through. A new invoice is a draft."""
+ from invoice_api import db
+ 
+-STATUSES = ("draft", "issued", "paid", "void")
++STATUSES = ("draft", "issued", "disputed", "paid", "void")
+ MOVES = {
+     "draft": ("issued", "void"),
+-    "issued": ("paid", "void"),
++    "issued": ("disputed", "paid", "void"),
++    "disputed": ("issued", "paid", "void"),
+     "paid": (),
+     "void": (),
+ }
+diff --git a/routes/export.py b/routes/export.py
+index 3ebfe18..3e2d2b9 100644
+--- a/routes/export.py
++++ b/routes/export.py
+@@ -9,24 +9,81 @@ from invoice_api import db, payments
+ bp = Blueprint("export", __name__)
+ CUSTOMER = re.compile(r"[A-Z0-9-]{1,12}")
+ MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
+-EXPORTED_STATUSES = ("issued", "paid", "void")
++EXPORTED_STATUSES = ("issued", "disputed", "paid", "void")
++CURRENCIES = ("GBP", "EUR", "USD")
+ 
+ 
+ @bp.get("/export")
+ def export_ledger():
+-    """Return one customer's invoices for one month, as JSON, CSV or PDF."""
++    """Return one customer's invoices for one month, as JSON, CSV or PDF.
++
++    The query string takes customer and month, and three values that can be
++    left out. status is a comma-separated list of the statuses to show, all
++    the exported statuses when it is left out. sort is issued or status, issued
++    when it is left out. format is json, csv or pdf, json when it is left out.
++    Sorted by status, the rows follow EXPORTED_STATUSES, oldest first in each.
++
++    Each row has the amount paid, the amount refunded and the amount still
++    owed. The ledger has the total, the amount owed and the invoice count in
++    each currency, which leave out void invoices, the count in each status,
++    and the payments of its invoices. A void invoice owes nothing. A CSV or a
++    PDF comes back as a download that no cache keeps.
++    """
+     customer, month = read_period()
+     fmt = request.args.get("format", "json")
+     if fmt not in ("json", "csv", "pdf"):
+         abort(400, "format must be json, csv or pdf")
+-    invoices = fetch_invoices(customer, month)
+-    paid = {payment["invoice_id"]: payment["amount"] for payment in payments.payments_for([invoice["id"] for invoice in invoices])}
+-    ledger = {"customer": customer, "month": month, "rows": [ledger_row(invoice, paid.get(invoice["id"], 0)) for invoice in invoices]}
++    wanted = request.args.get("status", ",".join(EXPORTED_STATUSES)).split(",")
++    if any(status not in EXPORTED_STATUSES for status in wanted):
++        abort(400, "status must be a comma-separated list of " + ", ".join(EXPORTED_STATUSES))
++    sort = request.args.get("sort", "issued")
++    if sort not in ("issued", "status"):
++        abort(400, "sort must be issued or status")
++    invoices = [invoice for invoice in fetch_invoices(customer, month) if invoice["status"] in wanted]
++    found = payments.payments_for([invoice["id"] for invoice in invoices])
++    paid = {}
++    refunded = {}
++    for payment in found:
++        paid[payment["invoice_id"]] = payment["amount"]
++        refunded[payment["invoice_id"]] = payment["refunded"]
++    rows = []
++    totals = {currency: 0 for currency in CURRENCIES}
++    owed = {currency: 0 for currency in CURRENCIES}
++    in_currency = {currency: 0 for currency in CURRENCIES}
++    counts = {status: 0 for status in EXPORTED_STATUSES if status in wanted}
++    for invoice in invoices:
++        row = ledger_row(invoice, paid.get(invoice["id"], 0))
++        row["refunded"] = refunded.get(invoice["id"], 0)
++        counts[row["status"]] += 1
++        if row["status"] == "void":
++            row["owed"] = 0
++        else:
++            row["owed"] = row["total"] - row["paid"] + row["refunded"]
++            totals[row["currency"]] += row["total"]
++            owed[row["currency"]] += row["owed"]
++            in_currency[row["currency"]] += 1
++        rows.append(row)
++    if sort == "status":
++        rows.sort(key=lambda row: EXPORTED_STATUSES.index(row["status"]))
++    ledger = {
++        "customer": customer,
++        "month": month,
++        "rows": rows,
++        "totals": totals,
++        "owed": owed,
++        "invoices": in_currency,
++        "counts": counts,
++        "payments": found,
++    }
++    if fmt == "json":
++        return ledger
+     if fmt == "csv":
+-        return Response(csv_export.write_csv(ledger), mimetype="text/csv")
+-    if fmt == "pdf":
+-        return Response(pdf_export.render_pdf(ledger), mimetype="application/pdf")
+-    return ledger
++        response = Response(csv_export.write_csv(ledger), mimetype="text/csv")
++    else:
++        response = Response(pdf_export.render_pdf(ledger), mimetype="application/pdf")
++    response.headers["Content-Disposition"] = f"attachment; filename=ledger-{customer}-{month}.{fmt}"
++    response.headers["Cache-Control"] = "no-store"
++    return response
+ 
+ 
+ def read_period():
+diff --git a/tests/test_csv_export.py b/tests/test_csv_export.py
+index 018df25..9c9503c 100644
+--- a/tests/test_csv_export.py
++++ b/tests/test_csv_export.py
+@@ -1,15 +1,35 @@
+ from exporters import csv_export
+ 
+-ROW = {"number": "INV-7", "issued": "2026-11-03", "currency": "GBP", "total": 30000, "paid": 0, "status": "issued"}
++ROW = {"number": "INV-7", "issued": "2026-11-03", "currency": "GBP", "total": 30000, "paid": 0, "refunded": 0, "owed": 30000, "status": "issued"}
++HEADER = "number,issued,currency,total,paid,refunded,owed,status"
+ 
+ 
+-def test_write_csv_writes_a_header_then_each_row():
+-    text = csv_export.write_csv({"customer": "ACME-01", "month": "2026-11", "rows": [ROW]})
+-    assert text.splitlines() == ["number,issued,currency,total,paid,status", "INV-7,2026-11-03,GBP,30000,0,Issued"]
++def ledger(rows, gbp):
++    return {"customer": "ACME-01", "month": "2026-11", "rows": rows, "totals": {"GBP": gbp, "EUR": 0, "USD": 0}}
+ 
+ 
+-def test_write_csv_of_no_rows_is_the_header():
+-    assert csv_export.write_csv({"customer": "ACME-01", "month": "2026-11", "rows": []}).splitlines() == ["number,issued,currency,total,paid,status"]
++def test_write_csv_writes_a_header_each_row_then_the_totals():
++    assert csv_export.write_csv(ledger([ROW], 30000)).splitlines() == [
++        HEADER,
++        "INV-7,2026-11-03,GBP,30000,0,0,30000,Issued",
++        "total GBP,30000",
++        "total EUR,0",
++        "total USD,0",
++        "total GBP with VAT,36000",
++    ]
++
++
++def test_write_csv_of_no_rows_is_the_header_and_the_totals():
++    assert csv_export.write_csv(ledger([], 0)).splitlines() == [HEADER, "total GBP,0", "total EUR,0", "total USD,0", "total GBP with VAT,0"]
++
++
++def test_write_csv_labels_a_disputed_invoice():
++    assert csv_export.write_csv(ledger([dict(ROW, status="disputed")], 30000)).splitlines()[1].endswith(",Disputed")
++
++
++def test_gbp_with_vat_rounds_half_up_to_the_penny():
++    assert csv_export.gbp_with_vat(ledger([], 30001)) == 36001
++    assert csv_export.gbp_with_vat(ledger([], 30004)) == 36005
+ 
+ 
+ def test_safe_cell_stops_a_cell_running_as_a_formula():
+diff --git a/tests/test_export.py b/tests/test_export.py
+index ab897c3..1fd30f3 100644
+--- a/tests/test_export.py
++++ b/tests/test_export.py
+@@ -1,10 +1,17 @@
+ import datetime
+ 
++import pytest
++
+ INVOICE_7 = {"id": 7, "number": "INV-7", "issued": datetime.date(2026, 11, 3), "currency": "GBP", "total": 30000, "status": "paid"}
++INVOICE_10 = {"id": 10, "number": "INV-10", "issued": datetime.date(2026, 11, 5), "currency": "USD", "total": 7000, "status": "disputed"}
+ INVOICE_8 = {"id": 8, "number": "INV-8", "issued": datetime.date(2026, 11, 9), "currency": "EUR", "total": 5000, "status": "issued"}
+-PAYMENT_7 = {"id": "P-1042", "invoice_id": 7, "amount": 30000, "refunded": 0}
+-ROW_7 = {"number": "INV-7", "issued": "2026-11-03", "currency": "GBP", "total": 30000, "paid": 30000, "status": "paid"}
+-ROW_8 = {"number": "INV-8", "issued": "2026-11-09", "currency": "EUR", "total": 5000, "paid": 0, "status": "issued"}
++INVOICE_9 = {"id": 9, "number": "INV-9", "issued": datetime.date(2026, 11, 20), "currency": "GBP", "total": 2000, "status": "void"}
++INVOICES = [INVOICE_7, INVOICE_10, INVOICE_8, INVOICE_9]
++PAYMENT_7 = {"id": "P-1042", "invoice_id": 7, "amount": 30000, "refunded": 10000}
++ROW_7 = {"number": "INV-7", "issued": "2026-11-03", "currency": "GBP", "total": 30000, "paid": 30000, "refunded": 10000, "owed": 10000, "status": "paid"}
++ROW_10 = {"number": "INV-10", "issued": "2026-11-05", "currency": "USD", "total": 7000, "paid": 0, "refunded": 0, "owed": 7000, "status": "disputed"}
++ROW_8 = {"number": "INV-8", "issued": "2026-11-09", "currency": "EUR", "total": 5000, "paid": 0, "refunded": 0, "owed": 5000, "status": "issued"}
++ROW_9 = {"number": "INV-9", "issued": "2026-11-20", "currency": "GBP", "total": 2000, "paid": 0, "refunded": 0, "owed": 0, "status": "void"}
+ 
+ 
+ def test_export_turns_away_a_bad_month(client, fake_db):
+@@ -18,50 +25,88 @@ def test_export_turns_away_a_bad_customer(client, fake_db):
+     assert fake_db.calls == []
+ 
+ 
+-def test_export_turns_away_an_unknown_format(client, fake_db):
+-    assert client.get("/export?customer=ACME-01&month=2026-11&format=xlsx").status_code == 400
++@pytest.mark.parametrize("query", ["format=xlsx", "status=lost", "status=paid,draft", "status=", "sort=total"])
++def test_export_turns_away_an_unknown_value(client, fake_db, query):
++    assert client.get(f"/export?customer=ACME-01&month=2026-11&{query}").status_code == 400
+     assert fake_db.calls == []
+ 
+ 
+-def test_export_lists_the_month_s_invoices_with_the_amount_paid(client, fake_db):
+-    fake_db.results = [[INVOICE_7, INVOICE_8], [PAYMENT_7]]
++def test_export_has_each_row_s_money_the_totals_the_counts_and_the_payments(client, fake_db):
++    fake_db.results = [INVOICES, [PAYMENT_7]]
+     body = client.get("/export?customer=ACME-01&month=2026-11").get_json()
+-    assert body == {"customer": "ACME-01", "month": "2026-11", "rows": [ROW_7, ROW_8]}
+-    assert fake_db.calls[0][1] == ("ACME-01", "2026-11-01", "2026-11-01", ["issued", "paid", "void"])
+-    assert fake_db.calls[1][1] == ([7, 8],)
++    assert body == {
++        "customer": "ACME-01",
++        "month": "2026-11",
++        "rows": [ROW_7, ROW_10, ROW_8, ROW_9],
++        "totals": {"GBP": 30000, "EUR": 5000, "USD": 7000},
++        "owed": {"GBP": 10000, "EUR": 5000, "USD": 7000},
++        "invoices": {"GBP": 1, "EUR": 1, "USD": 1},
++        "counts": {"issued": 1, "disputed": 1, "paid": 1, "void": 1},
++        "payments": [PAYMENT_7],
++    }
++    assert fake_db.calls[0][1] == ("ACME-01", "2026-11-01", "2026-11-01", ["issued", "disputed", "paid", "void"])
++    assert fake_db.calls[1][1] == ([7, 10, 8, 9],)
++
++
++def test_export_shows_only_the_statuses_asked_for(client, fake_db):
++    fake_db.results = [INVOICES, []]
++    body = client.get("/export?customer=ACME-01&month=2026-11&status=issued,disputed").get_json()
++    assert body["rows"] == [ROW_10, ROW_8]
++    assert body["counts"] == {"issued": 1, "disputed": 1}
++    assert body["totals"] == {"GBP": 0, "EUR": 5000, "USD": 7000}
++    assert fake_db.calls[1][1] == ([10, 8],)
++
++
++def test_export_sorted_by_status_keeps_the_date_order_in_each(client, fake_db):
++    fake_db.results = [INVOICES + [dict(INVOICE_8, id=11, number="INV-11", issued=datetime.date(2026, 11, 24))], [PAYMENT_7]]
++    rows = client.get("/export?customer=ACME-01&month=2026-11&sort=status").get_json()["rows"]
++    assert [row["number"] for row in rows] == ["INV-8", "INV-11", "INV-10", "INV-7", "INV-9"]
+ 
+ 
+ def test_export_of_a_month_with_no_invoices_asks_for_no_payments(client, fake_db):
+     fake_db.results = [[]]
+     body = client.get("/export?customer=ACME-01&month=2026-11").get_json()
+     assert body["rows"] == []
++    assert body["totals"] == {"GBP": 0, "EUR": 0, "USD": 0}
+     assert len(fake_db.calls) == 1
+ 
+ 
+-def test_export_as_csv(client, fake_db):
+-    fake_db.results = [[INVOICE_7, INVOICE_8], [PAYMENT_7]]
++def test_export_as_csv_is_a_download(client, fake_db):
++    fake_db.results = [INVOICES, [PAYMENT_7]]
+     response = client.get("/export?customer=ACME-01&month=2026-11&format=csv")
+     assert response.mimetype == "text/csv"
++    assert response.headers["Content-Disposition"] == "attachment; filename=ledger-ACME-01-2026-11.csv"
++    assert response.headers["Cache-Control"] == "no-store"
+     assert response.get_data(as_text=True).splitlines() == [
+-        "number,issued,currency,total,paid,status",
+-        "INV-7,2026-11-03,GBP,30000,30000,Paid",
+-        "INV-8,2026-11-09,EUR,5000,0,Issued",
++        "number,issued,currency,total,paid,refunded,owed,status",
++        "INV-7,2026-11-03,GBP,30000,30000,10000,10000,Paid",
++        "INV-10,2026-11-05,USD,7000,0,0,7000,Disputed",
++        "INV-8,2026-11-09,EUR,5000,0,0,5000,Issued",
++        "INV-9,2026-11-20,GBP,2000,0,0,0,Void",
++        "total GBP,30000",
++        "total EUR,5000",
++        "total USD,7000",
++        "total GBP with VAT,36000",
+     ]
+ 
+ 
+-def test_export_as_pdf(client, fake_db):
+-    fake_db.results = [[INVOICE_7, INVOICE_8], [PAYMENT_7]]
++def test_export_as_pdf_is_a_download(client, fake_db):
++    fake_db.results = [INVOICES, [PAYMENT_7]]
+     response = client.get("/export?customer=ACME-01&month=2026-11&format=pdf")
+     assert response.mimetype == "application/pdf"
++    assert response.headers["Content-Disposition"] == "attachment; filename=ledger-ACME-01-2026-11.pdf"
++    assert response.headers["Cache-Control"] == "no-store"
+     assert response.data.startswith(b"%PDF-1.4")
+-    assert b"(INV-7         2026-11-03  GBP          30000     30000  PAID) Tj" in response.data
++    assert b"(INV-10        2026-11-05  USD           7000         0         0      7000  DISPUTED) Tj" in response.data
++    assert b"(DISPUTED       1) Tj" in response.data
++    assert b"(P-1042        part refunded     paid     30000  left     20000) Tj" in response.data
+ 
+ 
+ def test_months_lists_the_months_with_invoices(client, fake_db):
+     fake_db.results = [[{"month": "2026-11"}, {"month": "2026-10"}]]
+     body = client.get("/export/months?customer=ACME-01").get_json()
+     assert body == {"customer": "ACME-01", "months": ["2026-11", "2026-10"]}
+-    assert fake_db.calls[0][1] == ("ACME-01", ["issued", "paid", "void"])
++    assert fake_db.calls[0][1] == ("ACME-01", ["issued", "disputed", "paid", "void"])
+ 
+ 
+ def test_months_turns_away_a_bad_customer(client, fake_db):
+diff --git a/tests/test_payments.py b/tests/test_payments.py
+index 2e987b3..859566c 100644
+--- a/tests/test_payments.py
++++ b/tests/test_payments.py
+@@ -1,3 +1,5 @@
++import datetime
++
+ import pytest
+ 
+ from invoice_api import payments
+@@ -14,23 +16,23 @@ def test_payments_for_asks_once_for_all_the_invoices(fake_db):
+     assert fake_db.calls[0][1] == ([7, 8],)
+ 
+ 
+-def test_record_payment_adds_the_payment(fake_db):
++def test_record_payment_adds_the_payment_with_how_and_when_it_came_in(fake_db):
+     fake_db.results = [1]
+-    payments.record_payment("P-1042", 7, 30000)
+-    assert fake_db.calls[0][1] == ("P-1042", 7, 30000)
++    payments.record_payment("P-1042", 7, 30000, "transfer", "ACME NOV", datetime.date(2026, 11, 20))
++    assert fake_db.calls[0][1] == ("P-1042", 7, 30000, "transfer", "ACME NOV", datetime.date(2026, 11, 20))
+ 
+ 
+ @pytest.mark.parametrize("amount", [0, -100, 1.5, True])
+ def test_record_payment_turns_away_an_amount_that_is_not_whole_pence_above_zero(fake_db, amount):
+     with pytest.raises(ValueError):
+-        payments.record_payment("P-1042", 7, amount)
++        payments.record_payment("P-1042", 7, amount, "card", "4242", datetime.date(2026, 11, 20))
+     assert fake_db.calls == []
+ 
+ 
+ def test_record_payment_turns_away_a_second_payment(fake_db):
+     fake_db.results = [0]
+     with pytest.raises(ValueError, match="already has a payment"):
+-        payments.record_payment("P-1043", 7, 100)
++        payments.record_payment("P-1043", 7, 100, "card", "4242", datetime.date(2026, 11, 20))
+ 
+ 
+ def test_refund_invoice_returns_the_refund_s_id(fake_db):
+@@ -46,9 +48,16 @@ def test_refund_invoice_turns_away_an_amount_that_is_not_whole_pence_above_zero(
+     assert fake_db.calls == []
+ 
+ 
+-def test_refund_invoice_turns_away_more_than_is_left(fake_db):
+-    fake_db.results = [[]]
+-    with pytest.raises(ValueError, match="less than 15000 pence left"):
++def test_refund_invoice_turns_away_more_than_is_left_and_says_what_is_left(fake_db):
++    fake_db.results = [[], [{"left_to_refund": 10000}]]
++    with pytest.raises(ValueError, match="has 10000 pence left to refund, less than 15000"):
++        payments.refund_invoice(7, 15000)
++    assert fake_db.calls[1][1] == (7,)
++
++
++def test_refund_invoice_of_an_invoice_with_no_payment(fake_db):
++    fake_db.results = [[], []]
++    with pytest.raises(LookupError, match="invoice 7 has no payment"):
+         payments.refund_invoice(7, 15000)
+ 
+ 
+@@ -62,3 +71,9 @@ def test_move_payment_says_when_it_cannot_move(fake_db):
+     fake_db.results = [0]
+     with pytest.raises(ValueError, match="P-1042"):
+         payments.move_payment("P-1042", 8)
++
++
++def test_refund_invoice_says_try_again_when_the_payment_changed_in_between(fake_db):
++    fake_db.results = [[], [{"left_to_refund": 30000}]]
++    with pytest.raises(RuntimeError, match="changed during the refund; try again"):
++        payments.refund_invoice(9, 15000)
+diff --git a/tests/test_pdf_export.py b/tests/test_pdf_export.py
+index 3ef0932..034e1f0 100644
+--- a/tests/test_pdf_export.py
++++ b/tests/test_pdf_export.py
+@@ -1,6 +1,23 @@
+ from exporters import pdf_export
+ 
+-ROW = {"number": "INV-7", "issued": "2026-11-03", "currency": "GBP", "total": 30000, "paid": 0, "status": "issued"}
++ROW = {"number": "INV-7", "issued": "2026-11-03", "currency": "GBP", "total": 30000, "paid": 0, "refunded": 0, "owed": 30000, "status": "issued"}
++VOID = dict(ROW, number="INV-9", status="void", owed=0)
++PAID = {"id": "P-1042", "invoice_id": 8, "amount": 30000, "refunded": 0}
++PART_REFUNDED = {"id": "P-1043", "invoice_id": 9, "amount": 30000, "refunded": 10000}
++REFUNDED = {"id": "P-1044", "invoice_id": 10, "amount": 30000, "refunded": 30000}
++
++
++def ledger(rows, payments=()):
++    return {
++        "customer": "ACME-01",
++        "month": "2026-11",
++        "rows": rows,
++        "totals": {"GBP": 30000 * sum(row["status"] != "void" for row in rows), "EUR": 0, "USD": 0},
++        "owed": {"GBP": sum(row["owed"] for row in rows), "EUR": 0, "USD": 0},
++        "invoices": {"GBP": sum(row["status"] != "void" for row in rows), "EUR": 0, "USD": 0},
++        "counts": {"issued": sum(row["status"] == "issued" for row in rows), "void": sum(row["status"] == "void" for row in rows)},
++        "payments": list(payments),
++    }
+ 
+ 
+ def test_escape_keeps_the_string_open():
+@@ -30,9 +47,48 @@ def test_build_pdf_xref_points_at_each_object():
+         assert pdf[int(entry[:10]):].startswith(b"%d 0 obj" % number)
+ 
+ 
++def test_gbp_with_vat_rounds_half_up_to_the_penny():
++    assert pdf_export.gbp_with_vat({"totals": {"GBP": 30001}}) == 36001
++    assert pdf_export.gbp_with_vat({"totals": {"GBP": 30004}}) == 36005
++
++
++def test_total_line_fills_to_the_width():
++    line = pdf_export.total_line("Total GBP", "GBP", 30000, 2, 60, ".")
++    assert len(line) == 60
++    assert line.startswith("Total GBP ....")
++    assert line.endswith(" GBP     30000  invoices    2")
++
++
++def test_refund_line_says_the_state_and_what_is_left():
++    assert pdf_export.refund_line(PART_REFUNDED) == "P-1043        part refunded     paid     30000  left     20000"
++    assert pdf_export.refund_line(REFUNDED) == "P-1044        refunded in full  paid     30000  left         0"
++
++
++def test_render_pdf_has_the_totals_the_counts_and_the_refunds():
++    pdf = pdf_export.render_pdf(ledger([ROW, VOID], [PAID, PART_REFUNDED, REFUNDED]))
++    assert b"(INV-7         2026-11-03  GBP          30000         0         0     30000  ISSUED) Tj" in pdf
++    assert b"(INV-9         2026-11-03  GBP          30000         0         0         0  VOID) Tj" in pdf
++    assert b"GBP     30000  invoices    1) Tj" in pdf
++    assert b"(Total GBP with VAT " in pdf
++    assert b"GBP     36000  invoices    1) Tj" in pdf
++    assert b"(ISSUED         1) Tj" in pdf
++    assert b"(VOID           1) Tj" in pdf
++    assert b"(Refunds) Tj" in pdf
++    assert b"(P-1042 " not in pdf
++    assert b"(P-1043 " in pdf
++    assert b"(P-1044 " in pdf
++
++
++def test_render_pdf_with_no_refund_has_no_refunds_part():
++    assert b"(Refunds) Tj" not in pdf_export.render_pdf(ledger([ROW], [PAID]))
++
++
+ def test_render_pdf_puts_50_lines_on_each_page():
+-    ledger = {"customer": "ACME-01", "month": "2026-11", "rows": [ROW] * 120}
+-    pdf = pdf_export.render_pdf(ledger)
++    pdf = pdf_export.render_pdf(ledger([ROW] * 120))
+     assert b"/Count 3" in pdf
+     assert b"(Ledger for ACME-01, 2026-11) Tj T*" in pdf
+     assert pdf.count(b"(INV-7 ") == 120
++
++
++def test_refund_line_says_mostly_refunded_past_half():
++    assert pdf_export.refund_line({"id": "P-1045", "invoice_id": 11, "amount": 30000, "refunded": 20000}) == "P-1045        mostly refunded   paid     30000  left     10000"
+diff --git a/tests/test_status.py b/tests/test_status.py
+index 8fd04fb..7fafec3 100644
+--- a/tests/test_status.py
++++ b/tests/test_status.py
+@@ -10,10 +10,24 @@ def test_can_move_follows_the_moves():
+     assert not status.can_move("void", "paid")
+ 
+ 
++def test_a_disputed_invoice_comes_from_an_issued_one_and_can_be_settled():
++    assert status.can_move("issued", "disputed")
++    assert status.can_move("disputed", "issued")
++    assert status.can_move("disputed", "paid")
++    assert status.can_move("disputed", "void")
++    assert not status.can_move("paid", "disputed")
++
++
+ def test_set_status_moves_the_invoice_from_the_statuses_that_allow_it(fake_db):
+     fake_db.results = [1]
+     status.set_status(7, "void")
+-    assert fake_db.calls[0][1] == ("void", 7, ["draft", "issued"])
++    assert fake_db.calls[0][1] == ("void", 7, ["draft", "issued", "disputed"])
++
++
++def test_set_status_marks_an_issued_invoice_disputed(fake_db):
++    fake_db.results = [1]
++    status.set_status(7, "disputed")
++    assert fake_db.calls[0][1] == ("disputed", 7, ["issued"])
+ 
+ 
+ def test_set_status_turns_away_an_unknown_status(fake_db):

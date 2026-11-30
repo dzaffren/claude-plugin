@@ -4,19 +4,19 @@
 
 ## Brief
 
-_Updated 2026-11-30 by /build scale-lens._
+_Updated 2026-11-30 by /build smell-list._
 
 **Where we are**
 
-- The goal is locked, with three Done when points.
-- scale-lens, claim-tags and smell-list are Refined. pr-feedback is parked.
-- scale-lens is being built.
+- scale-lens, claim-tags and smell-list are built. pr-feedback is parked.
+- Each seeded run passes, and each clean twin gets no finding and no smell.
+- Feature envy is in the smell list, but no seeded run proves a confirmed one yet.
 
 **Your call**
 
-- None.
+- Plant a real feature envy, take it out of the five smells, or leave it unproven, as smell-list's open-items table says (O13). fits Done when 1
 
-**Next:** `/build scale-lens`, then `/build claim-tags` and `/build smell-list`.
+**Next:** `/review scale-lens`, then `/review claim-tags` and `/review smell-list`.
 
 ## Goal
 
@@ -27,9 +27,9 @@ _Updated 2026-11-30 by /build scale-lens._
 Done when:
 
 1. **Nothing planted is missed.** Each slice's seeded run reports every planted problem.
-   Owed by smell-list.
+   Owed by envy-proof. Not met at smell-list on 2026-11-30: the planted feature envy was rejected in every seeded run, because it only formats a payment as a label.
 2. **A clean PR stays clean.** Each clean twin gets no finding and no smell.
-   Owed by smell-list.
+   Met 2026-11-30 by smell-list: after the review fixes, the scale-lens and smell-list clean twins each gave 0 raw findings, 0 survived, and no smell.
 3. **You know what to check.** Each confirmed finding marks every step read or guessed.
    Met 2026-11-30 by claim-tags: in the seeded run each of the 5 surviving findings printed its steps marked read or guessed, all 16 read marks named a line the reviewer saw, and test-e2e-claim-tags.sh passes 21 of 21.
 
@@ -61,7 +61,7 @@ flowchart LR
   S1[1 scale-lens] -->|seeded repo with planted problems| S2[2 claim-tags]
   S1 -->|seeded repo with planted problems| S3[3 smell-list]
   S2 -->|read or guessed mark on each item| S3
-  S4[4 pr-feedback]
+  S4[4 pr-feedback, parked]
 ```
 
 | # | Slice | Completes | What ships | Why this order |
@@ -69,7 +69,7 @@ flowchart LR
 | 1 | scale-lens | 1, 2 | The reviewer gets a sixth lens. It reports one query or call for each item in a loop, a check-then-write step that two runs can race through, and a list or table that only grows. Each finding names the size where the code breaks, against the spec's Load row. A seeded repo has the three planted problems and a clean twin. | It catches a new kind of bug on its own. Slices 2 and 3 use its seeded repo. |
 | 2 | claim-tags | 3 | In the `/review` report, each step of a finding's failing case is marked read, which means the reviewer opened that line in this review, or guessed. The marks are for the user, to show what to check by hand. The verifier stays blind and never sees them (O8). | The scale findings from slice 1 are its first test. |
 | 3 | smell-list | 1, 2 | The reviewer also lists code smells, such as a long function or copied logic, as "possible X" under a "Worth a look" part of the report. The list never blocks `/ship`. A written rule of the repo always wins over a smell. | It has the lowest risk, because it never blocks. After slice 2, each smell carries its marks. |
-| 4 | pr-feedback | none | `/ship` reads the comments on its PR. It checks each comment against the code before it changes anything. When it does not agree with a comment, it gives the reason. | It works in a different stage, and no other slice needs it. |
+| 4 | pr-feedback | none | `/ship` reads the comments on its PR. It checks each comment against the code before it changes anything. When it does not agree with a comment, it gives the reason. | Parked on 2026-11-30: the last 30 merged PRs in this repo have no comment and no review, so there is nothing to answer yet. Spec it when a project gets PR reviewers (O9). |
 
 ## Not doing
 
@@ -92,6 +92,7 @@ flowchart LR
 | O6 | Does zuko post its PR reply itself or draft it, and do bot comments count? | question | shape | user | Handed to pr-feedback | — |
 | O7 | What does the scale lens do when there is no spec, or no Load row? | question | shape | user | Handed to scale-lens | — |
 | O8 | Does the verifier see the read and guessed marks? | question | spec claim-tags p1 | user | Resolved | No. The verifier never sees the reviewer's steps, and it already rejects a step that it did not read. The marks show only in the report, for the user. Decided 2026-11-30. |
+| O9 | Is pr-feedback specced now? | question | spec pr-feedback p1 | user | Resolved | No. It is parked, because no PR in this repo has a comment yet, and Claude Code's own `/steward` already answers PR comments. Spec it when a project gets reviewers. Decided 2026-11-30. |
 
 ## Glossary
 

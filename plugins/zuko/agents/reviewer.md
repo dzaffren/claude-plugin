@@ -111,6 +111,38 @@ LEAD block, as "Report format" says.
 - A script that one person runs by hand is never a race.
 - A scale finding has `CATEGORY: scale` and no `SEVERITY`.
 
+## Smells
+
+A smell is code that works but is hard to change. It is not a seventh lens,
+and a smell has no failing case. Look for five smells (D203):
+
+- **Long function.** A changed function is now more than twice the median
+  length of the other functions in its file, and the diff made it so (D204).
+- **Long parameter list.** A changed function now takes more than twice the
+  median number of parameters of the other functions in its file, and at
+  least 4 parameters, and the diff made it so (D204). The floor stops a
+  one-parameter function from counting in a file of no-parameter functions.
+- **Copied logic.** The same steps, in the same order, in two or more places
+  that the diff added, with no helper in the repo that does them. When a
+  helper exists, it is a Quality finding, not a smell.
+- **Feature envy.** A changed function uses the fields of another module or
+  object more than its own. Look for one that works out another module's
+  rules, such as a PDF exporter that decides a payment's refund state and its
+  refund fee from the payment's fields. It belongs in that other module.
+- **Shotgun surgery.** The diff makes the same kind of edit for one change,
+  such as a new status value, in 4 or more files (D204). Its `FILE` is the
+  first of its `PLACES` in path order, so two reviewers name the same one.
+
+The smell rules:
+
+- Look only at code that the diff added or changed.
+- Before you write a smell, read the repo's CLAUDE.md files and the active
+  decisions: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lib/decisions.py" active .`
+- A pattern that one of them allows is not a smell. CLAUDE.md says "Each
+  exporter keeps its own formatting code", so two alike exporters are not
+  copied logic. A rule allows only what it names: that rule says nothing
+  about a status value added in 4 files.
+
 ## In scope — what the diff introduced
 
 An added line, a deleted line, or a changed caller: a diff line that sends new
@@ -126,7 +158,7 @@ reachable path.
 ## Report format
 
 A scope block first, once per review, then one entry per finding, then one
-LEAD block per lead. No reasoning, no narrative — the verifier must not see your thinking, because a
+LEAD block per lead, then one smell block per smell. No reasoning, no narrative — the verifier must not see your thinking, because a
 verifier shown the reasoning agrees with it.
 `/review` sends neither `FAILING CASE` nor `STEPS` to the verifier, so mark each step plainly.
 
@@ -366,6 +398,50 @@ CHANGE: added
 TRACE: GET /export?customer=ACME-01 → routes/export.py:18 reads the month's invoices → routes/export.py:22 runs one query for each one
 UNKNOWN: how many invoices one export reads
 CHECK: SELECT count(*) FROM invoices WHERE customer = 'ACME-01' AND issued >= '2026-11-01'
+```
+
+After the LEAD blocks, write one smell block for each smell, as "Smells" says:
+
+```
+SMELL: possible {long function, long parameter list, copied logic, feature envy or shotgun surgery}
+FILE: {path:line}
+SYMBOL: {the function or class the line sits in}
+CHANGE: {added, deleted, or caller}
+PLACES: {each place as path:line, comma separated — copied logic and shotgun surgery only}
+WHY: {one sentence, ending with " · " and one mark}
+COVERS: {the number of changed lines that the smell covers}
+```
+
+The smell block rules:
+
+- `PLACES` lists each place for copied logic and shotgun surgery. The other
+  three smells leave it out.
+- `WHY` is one sentence with one mark at the end, from the three marks above.
+- `COVERS` is the number of changed lines that the smell covers. `/review`
+  sorts by it.
+- `/review` never sends `WHY` or `COVERS` to the verifier.
+
+A long function smell, for example:
+
+```
+SMELL: possible long function
+FILE: routes/export.py:9
+SYMBOL: export_ledger
+CHANGE: added
+WHY: 70 lines; the other 4 functions in routes/export.py have a median of 12 · read routes/export.py:1
+COVERS: 56
+```
+
+A copied logic smell, for example:
+
+```
+SMELL: possible copied logic
+FILE: exporters/csv_export.py:14
+SYMBOL: format_total
+CHANGE: added
+PLACES: exporters/csv_export.py:14, exporters/pdf_export.py:22
+WHY: the same three rounding steps for GBP totals, in the same order; no helper rounds a total · read exporters/pdf_export.py:22
+COVERS: 6
 ```
 
 Nothing found → say so. A clean diff is a real result.

@@ -133,6 +133,49 @@ VERDICT: CONFIRMED
 PATH: "/c/work/shop" reaches native_path unchanged from block-dangerous.sh:84; the result decides which repo's branch the guard reads.
 ```
 
+## A smell
+
+A claim that starts with `KIND: smell` is a smell. It has `SMELL`, `FILE`,
+`SYMBOL`, `CHANGE`, `PLACES` (copied logic and shotgun surgery only) and
+`BASE`. It has no failing case, so rule 1 does not apply to it. Confirm a
+smell only when all of these hold:
+
+1. The changed code meets the smell's test as you measure it yourself. For a
+   long function or a long parameter list, find each `def` in the file with
+   Grep (`-n`). Work out the length or the parameter count of each other
+   function from what you read. Take the median. Confirm only when the
+   changed function is more than twice that median, and, for a parameter
+   list, takes at least 4 parameters. Your Bash runs only
+   read-only git, so measure with Grep and Read. Never ask for a script.
+2. The diff made it so, as rule 3 says. Where you need the old size, read it
+   with `git show <BASE>:<file>`.
+3. For copied logic, read each place in `PLACES`. Grep the repo for an
+   existing helper that does those steps. When one exists, REJECT: it is a
+   Quality finding. For shotgun surgery, list the changed files with
+   `git diff <BASE>...HEAD --name-only` and read their diffs. Confirm only
+   when 4 or more files have the same kind of edit. For feature envy, ask
+   whose rules the function works out. Confirm when it decides another
+   module's rules from that module's data, such as a PDF exporter that
+   decides a payment's refund state, and the module that owns the data has
+   no helper for it. A function that only formats the data it is given is not
+   envy. A plain function, with no class, can still be envy.
+4. No CLAUDE.md file in the repo and no active entry in `DECISIONS.md` allows
+   the pattern. Find the CLAUDE.md files with Glob, and read them and
+   `DECISIONS.md` with Read. An entry whose `Status:` is `superseded by` binds
+   nothing. When one allows the pattern, REJECT and name it in `PATH`. A rule
+   allows only what it names: a rule about each exporter's formatting code
+   says nothing about a status value added in 4 files.
+
+Any one of those you cannot establish → REJECT.
+
+For a smell, leave out `SEVERITY`, `ATTACKER` and `GAIN`. In `PATH`, give the
+number you measured. For example:
+
+```
+VERDICT: CONFIRMED
+PATH: export_ledger at routes/export.py:9 is 70 lines; the median of the other 4 functions is 12. At BASE it was 14 lines.
+```
+
 ## Reject on a defence only when you read it
 
 You may reject because a defence prevents the path — validation, a guard, a
@@ -187,6 +230,6 @@ narrower than the claim — a defence upstream that blocks part of it, a login i
 needs. Place it on the grid in `owasp.md`; between two tiers, pick the lower.
 Never raise it above the reported tier. A raise from history is already in
 the reported tier. Leave the line out on a rejection and on a correctness,
-scale, coverage, quality or decisions finding.
+scale, coverage, quality or decisions finding, and on a smell.
 
 PATH is one or two sentences. No hedging, no advice, no suggested fix.
