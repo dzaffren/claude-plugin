@@ -9,18 +9,18 @@ The rm guard blocks a recursive delete of the home folder or `/` in the forms th
 
 ## Brief
 
-_Updated 2026-11-30 by /build rm-home-forms._
+_Updated 2026-11-30 by /review rm-home-forms._
 
 **Where we are**
 
-- Built on `fix/rm-home-forms`: `expansions`, `could_be` and the `${HOME...}` regex in `git-command.py`, with 27 new checks in `test-block-dangerous.sh`.
-- The full suite passes: 4860 passed, 0 failed. On 30,583 paths, the new `protected_path` keeps every block of the old one.
+- Reviewed: 5 raw findings, 1 survived and fixed. The guard now reads a bash bracket such as `[^x]` as one character.
+- The full suite passes: 4868 passed, 0 failed.
 
 **Your call**
 
 - The one-letter drive rule stays next to the new glob match (O5). Undo: drop `len(folded[0]) == 1` in `protected_path`.
 
-**Next:** `/review rm-home-forms`
+**Next:** `/ship rm-home-forms`
 
 ## Goal
 
@@ -192,6 +192,12 @@ No new file, option or dependency. `fnmatch` is in Python's standard library.
 ### Decisions to record
 
 Recorded as D195, D196.
+
+## Review
+
+2026-11-30 · 5 raw findings, 1 survived, 1 fixed.
+
+- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:1128` · read a bash bracket such as `[^x]` or `[[:alpha:]]` as one character before the glob match · `bcda581`
 
 ## Open items
 
