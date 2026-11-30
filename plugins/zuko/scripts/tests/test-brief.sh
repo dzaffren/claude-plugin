@@ -93,3 +93,81 @@ expect_match "$rewrite" "$(squeezed "$zuko/skills/build/SKILL.md")" "build: rewr
 expect_match "$rewrite Commit it with the fixes\\." "$(section "$zuko/skills/review/SKILL.md" "Report and fix")" "review: rewrites the brief with the fixes"
 expect_match 'The spec.s `## Brief`: rewrite it as it will read after the merge, as `brief\.md` › "The brief at the top of a doc" says\. Where we are says the slice is Shipped, and Next is the next slice.s `/spec` command\.' \
   "$(section "$ship_md" "Refresh the overview")" "ship refresh: rewrites the brief as it reads after the merge"
+
+# --- Scenario 5: a new doc with no brief fails the check ---
+# git reads this machine's global config from HOME; the scratch repos get an
+# empty one.
+export HOME="$work/brief-home" XDG_CONFIG_HOME="$work/brief-home/.config" GIT_CONFIG_NOSYSTEM=1
+mkdir -p "$HOME"
+
+g() { git -C "$repo" -c user.name=Zuko -c user.email=zuko@example.com -c commit.gpgsign=false "$@"; }
+
+new_repo() {   # a git repo on main with the old rm-forms spec, which has no Brief; path in $repo
+  repo=$(mktemp -d -p "$work")
+  git init -q -b main "$repo"
+  mkdir -p "$repo/docs/specs"
+  printf '# rm-forms\n\n**Version:** v1 · **Status:** Built · **Type:** Feature\n\n## Problem\n\nThe forms are slow.\n\n## Open items\n' \
+    >"$repo/docs/specs/rm-forms.md"
+  g add -A
+  g commit -q -m "chore: start"
+}
+
+brief_part() {   # brief_part <part>: one part of a ## Brief
+  case "$1" in
+    where) printf '**Where we are**\n\n- Pause 3 is written: the technical plan.\n\n' ;;
+    call) printf '**Your call**\n\n- None. Running `/build refund-csv` approves the plan.\n\n' ;;
+    next) printf '**Next:** `/build refund-csv`\n\n' ;;
+  esac
+}
+
+write_spec() {   # write_spec <layout>: refund-csv.md with its sections in this order
+  {
+    printf '# refund-csv\n\n**Version:** v1 · **Status:** Draft · **Type:** Feature · **Project type:** CLI/Library\n\n'
+    printf 'Finance exports a month of refunds. It ships first.\n\n'
+    local part
+    for part in $1; do
+      case "$part" in
+        brief) printf '## Brief\n\n_Updated 2026-12-03 by /spec refund-csv pause 3._\n\n'; brief_part where; brief_part call; brief_part next ;;
+        brief-no-call) printf '## Brief\n\n'; brief_part where; brief_part next ;;
+        brief-no-where) printf '## Brief\n\n'; brief_part call; brief_part next ;;
+        brief-no-next) printf '## Brief\n\n'; brief_part where; brief_part call ;;
+        goal) printf '## Goal\n\n**Locked:** 2026-12-02, by the user at pause 1.\n\nFinance pulls any month of refunds.\n\nDone when:\n\n1. **Any month.** One.\n2. **No engineer.** Two.\n\n' ;;
+        problem) printf '## Problem\n\nFinance asks an engineer.\n\n' ;;
+      esac
+    done
+    printf '```markdown\n## Brief\n```\n\n## Open items\n'
+  } >"$repo/docs/specs/refund-csv.md"
+}
+
+check_brief() {  # check_brief: goal.py over both specs; sets brief_out brief_status
+  brief_out=$(python3 "$scripts/lib/goal.py" check "$repo" "$repo/docs/specs/rm-forms.md" "$repo/docs/specs/refund-csv.md" 2>&1)
+  brief_status=$?
+}
+
+new_repo; g switch -q -c feat/refund-csv
+echo "The forms take four seconds." >>"$repo/docs/specs/rm-forms.md"
+
+spec_doc='^.*/docs/specs/refund-csv\.md	'
+write_spec "goal problem"; check_brief
+expect_exit 0 "$brief_status" "no Brief: goal.py exits 0 with its findings"
+expect_match "${spec_doc}has no ## Brief at its top\\. A new shape or spec opens with it\\.\$" "$brief_out" "no Brief: fails"
+expect_no_match 'rm-forms' "$brief_out" "no Brief: the old rm-forms spec on main gets no line"
+
+write_spec "goal brief problem"; check_brief
+expect_match "${spec_doc}has no ## Brief at its top\\." "$brief_out" "Brief second: fails as not at the top"
+
+write_spec "brief problem goal"; check_brief
+expect_match "${spec_doc}## Brief is not right above ## Goal\\.\$" "$brief_out" "Problem between Brief and Goal: fails"
+
+for part in where:"Where we are" call:"Your call" next:"Next"; do
+  write_spec "brief-no-${part%%:*} goal problem"; check_brief
+  expect_match "${spec_doc}## Brief has no \\*\\*${part#*:}\\*\\* part\\.\$" "$brief_out" "Brief with no ${part#*:}: fails"
+  expect_exit 1 "$(grep -c . <<<"$brief_out")" "Brief with no ${part#*:}: one line only"
+done
+
+write_spec "brief goal problem"; check_brief
+expect_match '^$' "$brief_out" "Brief first, right above Goal, with every part: no line"
+
+write_spec "problem"; check_brief
+expect_match "${spec_doc}has no ## Brief at its top\\." "$brief_out" "no Brief and no Goal: the Brief line"
+expect_no_match 'not right above' "$brief_out" "no Brief and no Goal: no line about the order"

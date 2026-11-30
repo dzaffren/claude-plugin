@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the ## Goal of each new shape and spec.
+"""Check the ## Brief and the ## Goal of each new shape and spec.
 
 Usage: goal.py check <project dir> <path>...
 
@@ -7,14 +7,18 @@ Usage: goal.py check <project dir> <path>...
          paths given. A path that is not a zuko doc in docs/specs/
          (stop_scope.in_scope, stop_scope.is_zuko_doc) is skipped. So is a
          doc that is already on the base branch, at the merge-base that
-         stop_scope.base_commit finds (D183). A new doc needs a ## Goal with
-         a **Locked:** line, a goal line and two to four numbered points. A
-         new shape also needs a Completes column in the slice table under
-         ## Slices, and each Completes cell is point numbers or "none", each
-         number a point in the Goal (D185). Code blocks are not read.
+         stop_scope.base_commit finds (D183). A new doc opens with a ## Brief,
+         its first ## heading, that has a **Where we are**, a **Your call**
+         and a **Next** part, and ## Goal comes right after it (D187). The
+         ## Goal needs a **Locked:** line, a goal line and two to four
+         numbered points. A new shape also needs a Completes column in the
+         slice table under ## Slices, and each Completes cell is point
+         numbers or "none", each number a point in the Goal (D185). Code
+         blocks are not read.
 
          No work tree or no base branch: one "note\t..." line, and no doc is
-         judged. The formats are in references/goal.md.
+         judged. The formats are in references/brief.md and
+         references/goal.md.
 
 Exit 0 printed (nothing when every doc passes). Exit 2 bad usage, git failed,
 or a doc cannot be read.
@@ -43,6 +47,7 @@ stop_scope = _load("stop_scope", "stop_scope.py")
 USAGE = "usage: goal.py check <project dir> <path>..."
 POINT = re.compile(r"^([0-9]+)\. ")
 COMPLETES = re.compile(r"^(none|[0-9]+(\s*,\s*[0-9]+)*)$")
+PARTS = ("Where we are", "Your call", "Next")
 
 
 def relative(project, path):
@@ -75,6 +80,21 @@ def goal_findings(lines):
     if not 2 <= len(points) <= 4:
         found.append("## Goal has %d Done when point%s. Write 2 to 4." % (len(points), "" if len(points) == 1 else "s"))
     return found, set(points)
+
+
+def brief_findings(sections):
+    """Messages for the ## Brief, which opens the doc right above ## Goal."""
+    headings = list(sections)
+    if not headings or headings[0] != "Brief":
+        return ["has no ## Brief at its top. A new shape or spec opens with it."]
+    found = []
+    labels = [line.strip() for line in sections["Brief"]]
+    for part in PARTS:
+        if not any(label.startswith("**%s**" % part) or label.startswith("**%s:**" % part) for label in labels):
+            found.append("## Brief has no **%s** part." % part)
+    if "Goal" in sections and (len(headings) < 2 or headings[1] != "Goal"):
+        found.append("## Brief is not right above ## Goal.")
+    return found
 
 
 def slice_findings(lines, points):
@@ -112,7 +132,7 @@ def check(path):
             sections = pr_body.sections(handle.read())
     except (OSError, UnicodeDecodeError) as error:
         raise OSError("cannot read %s: %s" % (path, getattr(error, "strerror", None) or error))
-    found, points = [], None
+    found, points = brief_findings(sections), None
     if "Goal" in sections:
         goal, points = goal_findings(sections["Goal"])
         found.extend(goal)

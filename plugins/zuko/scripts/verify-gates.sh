@@ -86,8 +86,8 @@ if [ "${#docs[@]}" -gt 0 ]; then
 - the word check could not run: $found"
   fi
 
-  # A new shape or spec states its goal; a doc on the base branch is never
-  # judged (D183, D185).
+  # A new shape or spec opens with its brief and states its goal; a doc on
+  # the base branch is never judged (D183, D185, D187).
   if found=$(python3 "$(dirname "${BASH_SOURCE[0]}")/lib/goal.py" check "$dir" "${docs[@]}" 2>&1); then
     while IFS=$'\t' read -r md message; do
       case "$md" in
