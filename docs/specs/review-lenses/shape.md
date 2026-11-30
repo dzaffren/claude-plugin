@@ -2,8 +2,6 @@
 
 **Project type:** CLI/Library · **Status:** Shaped
 
-**Board:** https://claude.ai/artifact/UjTReu122kPktu7UVegETf
-
 ## Brief
 
 _Updated 2026-11-30 by /shape continue review-lenses._

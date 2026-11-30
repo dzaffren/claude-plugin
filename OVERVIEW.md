@@ -122,4 +122,4 @@ projects.
 
 ## More
 
-README.md · docs/ARCHITECTURE.md · DECISIONS.md · CHANGELOG.md · hub page: https://claude.ai/artifact/RPJP86Vk5ZacMBpwjLsKZ8
+README.md · docs/ARCHITECTURE.md · DECISIONS.md · CHANGELOG.md
