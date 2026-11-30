@@ -9,12 +9,13 @@ The rm guard blocks a recursive delete of the home folder or `/` in the forms th
 
 ## Brief
 
-_Updated 2026-11-30 by /review rm-home-forms._
+_Updated 2026-11-30 by /review rm-home-forms, after your answer to add two forms (O6)._
 
 **Where we are**
 
-- Reviewed: 5 raw findings, 1 survived and fixed. The guard now reads a bash bracket such as `[^x]` as one character.
-- The full suite passes: 4868 passed, 0 failed.
+- Reviewed: 5 raw findings, 1 survived and fixed. The guard reads a bash bracket such as `[^x]` as one character.
+- Added at your word (O6): a `${HOME...}` default with its own braces, and a sequence brace such as `{T..V}`.
+- The full suite passes: 4884 passed, 0 failed. On 11,900 paths, no block of the old guard is lost.
 
 **Your call**
 
@@ -95,14 +96,13 @@ Scenario: every rm form that passed or failed before still does
 
 **In:**
 
-- A home folder is `~`, `~NAME`, `$HOME`, and `${HOME` followed by `}` or by any operator, such as `${HOME:-x}`, `${HOME:?}` or `${HOME%/}` (O1). A word such as `${HOMEDIR}` is another variable, and is not judged.
-- A brace in an rm path is expanded as bash expands it: a comma list, with nesting, such as `{/,}` or `{/usr,/tmp/x}`. Each word that it makes is judged (O2). A brace with no top-level comma, such as `{}`, stays a word.
+- A home folder is `~`, `~NAME`, `$HOME`, and `${HOME` followed by `}` or by any operator, such as `${HOME:-x}`, `${HOME:?}` or `${HOME%/}` (O1). A default with its own braces, such as `${HOME:-${TMPDIR}}`, counts too (O6). A word such as `${HOMEDIR}` is another variable, and is not judged.
+- A brace in an rm path is expanded as bash expands it: a comma list, with nesting, such as `{/,}` or `{/usr,/tmp/x}`, and a number or letter sequence, such as `{T..V}` or `{01..12}`. Each word that it makes is judged (O2, O6). Any other brace, such as `{}`, stays a word.
 - A glob part before the last part is protected when it can match `home` or `Users` with case ignored, or one drive letter in the `/<drive>/Users/NAME` form (O3).
 - A quoted brace, such as `"{/,}"`, is judged as if bash expands it (O4).
 
 **Out:**
 
-- A sequence brace, such as `/{0..9}`. Its words are one level under `/`, which the guard already blocks as one part.
 - A variable other than `HOME`, and a relative path. These stay out, as the rm-forms spec decided (its O4).
 - The other Strix rows. Each one is its own slice in the shape.
 
@@ -145,6 +145,7 @@ Relies on: the rm guard blocks a recursive rm of `/`, a path one level under `/`
 | `plugins/zuko/scripts/lib/git-command.py:1085` | `protected_path`: the home regex takes `${HOME` then `}`, or an operator from `:#%/^,@+=?-` and any text up to `}`. Before the fold, each glob part except the last calls `could_be`. A part that can match `home` or `users` as the first of two parts, or one letter then `users` as the first two of three, returns True. | Scenarios 1 and 3 |
 | `plugins/zuko/scripts/lib/git-command.py` | New `expansions(word)`: the words that a bash comma brace makes, with nesting, and the word alone when it has no top-level comma. New `could_be(part, names)`: `fnmatch.fnmatchcase` on the lower-case part and each name. | Scenarios 2 and 3 |
 | `plugins/zuko/scripts/lib/git-command.py:1137` | `rm_target` judges each word of `expansions(path)`. | Scenario 2 |
+| `plugins/zuko/scripts/lib/git-command.py` | Added after the review (O6): `home_start(word)` counts the braces of a `${HOME...}` form up to its own `}`, in place of the home regex. `sequence(text)` makes the words of a sequence brace for `expansions`. | Scenarios 1 and 2 |
 | `plugins/zuko/scripts/tests/test-block-dangerous.sh:1246` | Three `rm_blocked` groups for scenarios 1 to 3, and the safe forms of scenario 4 in the pass loop at `:1273`. | Scenarios 1 to 5 |
 
 Reusing: `rm_target`, `protected_path`, the `rm_blocked` helper and the pass loop in `test-block-dangerous.sh`, and the hook's existing block message.
@@ -173,7 +174,7 @@ No new file, option or dependency. `fnmatch` is in Python's standard library.
 | Scenario | Test | Command | Point |
 | -------- | ---- | ------- | ----- |
 | 1. A `${HOME...}` form | `test-block-dangerous.sh`: `rm_blocked` with `${HOME:-x}`, `${HOME:?}`, `${HOME%/}` | `bash plugins/zuko/scripts/tests/run.sh block-dangerous` | 1 |
-| 2. A brace | `test-block-dangerous.sh`: `rm_blocked` with `{/,}`, `$HOME/{.,}*`, `{/usr,/tmp/x}` | `bash plugins/zuko/scripts/tests/run.sh block-dangerous` | 1 |
+| 2. A brace | `test-block-dangerous.sh`: `rm_blocked` with `{/,}`, `$HOME/{.,}*`, `{/usr,/tmp/x}`, `/{T..V}sers/jane` | `bash plugins/zuko/scripts/tests/run.sh block-dangerous` | 1 |
 | 3. A middle glob | `test-block-dangerous.sh`: `rm_blocked` with `/h*/someuser`, `/*/jane`, `/c/U*/jane` | `bash plugins/zuko/scripts/tests/run.sh block-dangerous` | 1 |
 | 4. Safe deep paths | `test-block-dangerous.sh`: the pass loop with the five safe forms | `bash plugins/zuko/scripts/tests/run.sh block-dangerous` | 2 |
 | 5. Old forms hold | the existing rm cases, and the whole suite | `bash plugins/zuko/scripts/tests/run.sh` | 2 |
@@ -208,6 +209,7 @@ Recorded as D195, D196.
 | O3 | How is a glob in a middle part judged? | question | spec p1 | user | Resolved | Match it against `home`, `Users` and a drive letter, with case ignored. `/tmp*/build` passes. 2026-11-30 |
 | O4 | Is a false block on a quoted brace such as `"{/,}"` acceptable? | question | spec p1 | user | Resolved | Yes. The guard errs toward blocking, and the parser keeps no quote information. 2026-11-30 |
 | O5 | The plan matched a drive part with `could_be` and the letters a to z. The old rule blocked any one-character first part, such as `/1/Users/jane`, so the letters alone would let that path pass. | flag | build | user | Decided alone | Chose: keep the one-character rule, and add the glob match next to it. Other: letters only, which lets `/1/Users/jane` pass. Undo: drop `len(folded[0]) == 1` in `protected_path`. 2026-11-30 |
+| O6 | The review found two more forms that bash expands to the home folder: a `${HOME...}` default with its own braces, such as `${HOME:-${TMPDIR}}`, and a sequence brace in a middle part, such as `/{T..V}sers/jane`. Its verifiers dropped both, because v2.7.0 had them too. Add them to this slice? | question | review | user | Resolved | Yes, add both, test-first. 2026-11-30 |
 
 ## Glossary
 
