@@ -94,6 +94,7 @@ flowchart LR
 
 ## Glossary
 
+- **Pentest** — a test that attacks the code on purpose. `/release` runs one on each release.
 - **Strix** — a second attacker that `/release` runs on a copy of the release, with the user's own LLM key.
 - **Pentest one-host guard** — `block-pentest-target.sh`. During a live pentest, it blocks each request to a host that is not the one target.
 - **Pentester fence** — `scope-pentester-bash.sh`. It holds the pentester agent to read-only git and its scratch copy.
