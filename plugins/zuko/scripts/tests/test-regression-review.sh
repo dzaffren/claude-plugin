@@ -59,7 +59,7 @@ done
 expect_match 'added`?, `?deleted`?,? or `?caller' "$rv" "reviewer.md's CHANGE is added, deleted or caller"
 expect_match '\*\*Coverage\*\*' "$rv" "reviewer.md has a Coverage lens"
 expect_match 'CATEGORY: .*coverage' "$rv" "reviewer.md's CATEGORY includes coverage"
-expect_match '[Ff]ive lenses' "$rv" "reviewer.md runs five lenses"
+expect_match '[Ss]ix lenses' "$rv" "reviewer.md runs six lenses"
 
 # --- the verifier: a defence it read, and who gains ---
 for field in 'DEFENCE:' 'ATTACKER:' 'GAIN:'; do
@@ -74,7 +74,7 @@ expect_match 'verifier cited no defence' "$sk" "SKILL.md keeps a finding whose r
 expect_match 'EVIDENCE' "$sk" "SKILL.md passes EVIDENCE to the verifier"
 expect_match '\(deleted\)' "$sk" "SKILL.md's report marks a deleted line"
 expect_match 'raised: ' "$sk" "SKILL.md's report has the raised: line"
-expect_match 'correctness, coverage, decisions' "$sk" "SKILL.md orders coverage between correctness and decisions"
+expect_match 'correctness, scale, coverage, decisions' "$sk" "SKILL.md orders scale and coverage between correctness and decisions"
 
 # --- silent failures point at A10 ---
 expect_match '[Ss]ilent failure.{0,80}A10|A10.{0,80}[Ss]ilent failure' "$sk" "SKILL.md's silent-failure bullet points to A10"

@@ -6,6 +6,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `/review` now checks for code that breaks only at a larger size: one database query, HTTP request, subprocess or file open for each item in a loop, a check-then-write that two runs at the same moment can both pass, and state that only grows. Each finding gives the count at the size the spec's Load row names and at 10 times it. With no Load row, the pattern is a lead for you to check, and it never blocks `/ship`.
+
 ### Security
 
 - During a live pentest, zuko's target guard missed a curl behind a wrapper with options such as `timeout 5` or `sudo -u root`, after a shell keyword, or piped into a shell, and it let `ssh`, `git clone`, `socat` and other network tools reach any host. It now judges each curl, wget, httpie and nc by its host, and blocks the other network tools and each command whose program or script it cannot read.

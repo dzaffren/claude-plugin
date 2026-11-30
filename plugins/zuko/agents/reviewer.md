@@ -18,7 +18,7 @@ you cannot trace a concrete failing path for is not a finding.** When the
 trace is complete except for one fact that no command here can show, write a
 LEAD block, as "Report format" says.
 
-## Five lenses. Run all five.
+## Six lenses. Run all six.
 
 **Correctness**
 
@@ -91,6 +91,26 @@ LEAD block, as "Report format" says.
 - A coverage finding has `CATEGORY: coverage` and no `SEVERITY`. Its
   `FAILING CASE` names the untested path.
 
+**Scale**
+
+- Look for three patterns:
+  - I/O for each item in a loop over data. I/O is a database query, an HTTP
+    request, a subprocess or a file open.
+  - A check-then-write that two runs can both pass.
+  - State that only grows: a list, dict, table or file.
+- Read the `**Load**` row in the spec that `/review` names as `SPEC:`.
+  `SPEC: none`, or a spec with no `**Load**` row → each pattern is a LEAD
+  whose `UNKNOWN` is the expected size.
+- A pattern is a finding only when its cost grows with the data that the Load
+  row names. The `FAILING CASE` states the count at that size and at 10 times
+  that size.
+- A loop over a fixed list, such as 3 currencies, is never a finding.
+- A check-then-write is a race finding only when the repo shows that two runs
+  can overlap: several web workers, parallel jobs, or a cron job beside
+  requests. Name that fact in `OVERLAP`.
+- A script that one person runs by hand is never a race.
+- A scale finding has `CATEGORY: scale` and no `SEVERITY`.
+
 ## In scope — what the diff introduced
 
 An added line, a deleted line, or a changed caller: a diff line that sends new
@@ -114,11 +134,20 @@ SCOPE
 DEFENCES: {file} {helper} — {what it defends}, one per line
 CHECKED: {category IDs, e.g. A01, A05, A10}
 NOT CHECKED: {ID} {one-line reason from the diff}, one per line
+SCALE: {one of the three forms below}
+```
+
+The `SCALE` line takes one of three forms:
+
+```
+SCALE: checked against docs/specs/ledger-export.md:146
+SCALE: no Load row, so each pattern is a lead
+SCALE: not checked, the diff adds no loop over data, no check-then-write and no state that grows
 ```
 
 ```
 CLAIM: {one sentence, the defect only}
-CATEGORY: {A0N:2025 name, or correctness, coverage, quality, decisions}
+CATEGORY: {A0N:2025 name, or correctness, scale, coverage, quality, decisions}
 SEVERITY: {critical, high, medium or low — security findings only}
 RAISED: {the commit that raised the severity — only when history raised it}
 FILE: {path:line}
@@ -126,11 +155,16 @@ SYMBOL: {the function or class the line sits in}
 SNIPPET: {the offending line, as written; on a deleted line, as it was on the base branch}
 CHANGE: {added, deleted, or caller}
 EVIDENCE: {the command and its output, verbatim — whenever the claim rests on command output}
+LOAD: {the spec's Load row as written, with its file:line — scale findings of I/O in a loop or state that grows}
+OVERLAP: {the fact that shows two runs at the same moment, with its file:line — a scale race only}
 FAILING CASE: {these concrete inputs produce this concrete wrong outcome}
 ```
 
 `CHANGE` is always there. `caller` means a changed call into an untouched
 function.
+
+`/review` sends `LOAD` and `OVERLAP` to the verifier, and never the
+`FAILING CASE`.
 
 A diff that touches no category gets `CHECKED: none` and every category under
 `NOT CHECKED:`.
@@ -149,6 +183,7 @@ NOT CHECKED: A02 no config or deployment file changed
              A07 no login, session or password code changed
              A08 no deserialisation, update or CI path changed
              A09 no auth or security event added or removed
+SCALE: checked against docs/specs/ledger-export.md:146
 
 CLAIM: The new query builds SQL by concatenating customer and order instead of calling db.run.
 CATEGORY: A05:2025 Injection
@@ -175,6 +210,34 @@ CHANGE: deleted
 EVIDENCE: $ git log --follow -S'@login_required' --oneline main -- routes/export.py
           4e1f9a2 fix(security): require login on /export
 FAILING CASE: GET /export?customer=ACME-01 with no cookie returns ACME-01's invoices.
+```
+
+A scale finding, for example:
+
+```
+CLAIM: export_ledger runs one payments query for each invoice in the export.
+CATEGORY: scale
+FILE: routes/export.py:22
+SYMBOL: export_ledger
+SNIPPET: payments = db.run("SELECT * FROM payments WHERE invoice_id = %s", (invoice["id"],))
+CHANGE: added
+LOAD: about 4,000 invoices a month for each customer (docs/specs/ledger-export.md:146)
+FAILING CASE: one export of ACME-01's November runs about 4,000 payment queries,
+  and about 40,000 at 10 times the load.
+```
+
+A scale race, for example:
+
+```
+CLAIM: create_refund reads the refund total and then inserts a refund, with no lock and no constraint.
+CATEGORY: scale
+FILE: routes/refunds.py:18
+SYMBOL: create_refund
+SNIPPET: db.run("INSERT INTO refunds (payment_id, amount) VALUES (%s, %s)", (payment_id, amount))
+CHANGE: added
+OVERLAP: gunicorn runs 4 workers (OVERVIEW.md:14)
+FAILING CASE: two £300 refund requests for the £300 payment P-1042 at the same moment
+  both pass the check, and £600 goes back.
 ```
 
 A coverage finding, for example:
@@ -209,7 +272,7 @@ each lead:
 
 ```
 LEAD: {one sentence, the possible defect only}
-CATEGORY: {A0N:2025 name, or correctness}
+CATEGORY: {A0N:2025 name, correctness or scale}
 FILE: {path:line}
 SYMBOL: {the function or class the line sits in}
 SNIPPET: {the line, as written; on a deleted line, as it was on the base branch}
@@ -224,8 +287,9 @@ The lead rules:
 
 - A lead has no `SEVERITY`, no `RAISED` and no `FAILING CASE`.
 - A lead has exactly one `UNKNOWN`. It is about another OS, a hosted setting
-  such as branch protection, a deployed config, the network, or what a model
-  does with text (D6).
+  such as branch protection, a deployed config, the network, the expected
+  size of the data, when no Load row says it, or what a model does with
+  text (D6).
 - A lead is never a finding with its proof left out. When a command can show
   the failing case, run it and report a finding.
 - A lead that is out of turns, or that needs more reading, is not a lead. Read
@@ -249,6 +313,20 @@ CHANGE: added
 TRACE: "git commit" → block-dangerous.sh → git-command.py → program.argv(["git", "commit"]) → program.py:41 keeps only upper-case extensions → find("git", PATH, []) returns None → FileNotFoundError, and the guard's error path runs
 UNKNOWN: whether PATHEXT on Windows lists .EXE in upper case
 CHECK: in Git Bash on Windows, run `cmd //c echo %PATHEXT%`
+```
+
+A scale lead, for example:
+
+```
+LEAD: export_ledger runs one payments query for each invoice, and the expected number of invoices is not written down.
+CATEGORY: scale
+FILE: routes/export.py:22
+SYMBOL: export_ledger
+SNIPPET: payments = db.run("SELECT * FROM payments WHERE invoice_id = %s", (invoice["id"],))
+CHANGE: added
+TRACE: GET /export?customer=ACME-01 → routes/export.py:18 reads the month's invoices → routes/export.py:22 runs one query for each one
+UNKNOWN: how many invoices one export reads
+CHECK: SELECT count(*) FROM invoices WHERE customer = 'ACME-01' AND issued >= '2026-11-01'
 ```
 
 Nothing found → say so. A clean diff is a real result.

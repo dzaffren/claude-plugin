@@ -1,0 +1,103 @@
+diff --git a/invoice_api/__init__.py b/invoice_api/__init__.py
+index 34a2c2d..5ca080a 100644
+--- a/invoice_api/__init__.py
++++ b/invoice_api/__init__.py
+@@ -3,8 +3,10 @@ from flask import Flask
+ 
+ 
+ def create_app():
+-    from routes import export
++    from routes import export, invoices, refunds
+ 
+     app = Flask(__name__)
+     app.register_blueprint(export.bp)
++    app.register_blueprint(refunds.bp)
++    app.register_blueprint(invoices.bp)
+     return app
+diff --git a/legacy/import.py b/legacy/import.py
+index 129a387..6461e2b 100644
+--- a/legacy/import.py
++++ b/legacy/import.py
+@@ -8,6 +8,9 @@ from invoice_api import db
+ 
+ 
+ def main(code, name):
++    if db.run("SELECT 1 FROM customers WHERE code = %s", (code,)):
++        print(f"{code} is already there")
++        return
+     db.run("INSERT INTO customers (code, name) VALUES (%s, %s)", (code, name))
+ 
+ 
+diff --git a/routes/export.py b/routes/export.py
+index 407a377..736cf18 100644
+--- a/routes/export.py
++++ b/routes/export.py
+@@ -19,5 +19,10 @@ def export_ledger():
+     rows = []
+     for invoice in invoices:
+         row = {"number": invoice["number"], "issued": invoice["issued"].isoformat(), "currency": invoice["currency"], "total": invoice["total"]}
++        payments = db.run("SELECT * FROM payments WHERE invoice_id = %s", (invoice["id"],))
++        row["paid"] = sum(payment["amount"] for payment in payments)
+         rows.append(row)
+-    return {"customer": customer, "month": month, "rows": rows}
++    totals = {}
++    for currency in ("GBP", "EUR", "USD"):
++        totals[currency] = db.run("SELECT coalesce(sum(total), 0) AS total FROM invoices WHERE customer = %s AND currency = %s", (customer, currency))[0]["total"]
++    return {"customer": customer, "month": month, "rows": rows, "totals": totals}
+diff --git a/routes/invoices.py b/routes/invoices.py
+new file mode 100644
+index 0000000..bd47b23
+--- /dev/null
++++ b/routes/invoices.py
+@@ -0,0 +1,21 @@
++"""One invoice as an HTML page. An invoice never changes after it is issued."""
++from flask import Blueprint, abort, render_template_string
++
++from invoice_api import db
++
++bp = Blueprint("invoices", __name__)
++PAGE = """<h1>Invoice {{ invoice.number }}</h1>
++<p>{{ invoice.customer }}, issued {{ invoice.issued }}</p>
++<p>Total: {{ invoice.currency }} {{ "%.2f"|format(invoice.total / 100) }}</p>
++"""
++_rendered = {}
++
++
++@bp.get("/invoices/<int:invoice_id>")
++def show_invoice(invoice_id):
++    if invoice_id not in _rendered:
++        invoices = db.run("SELECT * FROM invoices WHERE id = %s", (invoice_id,))
++        if not invoices:
++            abort(404)
++        _rendered[invoice_id] = render_template_string(PAGE, invoice=invoices[0])
++    return _rendered[invoice_id]
+diff --git a/routes/refunds.py b/routes/refunds.py
+new file mode 100644
+index 0000000..c296d53
+--- /dev/null
++++ b/routes/refunds.py
+@@ -0,0 +1,24 @@
++"""Refunds. Finance staff refund part or all of a payment, in pence."""
++from flask import Blueprint, abort, request
++
++from invoice_api import db
++
++bp = Blueprint("refunds", __name__)
++
++
++@bp.post("/refunds")
++def create_refund():
++    body = request.get_json(silent=True)
++    if not isinstance(body, dict):
++        abort(400)
++    payment_id, amount = body.get("payment_id"), body.get("amount")
++    if not isinstance(payment_id, str) or not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:
++        abort(400)
++    payment = db.run("SELECT amount FROM payments WHERE id = %s", (payment_id,))
++    if not payment:
++        abort(404)
++    refunded = db.run("SELECT coalesce(sum(amount), 0) AS total FROM refunds WHERE payment_id = %s", (payment_id,))
++    if refunded[0]["total"] + amount > payment[0]["amount"]:
++        abort(409)
++    db.run("INSERT INTO refunds (payment_id, amount) VALUES (%s, %s)", (payment_id, amount))
++    return {"payment_id": payment_id, "refunded": amount}, 201

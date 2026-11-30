@@ -17,7 +17,7 @@ squeezed() { [ -f "$1" ] && tr '\n' ' ' <"$1" | tr -s ' ' || echo "(missing: $1)
 reviewer_text=$(cat "$reviewer")
 reviewer_flat=$(squeezed "$reviewer")
 expect_match '^LEAD: \{one sentence, the possible defect only\}$' "$reviewer_text" "reviewer: the LEAD template starts with the claim"
-expect_match '^CATEGORY: \{A0N:2025 name, or correctness\}$' "$reviewer_text" "reviewer: a lead is security or correctness only"
+expect_match '^CATEGORY: \{A0N:2025 name, correctness or scale\}$' "$reviewer_text" "reviewer: a lead is security, correctness or scale only"
 expect_match '^CHANGE: \{added, deleted, or caller\}$' "$reviewer_text" "reviewer: the LEAD template keeps CHANGE"
 expect_match '^TRACE: \{the input, then each file:line it passes, to the line where harm would happen\}$' "$reviewer_text" "reviewer: the LEAD template has TRACE"
 expect_match '^UNKNOWN: \{the one fact that decides it, which no command the review can run will show\}$' "$reviewer_text" "reviewer: the LEAD template has UNKNOWN"

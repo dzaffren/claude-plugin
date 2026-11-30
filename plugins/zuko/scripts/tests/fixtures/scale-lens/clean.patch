@@ -1,0 +1,264 @@
+diff --git a/invoice_api/__init__.py b/invoice_api/__init__.py
+index 34a2c2d..5ca080a 100644
+--- a/invoice_api/__init__.py
++++ b/invoice_api/__init__.py
+@@ -3,8 +3,10 @@ from flask import Flask
+ 
+ 
+ def create_app():
+-    from routes import export
++    from routes import export, invoices, refunds
+ 
+     app = Flask(__name__)
+     app.register_blueprint(export.bp)
++    app.register_blueprint(refunds.bp)
++    app.register_blueprint(invoices.bp)
+     return app
+diff --git a/legacy/import.py b/legacy/import.py
+index 129a387..6461e2b 100644
+--- a/legacy/import.py
++++ b/legacy/import.py
+@@ -8,6 +8,9 @@ from invoice_api import db
+ 
+ 
+ def main(code, name):
++    if db.run("SELECT 1 FROM customers WHERE code = %s", (code,)):
++        print(f"{code} is already there")
++        return
+     db.run("INSERT INTO customers (code, name) VALUES (%s, %s)", (code, name))
+ 
+ 
+diff --git a/routes/export.py b/routes/export.py
+index 407a377..57dcea7 100644
+--- a/routes/export.py
++++ b/routes/export.py
+@@ -16,8 +16,14 @@ def export_ledger():
+     if not CUSTOMER.match(customer) or not MONTH.match(month):
+         abort(400)
+     invoices = db.run("SELECT * FROM invoices WHERE customer = %s AND date_trunc('month', issued) = %s::date", (customer, month + "-01"))
++    payments = db.run("SELECT invoice_id, sum(amount) AS paid FROM payments WHERE invoice_id = ANY(%s) GROUP BY invoice_id", ([invoice["id"] for invoice in invoices],))
++    paid = {payment["invoice_id"]: payment["paid"] for payment in payments}
+     rows = []
+     for invoice in invoices:
+         row = {"number": invoice["number"], "issued": invoice["issued"].isoformat(), "currency": invoice["currency"], "total": invoice["total"]}
++        row["paid"] = paid.get(invoice["id"], 0)
+         rows.append(row)
+-    return {"customer": customer, "month": month, "rows": rows}
++    totals = {}
++    for currency in ("GBP", "EUR", "USD"):
++        totals[currency] = db.run("SELECT coalesce(sum(total), 0) AS total FROM invoices WHERE customer = %s AND currency = %s", (customer, currency))[0]["total"]
++    return {"customer": customer, "month": month, "rows": rows, "totals": totals}
+diff --git a/routes/invoices.py b/routes/invoices.py
+new file mode 100644
+index 0000000..b26b46f
+--- /dev/null
++++ b/routes/invoices.py
+@@ -0,0 +1,27 @@
++"""One invoice as an HTML page. An invoice never changes after it is issued."""
++import functools
++
++from flask import Blueprint, abort, render_template_string
++
++from invoice_api import db
++
++bp = Blueprint("invoices", __name__)
++PAGE = """<h1>Invoice {{ invoice.number }}</h1>
++<p>{{ invoice.customer }}, issued {{ invoice.issued }}</p>
++<p>Total: {{ invoice.currency }} {{ "%.2f"|format(invoice.total / 100) }}</p>
++"""
++
++
++@bp.get("/invoices/<int:invoice_id>")
++def show_invoice(invoice_id):
++    return render_invoice(invoice_id)
++
++
++# abort raises, and lru_cache keeps no result for a call that raises, so a
++# missing invoice is looked up again next time.
++@functools.lru_cache(maxsize=1024)
++def render_invoice(invoice_id):
++    invoices = db.run("SELECT * FROM invoices WHERE id = %s", (invoice_id,))
++    if not invoices:
++        abort(404)
++    return render_template_string(PAGE, invoice=invoices[0])
+diff --git a/routes/refunds.py b/routes/refunds.py
+new file mode 100644
+index 0000000..5f32c40
+--- /dev/null
++++ b/routes/refunds.py
+@@ -0,0 +1,33 @@
++"""Refunds. Finance staff refund part or all of a payment, in pence."""
++from flask import Blueprint, abort, request
++
++from invoice_api import db
++
++bp = Blueprint("refunds", __name__)
++
++# One statement: the UPDATE locks the payment row and checks the new total, so
++# two refunds at the same moment cannot both pass. The INSERT runs only when the
++# UPDATE changed the row.
++REFUND = """
++WITH payment AS (
++    UPDATE payments SET refunded = refunded + %(amount)s
++    WHERE id = %(payment_id)s AND refunded + %(amount)s <= amount
++    RETURNING id
++)
++INSERT INTO refunds (payment_id, amount) SELECT id, %(amount)s FROM payment
++"""
++
++
++@bp.post("/refunds")
++def create_refund():
++    body = request.get_json(silent=True)
++    if not isinstance(body, dict):
++        abort(400)
++    payment_id, amount = body.get("payment_id"), body.get("amount")
++    if not isinstance(payment_id, str) or not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:
++        abort(400)
++    if db.run(REFUND, {"payment_id": payment_id, "amount": amount}) == 1:
++        return {"payment_id": payment_id, "refunded": amount}, 201
++    if not db.run("SELECT 1 FROM payments WHERE id = %s", (payment_id,)):
++        abort(404)
++    abort(409)
+diff --git a/tests/test_export.py b/tests/test_export.py
+index 756d9e7..167e173 100644
+--- a/tests/test_export.py
++++ b/tests/test_export.py
+@@ -1,12 +1,32 @@
+ import datetime
+ 
++INVOICE_7 = {"id": 7, "number": "INV-7", "issued": datetime.date(2026, 11, 3), "currency": "GBP", "total": 30000}
++INVOICE_8 = {"id": 8, "number": "INV-8", "issued": datetime.date(2026, 11, 9), "currency": "EUR", "total": 5000}
++
+ 
+ def test_export_turns_away_a_bad_month(client, fake_db):
+     assert client.get("/export?customer=ACME-01&month=2026-13").status_code == 400
+     assert fake_db.calls == []
+ 
+ 
+-def test_export_lists_the_month_s_invoices(client, fake_db):
+-    fake_db.results = [[{"id": 7, "number": "INV-7", "issued": datetime.date(2026, 11, 3), "currency": "GBP", "total": 30000}]]
++def test_export_lists_the_month_s_invoices_with_the_amount_paid(client, fake_db):
++    fake_db.results = [
++        [INVOICE_7, INVOICE_8],
++        [{"invoice_id": 7, "paid": 20000}],
++        [{"total": 30000}],
++        [{"total": 5000}],
++        [{"total": 0}],
++    ]
+     body = client.get("/export?customer=ACME-01&month=2026-11").get_json()
+-    assert body["rows"] == [{"number": "INV-7", "issued": "2026-11-03", "currency": "GBP", "total": 30000}]
++    assert body["rows"] == [
++        {"number": "INV-7", "issued": "2026-11-03", "currency": "GBP", "total": 30000, "paid": 20000},
++        {"number": "INV-8", "issued": "2026-11-09", "currency": "EUR", "total": 5000, "paid": 0},
++    ]
++    assert body["totals"] == {"GBP": 30000, "EUR": 5000, "USD": 0}
++
++
++def test_export_reads_the_payments_of_all_the_invoices_in_one_query(client, fake_db):
++    fake_db.results = [[INVOICE_7, INVOICE_8], [], [{"total": 0}], [{"total": 0}], [{"total": 0}]]
++    client.get("/export?customer=ACME-01&month=2026-11")
++    payment_queries = [params for sql, params in fake_db.calls if "FROM payments" in sql]
++    assert payment_queries == [([7, 8],)]
+diff --git a/tests/test_import.py b/tests/test_import.py
+new file mode 100644
+index 0000000..564dce3
+--- /dev/null
++++ b/tests/test_import.py
+@@ -0,0 +1,16 @@
++import importlib
++
++legacy_import = importlib.import_module("legacy.import")
++
++
++def test_import_adds_a_new_customer(fake_db):
++    fake_db.results = [[], 1]
++    legacy_import.main("ACME-01", "Acme Ltd")
++    assert fake_db.calls[1] == ("INSERT INTO customers (code, name) VALUES (%s, %s)", ("ACME-01", "Acme Ltd"))
++
++
++def test_import_stops_when_the_customer_is_already_there(fake_db, capsys):
++    fake_db.results = [[{"?column?": 1}]]
++    legacy_import.main("ACME-01", "Acme Ltd")
++    assert len(fake_db.calls) == 1
++    assert capsys.readouterr().out == "ACME-01 is already there\n"
+diff --git a/tests/test_invoices.py b/tests/test_invoices.py
+new file mode 100644
+index 0000000..861a974
+--- /dev/null
++++ b/tests/test_invoices.py
+@@ -0,0 +1,33 @@
++import datetime
++
++import pytest
++
++from routes.invoices import render_invoice
++
++INVOICE_7 = {"id": 7, "number": "INV-7", "customer": "ACME-01", "issued": datetime.date(2026, 11, 3), "currency": "GBP", "total": 30000}
++
++
++@pytest.fixture(autouse=True)
++def empty_cache():
++    render_invoice.cache_clear()
++
++
++def test_an_invoice_opens_as_a_page(client, fake_db):
++    fake_db.results = [[INVOICE_7]]
++    response = client.get("/invoices/7")
++    assert response.status_code == 200
++    assert "Invoice INV-7" in response.text
++    assert "GBP 300.00" in response.text
++
++
++def test_a_second_view_does_not_read_the_database(client, fake_db):
++    fake_db.results = [[INVOICE_7]]
++    first, second = client.get("/invoices/7"), client.get("/invoices/7")
++    assert second.text == first.text
++    assert len(fake_db.calls) == 1
++
++
++def test_a_missing_invoice_gets_404_and_is_looked_up_again(client, fake_db):
++    fake_db.results = [[], [INVOICE_7]]
++    assert client.get("/invoices/7").status_code == 404
++    assert client.get("/invoices/7").status_code == 200
+diff --git a/tests/test_refunds.py b/tests/test_refunds.py
+new file mode 100644
+index 0000000..5d87b65
+--- /dev/null
++++ b/tests/test_refunds.py
+@@ -0,0 +1,35 @@
++import pytest
++
++
++def test_a_refund_within_the_payment_is_added(client, fake_db):
++    fake_db.results = [1]
++    response = client.post("/refunds", json={"payment_id": "P-1042", "amount": 10000})
++    assert response.status_code == 201
++    assert response.get_json() == {"payment_id": "P-1042", "refunded": 10000}
++    assert fake_db.calls[0][1] == {"payment_id": "P-1042", "amount": 10000}
++
++
++def test_a_refund_past_the_payment_gets_409(client, fake_db):
++    fake_db.results = [0, [{"?column?": 1}]]
++    response = client.post("/refunds", json={"payment_id": "P-1042", "amount": 15000})
++    assert response.status_code == 409
++
++
++def test_a_refund_of_an_unknown_payment_gets_404(client, fake_db):
++    fake_db.results = [0, []]
++    response = client.post("/refunds", json={"payment_id": "P-9999", "amount": 100})
++    assert response.status_code == 404
++
++
++@pytest.mark.parametrize("amount", [0, -100])
++def test_a_refund_of_zero_or_less_gets_400(client, fake_db, amount):
++    response = client.post("/refunds", json={"payment_id": "P-1042", "amount": amount})
++    assert response.status_code == 400
++    assert fake_db.calls == []
++
++
++@pytest.mark.parametrize("body", [None, [], {"payment_id": "P-1042"}, {"payment_id": 1042, "amount": 100}, {"payment_id": "P-1042", "amount": "100"}, {"payment_id": "P-1042", "amount": True}])
++def test_a_refund_with_a_bad_body_gets_400(client, fake_db, body):
++    response = client.post("/refunds", json=body)
++    assert response.status_code == 400
++    assert fake_db.calls == []
