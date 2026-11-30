@@ -218,14 +218,7 @@ One part of the build (single chunk). The change is three new fixture files, one
 
 ### Decisions to record
 
-```markdown
-## D206 · 2026-11-30 · A smell whose proof the cap of five could hide gets its own seeded repo pair
-
-Why: /review checks smells largest first and stops at five confirmed (D205), so a small planted smell among 7 can end as "not checked" and never be judged; its own repo holds only that smell, and its clean twin proves the same feature with no smell.
-Rejected: adding it to the planted repo as an 8th smell (the cap can leave it unchecked), rewriting refund_line in planted (the same cap risk, and the formatting-only control is lost).
-Source: specs/envy-proof.md
-Status: active
-```
+Recorded as D206.
 
 ## Open items
 

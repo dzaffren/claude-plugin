@@ -1803,3 +1803,10 @@ Why: a long list on a big diff is not read, and each raw smell costs one verifie
 Rejected: no cap (a big diff gives a list nobody finishes), verifying every raw smell before the cap (30 runs on a big refactor for a list that shows 5).
 Source: specs/smell-list.md
 Status: active
+
+## D206 · 2026-11-30 · A smell whose proof the cap of five could hide gets its own seeded repo pair
+
+Why: /review checks smells largest first and stops at five confirmed (D205), so a small planted smell among 7 can end as "not checked" and never be judged; its own repo holds only that smell, and its clean twin proves the same feature with no smell.
+Rejected: adding it to the planted repo as an 8th smell (the cap can leave it unchecked), rewriting refund_line in planted (the same cap risk, and the formatting-only control is lost).
+Source: specs/envy-proof.md
+Status: active
