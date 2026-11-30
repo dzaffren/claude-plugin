@@ -307,3 +307,6 @@ One line per lesson. Loaded into every session in this repo.
 - A change to `pr_body.py render` or to skill text breaks the tests that pin
   them word for word — grep the tests for the script and the old sentences.
   ([detail](render-output-is-pinned-in-other-tests.md))
+- A check on a command's program word needs a splitter that goes on past
+  `$( )`, `<( )` and backticks and drops `(( ))` words — replay logs to see it.
+  ([detail](program-word-rules-need-substitutions.md))
