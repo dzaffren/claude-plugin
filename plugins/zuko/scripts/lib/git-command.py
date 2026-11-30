@@ -1119,13 +1119,18 @@ def protected_path(word):
 DRIVES = tuple("abcdefghijklmnopqrstuvwxyz")
 
 
+BRACKET = re.compile(r"\[[!^]?\]?(?:\[:[a-z]+:\]|[^\]])*\]")
+
+
 def could_be(part, names):
     """True when part, with case ignored, is one of names, or is a glob that
-    can match one (D196): /h*/jane can be /home/jane."""
-    part = part.lower()
+    can match one (D196): /h*/jane can be /home/jane. A bash bracket, such as
+    [^x], [!A-Z] or [[:alpha:]], is read as any one character, because
+    fnmatch reads [^x] as ^ or x and knows no class."""
     if not any(char in part for char in "*?["):
-        return part in names
-    return any(fnmatch.fnmatchcase(name, part) for name in names)
+        return part.lower() in names
+    pattern = BRACKET.sub("?", part).lower()
+    return any(fnmatch.fnmatchcase(name, pattern) for name in names)
 
 
 BRACE_WORDS = 256

@@ -1267,6 +1267,12 @@ rm_blocked 'a brace that makes a protected path' 'rm -rf {/,}' 'rm -rf $HOME/{.,
 rm_blocked 'a middle glob that can match home or Users' 'rm -rf /h*/someuser' 'rm -rf /*/jane' \
   'rm -rf /c/U*/jane' 'rm -rf /?/users/jane' 'rm -rf /[Hh]ome/jane'
 
+# A bracket is read as bash reads it: [^x] and [!x] negate, [[:alpha:]] is a
+# class. fnmatch reads [^x] as ^ or x, and knows no class (review of
+# rm-home-forms).
+rm_blocked 'a middle glob with a bash bracket' 'rm -rf /[^x]ome/jane' 'rm -rf /[[:alpha:]]ome/jane' \
+  'rm -rf /[!A-Z]ome/jane' 'rm -rf /[!a-z]sers/jane'
+
 # A brace that makes more than 256 words is a command the guard cannot check.
 run_hook 'rm -rf /tmp/zuko-{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}' "$repo"
 expect_exit 2 "$hook_status" "rm-forms: a brace of 512 words is blocked"
