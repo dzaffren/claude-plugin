@@ -749,6 +749,8 @@ def stdin_scripts(tokens):
             target = next(rest, "")
             if word in ("<<", "<<<", "<"):
                 stdin = (word, target)
+            if target == "<(":
+                break                   # the words after it are the substitution's
         command = []
         name = stdin_shell(words)
         if name is None:
