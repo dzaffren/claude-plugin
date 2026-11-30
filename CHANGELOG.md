@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-11-30
+
 ### Added
 
 - zuko checks the words in each shape and spec right after Claude saves it, and again at the end of the turn. A zuko label such as "ledger" used alone, a metaphor, a hard word, or a decision number before its plain words is sent back to Claude to fix. The words live in a table in `voice.md` that you can extend.
@@ -31,6 +33,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - zuko's force-push and commit-on-main guards missed an alias or a `remote.*.push` refspec saved in git's config, and a push that deletes `main` on the remote. They now read git's config and block each of these.
 - zuko's attribution guard missed a co-author line added with `git commit --trailer` or `git tag --trailer`, and the message of `git merge -m`. It now reads each of these.
 - zuko's delete guard missed a recursive `rm` of `/`, a top-level folder or a home folder when the command split or spelled out the flags, quoted the path, used `$HOME`, a glob or a trailing slash, or ran rm by its path, inside `bash -c` or through a git alias. It now blocks each of these.
+- Known low issue: A06:2025 Insecure Design in plugins/zuko/scripts/lib/git-command.py; see docs/security/v2.8.0/report.md.
+- Known low issue: A06:2025 Insecure Design in plugins/zuko/scripts/lib/git-command.py; see docs/security/v2.8.0/report.md.
+- Known low issue: A06:2025 Insecure Design (CWE-693) in plugins/zuko/scripts/block-pentest-target.sh; see docs/security/v2.8.0/report.md.
+- Known medium issue: A06:2025 Insecure Design (CWE-1286) in plugins/zuko/scripts/block-pentest-target.sh; see docs/security/v2.8.0/report.md.
+- Known medium issue: A06:2025 Insecure Design (CWE-693) in plugins/zuko/scripts/block-pentest-target.sh; see docs/security/v2.8.0/report.md.
+- Known low issue: A06:2025 Insecure Design (CWE-693) in plugins/zuko/scripts/block-pentest-target.sh; see docs/security/v2.8.0/report.md.
+- Known medium issue: A06:2025 Insecure Design (CWE-184) in plugins/zuko/scripts/lib/git-command.py; see docs/security/v2.8.0/report.md.
+- 8 leads need validation; see docs/security/v2.8.0/report.md.
 
 ## [2.7.0] - 2026-11-10
 
@@ -222,7 +232,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Known low issue: A10:2025 Mishandling of Exceptional Conditions in plugins/zuko/scripts/block-dangerous.sh; see docs/security/v2.2.0/report.md.
 - Known low issue: A10:2025 Mishandling of Exceptional Conditions in plugins/zuko/scripts/secret-scan.sh; see docs/security/v2.2.0/report.md.
 
-[unreleased]: https://github.com/dzaffren/claude-plugin/compare/v2.7.0...HEAD
+[unreleased]: https://github.com/dzaffren/claude-plugin/compare/v2.8.0...HEAD
+[2.8.0]: https://github.com/dzaffren/claude-plugin/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/dzaffren/claude-plugin/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/dzaffren/claude-plugin/compare/v2.5.1...v2.6.0
 [2.5.1]: https://github.com/dzaffren/claude-plugin/compare/v2.5.0...v2.5.1
