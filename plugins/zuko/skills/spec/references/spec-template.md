@@ -106,6 +106,8 @@ _(added at pause 2 — screens, endpoint shape, command surface, or contract)_
 
 **Preview:** {path or URL}
 
+{a story, as voice.md › "Stories" says: 1. 2. 3. steps, then **Like:** and **Where it stops:**}
+
 ## Technical plan
 
 _(added at pause 3)_
@@ -137,6 +139,8 @@ sequenceDiagram
     D-->>A: report id
     A-->>U: rendered report
 ```
+
+{a story, as voice.md › "Stories" says: 1. 2. 3. steps, then **Like:** and **Where it stops:**}
 
 ### Changes
 

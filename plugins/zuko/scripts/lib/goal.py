@@ -2,6 +2,7 @@
 """Check the ## Brief and the ## Goal of each new shape and spec.
 
 Usage: goal.py check <project dir> <path>...
+       goal.py story <project dir> <path>...
 
   check  one "<path>\t<message>" line for each finding, in the order of the
          paths given. A path that is not a zuko doc in docs/specs/
@@ -18,7 +19,14 @@ Usage: goal.py check <project dir> <path>...
 
          No work tree or no base branch: one "note\t..." line, and no doc is
          judged. The formats are in references/brief.md and
-         references/goal.md.
+         references/goal.md. The story findings below are printed too.
+
+  story  the same lines, for the same new docs, about each ## Interface (up
+         to the next ## heading) and ### Approach (up to the next ## or ###
+         heading) that tells no story (D189): no numbered list of two or more
+         steps, no line that starts **Like:**, or no line that starts
+         **Where it stops:** after it. Code blocks are not read. The format is in
+         references/voice.md › "Stories".
 
 Exit 0 printed (nothing when every doc passes). Exit 2 bad usage, git failed,
 or a doc cannot be read.
@@ -42,10 +50,12 @@ def _load(name, file):
 
 
 pr_body = _load("pr_body", "pr_body.py")
+fence = _load("fence", "fence.py")
 stop_scope = _load("stop_scope", "stop_scope.py")
 
-USAGE = "usage: goal.py check <project dir> <path>..."
+USAGE = "usage: goal.py check <project dir> <path>...\n       goal.py story <project dir> <path>..."
 POINT = re.compile(r"^([0-9]+)\. ")
+STORIES = ("## Interface", "### Approach")
 COMPLETES = re.compile(r"^(none|[0-9]+(\s*,\s*[0-9]+)*)$")
 PARTS = ("Where we are", "Your call", "Next")
 
@@ -125,13 +135,79 @@ def slice_findings(lines, points):
     return found
 
 
-def check(path):
-    """[message] for a new zuko doc."""
+def story_sections(text):
+    """[(heading, [lines])] for each ## Interface and ### Approach, with the
+    lines outside a code fence under it."""
+    found, current, opened = [], None, ""
+    for line in text.splitlines():
+        if opened:
+            if fence.closes(line, opened):
+                opened = ""
+            continue
+        marker = pr_body.FENCE.match(line)
+        if marker:
+            opened = marker.group(1)
+            continue
+        if line.startswith("## ") or line.startswith("### "):
+            heading = line.strip()
+            if heading in STORIES:
+                current = (heading, [])
+                found.append(current)
+            elif line.startswith("## ") or (current and current[0] == "### Approach"):
+                current = None
+            continue
+        if current:
+            current[1].append(line)
+    return found
+
+
+def has_steps(lines):
+    """A numbered list of two or more items. A blank or indented line goes on
+    with the list; any other line ends it."""
+    run = 0
+    for line in lines:
+        if POINT.match(line.strip()):
+            run += 1
+            if run >= 2:
+                return True
+        elif line.strip() and not line[:1].isspace():
+            run = 0
+    return False
+
+
+def story_findings(text):
+    """Messages for each ## Interface and ### Approach that tells no story."""
+    found = []
+    for heading, lines in story_sections(text):
+        labels = [line.strip() for line in lines]
+        like = next((at for at, label in enumerate(labels) if label.startswith("**Like:**")), None)
+        if not has_steps(lines):
+            found.append("%s has no numbered steps. Walk one real example as 1. 2. 3." % heading)
+        if like is None:
+            found.append("%s has no **Like:** line. Add one analogy from ordinary life." % heading)
+        if not any(label.startswith("**Where it stops:**") for label in labels[(like or 0):]):
+            found.append("%s has no **Where it stops:** line. Say in one line where the analogy stops working."
+                         % heading)
+    return found
+
+
+def read(path):
     try:
         with open(path, encoding="utf-8") as handle:
-            sections = pr_body.sections(handle.read())
+            return handle.read()
     except (OSError, UnicodeDecodeError) as error:
         raise OSError("cannot read %s: %s" % (path, getattr(error, "strerror", None) or error))
+
+
+def story(path):
+    """[message] for each story that a new zuko doc lacks."""
+    return story_findings(read(path))
+
+
+def check(path):
+    """[message] for a new zuko doc."""
+    text = read(path)
+    sections = pr_body.sections(text)
     found, points = brief_findings(sections), None
     if "Goal" in sections:
         goal, points = goal_findings(sections["Goal"])
@@ -140,25 +216,27 @@ def check(path):
         found.append("has no ## Goal section. A new shape or spec states its goal.")
     if os.path.basename(path) == "shape.md" and "Slices" in sections:
         found.extend(slice_findings(sections["Slices"], points))
-    return found
+    return found + story_findings(text)
 
 
 def main(argv):
-    if len(argv) < 3 or argv[0] != "check":
+    if len(argv) < 3 or argv[0] not in ("check", "story"):
         print(USAGE, file=sys.stderr)
         return 2
-    project = argv[1]
+    project, judge = argv[1], check if argv[0] == "check" else story
     try:
+        docs = [path for path in argv[2:] if stop_scope.in_scope(relative(project, path))
+                and os.path.isfile(path) and stop_scope.is_zuko_doc(path)]
+        if not docs:
+            return 0
         base = stop_scope.base_commit(project)
         if base is None:
-            print("note\tno base branch, so the goal check judged no doc")
+            print("note\tno base branch, so the %s check judged no doc" % ("goal" if judge is check else "story"))
             return 0
-        for path in argv[2:]:
-            rel = relative(project, path)
-            if not stop_scope.in_scope(rel) or not os.path.isfile(path) or not stop_scope.is_zuko_doc(path) \
-                    or on_base(project, base, rel):
+        for path in docs:
+            if on_base(project, base, relative(project, path)):
                 continue
-            for message in check(path):
+            for message in judge(path):
                 print("%s\t%s" % (path, message))
     except (stop_scope.GitError, OSError, UnicodeError) as error:
         print("goal.py: %s" % error, file=sys.stderr)

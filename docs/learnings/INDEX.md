@@ -301,3 +301,6 @@ One line per lesson. Loaded into every session in this repo.
 - To ask whether a path is on a commit, use `git ls-tree`, not
   `git cat-file -e` — cat-file exits 128 for a missing path and a git failure.
   ([detail](cat-file-cannot-tell-missing-from-broken.md))
+- A new-doc check on a branch stacked on unmerged slices also judges their
+  specs — run it over every doc that `stop_scope.py` lists before finishing.
+  ([detail](a-stacked-branch-judges-its-parents-docs.md))
