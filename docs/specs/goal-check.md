@@ -1,6 +1,6 @@
 # goal-check
 
-**Version:** v1 · **Status:** Built · **Type:** Enhancement · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Shipped · **Type:** Enhancement · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/goal-thread/shape.md
 **Depends on:** `idea-goal` — the Done when points and the Completes column; `cto-brief` — the stop layout of `/ship` and `/status`
@@ -9,19 +9,19 @@
 
 ## Brief
 
-_Updated 2026-11-30 by /build goal-check._
+_Updated 2026-11-30 by /ship goal-check._
 
 **Where we are**
 
-- Built on `feat/goal-check`. `goal.py points` works out each point's state, and `/ship` asks each tick.
-- The PR body gets a Scenarios table, and `/status` prints the goal count.
-- `test-goal-check` and `test-e2e-goal-check` pass. Three Node tests fail, as they fail on main (O12).
+- Shipped: `/ship` asks you to tick each Done when point, with its proof, and writes Met or Owed under each point.
+- The PR body has a Scenarios table, and `/status` prints how many points are met.
+- Review: 2 raw findings, 0 survived. Clean.
 
 **Your call**
 
 - Six choices were made without you (O7 to O12). Each row says how to undo it.
 
-**Next:** `/review goal-check`
+**Next:** none. goal-check is the last slice of goal-thread.
 
 ## Goal
 

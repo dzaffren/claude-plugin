@@ -13,6 +13,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `/shape` now asks until each idea has a goal and a short list of Done when points, reads them back to you, and locks them. Each spec copies the goal, and each stop from `/shape` to `/ship` opens with it. A new shape or spec with no goal fails the check at the end of the turn.
 - Each stop from `/shape` to `/ship` now prints the same four parts: the goal, where the work is, what you need to decide, and the next command. Each shape and spec opens with the same brief, and each stage keeps it current. A new shape or spec with no brief fails the check at the end of the turn.
 - zuko now explains a hard idea as one real example, walked step by step, then one analogy and where the analogy stops working. A check right after each save fails a new Interface or Approach section that has no numbered steps or no analogy.
+- `/ship` now checks each Done when point of the idea's goal. When every slice that serves a point has shipped, it shows you the proof and asks you to confirm the tick. Otherwise it writes which slice still owes the point. The PR body gets a table of each scenario with its test and the point it serves, and `/status` says how many points are met.
 
 ### Removed
 
