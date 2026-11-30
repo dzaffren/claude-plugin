@@ -41,3 +41,18 @@ flag from two pieces. Never disable the hook to make the write go through.
 This is the same shape as [skills load at session start](skills-load-at-session-start.md),
 one layer down: that one is about a file the session already read, this one is
 about a file the session never had.
+
+## Skills lag too
+
+**Added:** 2026-11-30 · **From:** envy-proof build
+
+The installed 2.7.0 `/shape` told the session to publish an idea board and a
+hub page. drop-board (#152, D171) had removed both from the repo's zuko, and
+`test-drop-board.sh` then failed on the hub link in `OVERVIEW.md`. Before a
+stage step writes or publishes something, check that the repo's copy of that
+skill still has the step. The cache holds several versions, so diff the one
+folder that the skill names on its `Base directory for this skill:` line:
+
+```bash
+diff -r ~/.claude/plugins/cache/dzafran-claude-plugins/zuko/2.7.0/skills/shape plugins/zuko/skills/shape
+```

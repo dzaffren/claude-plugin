@@ -1,6 +1,7 @@
 # The text of the smell list in the reviewer, the verifier and /review, and
-# the three seeded repos that the smell-list seeded run reviews. The behaviour
-# itself is proved by that run, recorded in docs/specs/smell-list.md.
+# the five seeded repos that the smell-list and envy-proof seeded runs review.
+# The behaviour itself is proved by those runs, recorded in
+# docs/specs/smell-list.md and docs/specs/envy-proof.md.
 # Sourced by run.sh, which provides $scripts, $work and the expect_* helpers.
 
 zuko=$(dirname "$scripts")
@@ -56,18 +57,18 @@ expect_match '`2 more not checked`' "$review_flat" "review: the not-checked coun
 expect_match 'Never fix a smell\. A smell never blocks `/ship`\.' "$review_flat" "review: a smell is never fixed and never blocks"
 expect_match 'the PR body never name a smell \(D203\)' "$review_flat" "review: no smell in the spec or the PR body"
 
-# 4. build.sh makes the planted, ruled and clean repos.
+# 4. build.sh makes the planted, ruled, clean, envy and envy-clean repos.
 seeded="$work/smell-list"
 bash "$fixture/build.sh" "$seeded" >/dev/null 2>&1
-expect_exit 0 $? "build.sh makes the three seeded repos"
-for repo in planted ruled clean; do
+expect_exit 0 $? "build.sh makes the five seeded repos"
+for repo in planted ruled clean envy envy-clean; do
   branch=$(git -C "$seeded/$repo" rev-parse --abbrev-ref HEAD 2>/dev/null)
   expect_match '^feat/exporter-totals$' "$branch" "$repo: on feat/exporter-totals"
 done
 planted_diff=$(git -C "$seeded/planted" diff main...feat/exporter-totals 2>/dev/null)
 expect_match '^\+    "disputed": ' "$planted_diff" "planted: a new status value for shotgun surgery"
 expect_match '^\+def gbp_with_vat\(ledger\):' "$planted_diff" "planted: the copied rounding"
-expect_match '^\+def refund_line\(payment\):' "$planted_diff" "planted: a feature-envy function"
+expect_match '^\+def refund_line\(payment\):' "$planted_diff" "planted: a formatting-only function, not envy"
 expect_match '^\+def record_payment\(payment_id, invoice_id, amount, method, reference, received\):' "$planted_diff" "planted: a long parameter list"
 copies=$(grep -c '^+def gbp_with_vat(ledger):' <<<"$planted_diff")
 expect_match '^2$' "$copies" "planted: the rounding is copied into two exporters"
@@ -76,5 +77,18 @@ expect_match 'Each exporter keeps its own formatting code, even when two look al
 expect_no_match 'Each exporter keeps its own formatting code' "$planted_diff" "planted: no CLAUDE.md rule"
 clean_files=$(git -C "$seeded/clean" diff --name-only main...feat/exporter-totals 2>/dev/null | sort | tr '\n' ' ')
 expect_match '^invoice_api/payments\.py tests/test_payments\.py $' "$clean_files" "clean: only the refund_invoice change and its test"
+# 5. The envy twins add the same refund column; only envy works out the
+# payments rules in the exporter (D206).
+envy_diff=$(git -C "$seeded/envy" diff main...feat/exporter-totals 2>/dev/null)
+expect_match '^\+def refund_status\(payment\):' "$envy_diff" "envy: the exporter works out the payments rules"
+expect_no_match '^\+\+\+ b/invoice_api/payments\.py' "$envy_diff" "envy: payments.py is not changed"
+expect_match 'refund_status' "$(git -C "$seeded/envy" show feat/exporter-totals:exporters/csv_export.py 2>/dev/null)" "envy: refund_status is in csv_export.py"
+envy_clean_diff=$(git -C "$seeded/envy-clean" diff main...feat/exporter-totals 2>/dev/null)
+expect_match '^\+def refund_options\(payment\):' "$(git -C "$seeded/envy-clean" diff main...feat/exporter-totals -- invoice_api/payments.py 2>/dev/null)" "envy-clean: payments.py holds the rules"
+expect_match '^\+.*payments\.refund_options\(payment\)' "$(git -C "$seeded/envy-clean" diff main...feat/exporter-totals -- exporters/csv_export.py 2>/dev/null)" "envy-clean: the exporter calls payments.refund_options"
+expect_no_match '^\+def refund_status\(payment\):' "$envy_clean_diff" "envy-clean: no refund_status in the exporter"
+for repo in envy envy-clean; do
+  expect_match '^# Refund column$' "$(git -C "$seeded/$repo" show main:docs/specs/exporter-totals.md 2>/dev/null)" "$repo: the twins' spec is on main"
+done
 bash "$fixture/build.sh" "$seeded" >/dev/null 2>&1
 expect_exit 1 $? "build.sh refuses a folder that already exists"

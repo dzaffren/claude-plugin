@@ -1,0 +1,111 @@
+diff --git a/exporters/csv_export.py b/exporters/csv_export.py
+index 1551f18..b46b719 100644
+--- a/exporters/csv_export.py
++++ b/exporters/csv_export.py
+@@ -3,15 +3,20 @@ import csv
+ import io
+ 
+ COLUMNS = ("number", "issued", "currency", "total", "paid", "status")
++HEADER = COLUMNS + ("refund",)
+ STATUS_LABELS = {"draft": "Draft", "issued": "Issued", "paid": "Paid", "void": "Void"}
+ 
+ 
+-def write_csv(ledger):
+-    """Return the ledger's rows as CSV text, with a header line."""
++def write_csv(ledger, row_payments):
++    """Return the ledger's rows as CSV text, with a header line.
++
++    row_payments holds each row's payment, in row order, or None for a row with
++    no payment. The last column says what finance can still do with the payment.
++    """
+     out = io.StringIO()
+     writer = csv.writer(out)
+-    writer.writerow(COLUMNS)
+-    writer.writerows(csv_values(row) for row in ledger["rows"])
++    writer.writerow(HEADER)
++    writer.writerows(csv_values(row) + [refund_status(payment)] for row, payment in zip(ledger["rows"], row_payments, strict=True))
+     return out.getvalue()
+ 
+ 
+@@ -35,3 +40,19 @@ def safe_cell(value):
+     if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+         return "'" + value
+     return value
++
++
++def refund_status(payment):
++    """Return what finance can still do with the payment: move it, refund it, or neither.
++
++    Only a payment with nothing refunded can move to another invoice. A refund
++    can take what is left on the payment and no more.
++    """
++    if payment is None:
++        return "no payment"
++    left = payment["amount"] - payment["refunded"]
++    if payment["refunded"] == 0:
++        return f"can move or refund {left}"
++    if left > 0:
++        return f"can refund {left}"
++    return "refunded in full"
+diff --git a/routes/export.py b/routes/export.py
+index 3ebfe18..8a573d0 100644
+--- a/routes/export.py
++++ b/routes/export.py
+@@ -20,10 +20,11 @@ def export_ledger():
+     if fmt not in ("json", "csv", "pdf"):
+         abort(400, "format must be json, csv or pdf")
+     invoices = fetch_invoices(customer, month)
+-    paid = {payment["invoice_id"]: payment["amount"] for payment in payments.payments_for([invoice["id"] for invoice in invoices])}
++    found = {payment["invoice_id"]: payment for payment in payments.payments_for([invoice["id"] for invoice in invoices])}
++    paid = {invoice_id: payment["amount"] for invoice_id, payment in found.items()}
+     ledger = {"customer": customer, "month": month, "rows": [ledger_row(invoice, paid.get(invoice["id"], 0)) for invoice in invoices]}
+     if fmt == "csv":
+-        return Response(csv_export.write_csv(ledger), mimetype="text/csv")
++        return Response(csv_export.write_csv(ledger, [found.get(invoice["id"]) for invoice in invoices]), mimetype="text/csv")
+     if fmt == "pdf":
+         return Response(pdf_export.render_pdf(ledger), mimetype="application/pdf")
+     return ledger
+diff --git a/tests/test_csv_export.py b/tests/test_csv_export.py
+index 018df25..5517425 100644
+--- a/tests/test_csv_export.py
++++ b/tests/test_csv_export.py
+@@ -4,12 +4,19 @@ ROW = {"number": "INV-7", "issued": "2026-11-03", "currency": "GBP", "total": 30
+ 
+ 
+ def test_write_csv_writes_a_header_then_each_row():
+-    text = csv_export.write_csv({"customer": "ACME-01", "month": "2026-11", "rows": [ROW]})
+-    assert text.splitlines() == ["number,issued,currency,total,paid,status", "INV-7,2026-11-03,GBP,30000,0,Issued"]
++    text = csv_export.write_csv({"customer": "ACME-01", "month": "2026-11", "rows": [ROW]}, [None])
++    assert text.splitlines() == ["number,issued,currency,total,paid,status,refund", "INV-7,2026-11-03,GBP,30000,0,Issued,no payment"]
+ 
+ 
+ def test_write_csv_of_no_rows_is_the_header():
+-    assert csv_export.write_csv({"customer": "ACME-01", "month": "2026-11", "rows": []}).splitlines() == ["number,issued,currency,total,paid,status"]
++    assert csv_export.write_csv({"customer": "ACME-01", "month": "2026-11", "rows": []}, []).splitlines() == ["number,issued,currency,total,paid,status,refund"]
++
++
++def test_refund_status_says_what_finance_can_still_do():
++    assert csv_export.refund_status({"id": "P-1043", "invoice_id": 7, "amount": 30000, "refunded": 0}) == "can move or refund 30000"
++    assert csv_export.refund_status({"id": "P-1044", "invoice_id": 8, "amount": 30000, "refunded": 10000}) == "can refund 20000"
++    assert csv_export.refund_status({"id": "P-1045", "invoice_id": 9, "amount": 30000, "refunded": 30000}) == "refunded in full"
++    assert csv_export.refund_status(None) == "no payment"
+ 
+ 
+ def test_safe_cell_stops_a_cell_running_as_a_formula():
+diff --git a/tests/test_export.py b/tests/test_export.py
+index ab897c3..85cd88d 100644
+--- a/tests/test_export.py
++++ b/tests/test_export.py
+@@ -43,9 +43,9 @@ def test_export_as_csv(client, fake_db):
+     response = client.get("/export?customer=ACME-01&month=2026-11&format=csv")
+     assert response.mimetype == "text/csv"
+     assert response.get_data(as_text=True).splitlines() == [
+-        "number,issued,currency,total,paid,status",
+-        "INV-7,2026-11-03,GBP,30000,30000,Paid",
+-        "INV-8,2026-11-09,EUR,5000,0,Issued",
++        "number,issued,currency,total,paid,status,refund",
++        "INV-7,2026-11-03,GBP,30000,30000,Paid,can move or refund 30000",
++        "INV-8,2026-11-09,EUR,5000,0,Issued,no payment",
+     ]
+ 
+ 
