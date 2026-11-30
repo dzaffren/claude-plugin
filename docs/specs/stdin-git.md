@@ -204,7 +204,7 @@ Relies on: block-dangerous blocks a command the parser cannot read (D52); the pa
 
 Reusing: `shell_string` (to skip a `-c` shell), `is_separator`, `is_redirection`, `ansi_quoted_end`, the nested parse in `tokenise`, `reads_stdin` from the pentest guard, the hook's existing cannot-check block, and `run_hook` in the test file.
 
-The refusal text goes through `${git_args##*: }` in `block-dangerous.sh:35`, which keeps only the part after the last `": "`. So the reason has no `": "` in it.
+`block-dangerous.sh:35` prints only the part of the parser's reason after its last `": "`. So the reason has no `": "` in it.
 
 ### Earn-it
 
@@ -258,12 +258,12 @@ Recorded as D206, D207, D208.
 
 2026-11-30 · 6 raw findings, 6 survived, 6 fixed.
 
-- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:707` · read a quote after `$$` as a plain quote in `bash_quotes`, and in the two older scanners · `13afb61`
-- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:788` · read the fd that a script path names in any spelling, such as `/dev//stdin` or `/dev/fd/3` · `f1038c5`
-- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:831` · read the fd that the path after `source` names · `f1038c5`
-- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:879` · a `<` from an fd path copies that fd, as `<&3` does · `f1038c5`
-- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:825` · skip the stdin check only for a leading `--version` or `--help` · `77af75e`
-- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:851` · read a named fd before a redirection as its fd, not the script · `7582872`
+- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:707` · read a quote after `$$` as a plain quote in `bash_quotes`, and in the two older scanners · `09f106e`
+- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:788` · read the fd that a script path names in any spelling, such as `/dev//stdin` or `/dev/fd/3` · `08b4241`
+- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:831` · read the fd that the path after `source` names · `08b4241`
+- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:879` · a `<` from an fd path copies that fd, as `<&3` does · `08b4241`
+- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:825` · skip the stdin check only for a leading `--version` or `--help` · `ee32b09`
+- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:851` · read a named fd before a redirection as its fd, not the script · `cd3ded3`
 
 ## Open items
 
@@ -276,12 +276,12 @@ Recorded as D206, D207, D208.
 | O5 | bash fills in `$VAR` and `\` escapes in an unquoted heredoc body before the shell reads it. The guard reads the body as written, so `git push $F origin main` there passes, as it does at the top level today. | flag | spec p3 | user | Accepted risk | The top-level rule has the same gap today, so the body form gives an attacker nothing new. A later slice can read `$VAR` for every form at once. 2026-11-30 |
 | O6 | The plan drafted its three decision entries with the next three numbers. Open PR #165 (smell-list) already takes those numbers (D203 to D205). | flag | build | user | Decided alone | Chose: record the three entries with the three numbers after it (D206 to D208). Other: keep the first numbers, and renumber at merge. Undo: renumber the three entries and the Relies on line. 2026-11-30 |
 | O7 | Scenario 3 said the block reads "a shell reads its commands from another program's output". The fence tests check that its block names the program it saw, such as `bash` or `zsh`, and the general words failed 4 of them. | flag | build | user | Decided alone | Chose: the reason names the shell or `source`, such as "bash reads its commands". Other: keep "a shell", and change the four fence tests. Undo: drop `% name` from the three `UNREADABLE_SCRIPT` uses in `git-command.py`. 2026-11-30 |
-| O8 | The plan did not name `test-scope-pentester-bash.sh` or `test-block-pentest-target.sh`. The parser now refuses `printf x \| xargs sh`, `tar --to-command sh` and `echo curl ... \| sh` before the fence's own check and the target guard's host check see them. Each is still blocked. | flag | build | user | Decided alone | Chose: the two fence tests use `id` in place of `sh`, so they still test the xargs and tar checks, and the target test moves to the cannot-check group. Other: leave the tests on `sh`, and let them test the parser's refusal. Undo: `git revert 59bd618` for the test lines. 2026-11-30 |
+| O8 | The plan did not name `test-scope-pentester-bash.sh` or `test-block-pentest-target.sh`. The parser now refuses `printf x \| xargs sh`, `tar --to-command sh` and `echo curl ... \| sh` before the fence's own check and the target guard's host check see them. Each is still blocked. | flag | build | user | Decided alone | Chose: the two fence tests use `id` in place of `sh`, so they still test the xargs and tar checks, and the target test moves to the cannot-check group. Other: leave the tests on `sh`, and let them test the parser's refusal. Undo: `git revert 8c7b86e` for the test lines. 2026-11-30 |
 | O9 | The whole suite gives 6 failures: `test-e2e-chrome-lookup.sh` (3), `test-e2e-node-lookup.sh` (2) and `test-e2e-rendered-drift.sh` (1). Each says "node: command not found". | flag | build | user | Decided alone | Chose: leave them. Node is not installed on this machine, and `origin/main` at `087833f` fails the same 6 in the same way. Other: install Node and run them again. Undo: none needed. 2026-11-30 |
 | O10 | The code review proved 4 bypasses: `bash -euo pipefail <<<'...'` and `bash 2>/dev/null <<<'...'` pass, a pipe into `bash -s 3<<<'ls'` passes, and `bash <<<"$(curl ...)"` passes. It also found a false block on `bash diff.sh <(sort a)`, a traceback on `$'\uD800'`, and a wrong mitigation in Risks. Fix them in this slice? | question | review | user | Resolved | Yes, test-first. An o group takes a value, only fd 0 is stdin, `<&N` and a substitution in a here-string or unquoted heredoc are refused, `<( )` counts only as the script, a lone surrogate reads as U+FFFD, and the Risks line is corrected. 2026-11-30 |
 | O11 | The review also found that `ash`, `mksh`, `yash` and other shells are not in `SHELLS`, which is older than this slice, and that the cannot-check block ends with advice about a broken quote. | flag | review | user | Accepted risk | Left for a later slice, at the user's word. `ash <<<'git push --force origin main'` still passes, as it did before this slice. 2026-11-30 |
 | O12 | The review shape for a diff of 10 files asks for three verifier agents for each finding. Each of the 6 findings turns on what bash runs, and a verifier cannot run code. | flag | review | user | Decided alone | Chose: run each finding myself through this branch's hook, the hook on `087833f` and real bash with `echo RAN-INNER`, and keep each one that bash ran and the hook passed. All 6 held. Other: 18 verifier agents. Undo: run `/review stdin-git` again with the verifiers. 2026-11-30 |
-| O13 | The first finding's misread of `$$'` is also in `quoted_substitutions` and `substitution_end`, which are older than this slice. On `087833f`, `echo $$'\' ; echo "$(git push --force origin main)" ; echo '\'` passes the guard. | flag | review | user | Decided alone | Chose: fix all three scanners in the same commit, with a test. Other: fix only `bash_quotes`, and leave the older form for a later slice. Undo: drop the two `$$` branches in those functions in `13afb61`. 2026-11-30 |
+| O13 | The first finding's misread of `$$'` is also in `quoted_substitutions` and `substitution_end`, which are older than this slice. On `087833f`, `echo $$'\' ; echo "$(git push --force origin main)" ; echo '\'` passes the guard. | flag | review | user | Decided alone | Chose: fix all three scanners in the same commit, with a test. Other: fix only `bash_quotes`, and leave the older form for a later slice. Undo: drop the two `$$` branches in those functions in `09f106e`. 2026-11-30 |
 
 ## Glossary
 
