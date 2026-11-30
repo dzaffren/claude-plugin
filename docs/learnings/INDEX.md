@@ -310,3 +310,6 @@ One line per lesson. Loaded into every session in this repo.
 - A check on a command's program word needs a splitter that goes on past
   `$( )`, `<( )` and backticks and drops `(( ))` words — replay logs to see it.
   ([detail](program-word-rules-need-substitutions.md))
+- Read a file into a name before you open it for writing — `open(p, "w")`
+  in the same line as the read empties the file first.
+  ([detail](open-for-write-empties-before-read.md))

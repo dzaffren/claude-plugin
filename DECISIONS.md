@@ -1768,3 +1768,17 @@ Why: the verifier already rejects a step that it did not read (finding-verifier.
 Rejected: a GUESSED field sent to the verifier (it breaks the blind rule and can make the verifier agree), marks in the PR body (a longer body for a reader who did not run the review), dropping the slice (the user still cannot tell a read step from a guess).
 Source: specs/claim-tags.md
 Status: active
+
+## D201 · 2026-11-30 · Every `${HOME...}` form is the home folder to the rm guard
+
+Why: rows P1 and S5 of the v2.8.0 pentest. `rm -rf ${HOME:-x}`, `${HOME:?}` and `${HOME%/}` passed the guard on 2026-11-30, and bash expands each one to the home folder (O1).
+Rejected: model each operator, so that `${HOME:+x}` passes (a longer rule for a form Claude does not write).
+Source: specs/rm-home-forms.md
+Status: active
+
+## D202 · 2026-11-30 · The rm guard judges a brace as the words bash makes, and a middle glob by the names it can match
+
+Why: rows P2 and S5. `rm -rf {/,}`, `$HOME/{.,}*` and `/h*/someuser` passed on 2026-11-30 (O2, O3). A quoted brace is judged too, because the parser drops quotes (O4).
+Rejected: block each rm path with a brace (`./build/{1,2}` is blocked), block each glob before the last part (`/tmp*/build` is blocked), keep the quotes in the parser (a larger change for a rare false block).
+Source: specs/rm-home-forms.md
+Status: active

@@ -286,6 +286,7 @@ projects.
 - During a live pentest, the target guard judges each curl, wget, httpie and nc that bash runs, and blocks the other network tools and the commands it cannot read
 - /review flags code that breaks at the size the spec names: one query for each item, a race between two runs, and state that only grows
 - Each step of a /review finding's failing case says whether the reviewer read it or guessed it, so you know which steps to check
+- The rm guard blocks a recursive delete of the home folder or / written as `${HOME:?}`, a brace such as `{/,}`, or a middle glob such as `/h*/someuser`
 
 ## Docs
 

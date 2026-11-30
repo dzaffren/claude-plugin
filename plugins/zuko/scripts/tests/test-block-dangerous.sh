@@ -1253,6 +1253,41 @@ rm_blocked 'a protected path' 'rm -rf "$HOME"' 'rm -rf $HOME' 'rm -rf ${HOME}/' 
   'rm -rf /Users/jane' 'rm -rf /root' 'rm -rf /c/Users/jane' 'sudo rm -rf /usr/' \
   '/bin/rm -rf /usr/' 'bash -c "rm -rf /usr/"'
 
+# rm-home-forms: every ${HOME...} form is the home dir (D201). Each one passed
+# the guard on 2026-11-30 (v2.8.0 pentest P1, S5).
+rm_blocked 'a ${HOME...} form' 'rm -rf ${HOME:-x}' 'rm -rf ${HOME:?}' 'rm -rf ${HOME%/}' \
+  'rm -rf "${HOME:-/tmp}"/'
+
+# A default inside a ${HOME...} form can hold its own braces (review of
+# rm-home-forms).
+rm_blocked 'a nested ${HOME...} default' 'rm -rf ${HOME:-${TMPDIR}}' \
+  'rm -rf ${HOME:=${TMPDIR:-/tmp}}/' 'rm -rf "${HOME:-${PWD}}"/*'
+
+# A brace is judged as the words bash makes of it, nested too (D202).
+rm_blocked 'a brace that makes a protected path' 'rm -rf {/,}' 'rm -rf $HOME/{.,}*' \
+  'rm -rf {/usr,/tmp/x}' 'rm -rf /tmp/x{,/../..}' 'rm -rf {/tmp/a,{/,/b}}'
+
+# A sequence brace makes its words too, in any part of the path (review of
+# rm-home-forms).
+rm_blocked 'a sequence brace that makes a protected path' 'rm -rf /{h..h}ome/jane' \
+  'rm -rf /{g..i}ome/jane' 'rm -rf /{T..V}sers/jane' 'rm -rf /tmp/x{1..2}/../../..'
+
+# A glob before the last part is protected when it can match home, Users or
+# a drive letter, with case ignored (D202).
+rm_blocked 'a middle glob that can match home or Users' 'rm -rf /h*/someuser' 'rm -rf /*/jane' \
+  'rm -rf /c/U*/jane' 'rm -rf /?/users/jane' 'rm -rf /[Hh]ome/jane'
+
+# A bracket is read as bash reads it: [^x] and [!x] negate, [[:alpha:]] is a
+# class. fnmatch reads [^x] as ^ or x, and knows no class (review of
+# rm-home-forms).
+rm_blocked 'a middle glob with a bash bracket' 'rm -rf /[^x]ome/jane' 'rm -rf /[[:alpha:]]ome/jane' \
+  'rm -rf /[!A-Z]ome/jane' 'rm -rf /[!a-z]sers/jane'
+
+# A brace that makes more than 256 words is a command the guard cannot check.
+run_hook 'rm -rf /tmp/zuko-{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}' "$repo"
+expect_exit 2 "$hook_status" "rm-forms: a brace of 512 words is blocked"
+expect_match 'could not be checked: a brace makes more than 256 words' "$hook_err" "rm-forms: the brace cap says why"
+
 # A last part that is all glob can match every name, so its parent is judged.
 rm_blocked 'a glob that empties a protected path' 'rm -rf /usr/*' 'rm -rf /*' 'rm -rf /u*' \
   'rm -rf /home/*' 'rm -rf ~/*' 'rm -rf "$HOME"/*' 'rm -rf /tmp/*'
@@ -1272,7 +1307,9 @@ expect_match '^Blocked: recursive delete of a top-level or home path\.' "$hook_e
 
 for form in 'rm -rf /tmp/zuko-x' 'rm -rf build' 'rm -rf "$work"' 'rm -rf "$HOME/projects/shop/dist"' \
   'rm -rf /home/jane/projects/shop/node_modules' 'rm -f /usr' 'echo "rm -rf /"' 'rm -rf /tmp/zuko-*' \
-  'rm -rf build 2>/dev/null' 'find . -name dist -exec rm -rf {} +'; do
+  'rm -rf build 2>/dev/null' 'find . -name dist -exec rm -rf {} +' 'rm -rf ./build/{1,2}' \
+  'rm -rf /tmp/zuko-{1,2}' 'rm -rf /tmp*/build' 'rm -rf ${HOMEDIR}/x' 'rm -rf /var/*/cache' \
+  'rm -rf ./out{1..3}' 'rm -rf /tmp/zuko-{01..12}'; do
   run_hook "$form" "$repo"
   expect_exit 0 "$hook_status" "rm-forms: a delete under a protected path passes, $(printf '%q' "$form")"
 done

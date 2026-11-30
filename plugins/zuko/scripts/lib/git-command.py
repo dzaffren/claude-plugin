@@ -44,6 +44,7 @@ the reason on stderr. bash still runs the lines before an unclosed quote, and an
 unclosed heredoc to the end of the text, so the caller must block it (D52).
 Exit 4 when it is over the length limit.
 """
+import fnmatch
 import importlib.util
 import os
 import re
@@ -1082,15 +1083,33 @@ def invocations(tokens, program="git", walk=subcommand_args):
     return found
 
 
+def home_start(word):
+    """The length of the home-dir start of word, or 0: `~`, `~NAME`, `$HOME`,
+    or `${HOME` then `}` or an operator, up to its own `}`, so that a default
+    with braces, as in `${HOME:-${TMPDIR}}`, stays inside (D201). The start
+    must end the word or come before a `/`."""
+    match = re.match(r"~[^/]*|\$HOME", word)
+    end = match.end() if match else 0
+    if word.startswith("${HOME") and word[6:7] and word[6] in "}:#%/^,@+=?-":
+        depth = 0
+        for at, char in enumerate(word):
+            depth += (char == "{") - (char == "}")
+            if char == "}" and depth == 0:
+                end = at + 1
+                break
+    return end if end and word[end:end + 1] in ("", "/") else 0
+
+
 def protected_path(word):
     """True when a recursive rm of `word` deletes /, a path one level under /,
-    or a home dir (D158). `~`, `~NAME`, `$HOME` and `${HOME}` are a home dir.
+    or a home dir (D158). `~`, `~NAME`, `$HOME`, and `${HOME` then `}` or an
+    operator, as in `${HOME:-x}` or `${HOME%/}`, are a home dir (D201).
     `//`, `.` and `..` fold as the kernel reads them. A last part that is all
     glob after its leading dots, as in `*` or `.*`, can match every name, so
     its parent is judged. A relative path or another variable is not judged."""
-    home = re.match(r"(~[^/]*|\$HOME|\$\{HOME\})(/|$)", word)
+    home = home_start(word)
     if home:
-        rest = word[home.end(1):]
+        rest = word[home:]
     elif word.startswith("/"):
         rest = word
     else:
@@ -1108,10 +1127,88 @@ def protected_path(word):
             return True                      # above the home dir
     if home:
         return not folded
-    lower = [part.lower() for part in folded]
     return (len(folded) <= 1
-            or (len(folded) == 2 and lower[0] in ("home", "users"))
-            or (len(folded) == 3 and len(folded[0]) == 1 and lower[1] == "users"))
+            or (len(folded) == 2 and could_be(folded[0], ("home", "users")))
+            or (len(folded) == 3 and (len(folded[0]) == 1 or could_be(folded[0], DRIVES))
+                and could_be(folded[1], ("users",))))
+
+
+DRIVES = tuple("abcdefghijklmnopqrstuvwxyz")
+
+
+BRACKET = re.compile(r"\[[!^]?\]?(?:\[:[a-z]+:\]|[^\]])*\]")
+
+
+def could_be(part, names):
+    """True when part, with case ignored, is one of names, or is a glob that
+    can match one (D202): /h*/jane can be /home/jane. A bash bracket, such as
+    [^x], [!A-Z] or [[:alpha:]], is read as any one character, because
+    fnmatch reads [^x] as ^ or x and knows no class."""
+    if not any(char in part for char in "*?["):
+        return part.lower() in names
+    pattern = BRACKET.sub("?", part).lower()
+    return any(fnmatch.fnmatchcase(name, pattern) for name in names)
+
+
+BRACE_WORDS = 256
+
+
+def expansions(word):
+    """The words that bash's brace expansion makes of word (D202): a `{...}`
+    with a comma at its own depth makes one word for each part, nested braces
+    too, and a sequence such as `{h..h}` or `{1..3}` makes one word for each
+    step. Any other brace, as in `{}`, and the `{` of `${`, stay text. More than BRACE_WORDS words is a ValueError, so the hook blocks the
+    command as one it cannot check."""
+    depth, start, commas = 0, None, []
+    for at, char in enumerate(word):
+        if char == "{" and not (at and word[at - 1] == "$" and depth == 0):
+            if depth == 0:
+                start, commas = at, []
+            depth += 1
+        elif char == "}" and depth:
+            depth -= 1
+            parts = None
+            if depth == 0 and commas:
+                parts, edges = [], [start] + commas + [at]
+                for left, right in zip(edges, edges[1:]):
+                    parts.append(word[left + 1:right])
+            elif depth == 0:
+                parts = sequence(word[start + 1:at])
+            if parts is not None:
+                found = []
+                for part in parts:
+                    for rest in expansions(word[:start] + part + word[at + 1:]):
+                        found.append(rest)
+                        if len(found) > BRACE_WORDS:
+                            raise ValueError("a brace makes more than %d words" % BRACE_WORDS)
+                return found
+        elif char == "," and depth == 1:
+            commas.append(at)
+    return [word]
+
+
+SEQUENCE = re.compile(r"(-?[0-9]+|[A-Za-z])\.\.(-?[0-9]+|[A-Za-z])(?:\.\.(-?[0-9]+))?")
+
+
+def sequence(text):
+    """The words of a bash sequence brace such as `h..h`, `1..3` or `01..12`,
+    or None when text is not one. Two numbers or two letters only, as bash
+    reads it. More than BRACE_WORDS words is a ValueError."""
+    match = SEQUENCE.fullmatch(text)
+    if not match:
+        return None
+    first, last, step = match.group(1), match.group(2), abs(int(match.group(3) or 1)) or 1
+    if first.lstrip("-").isdigit() != last.lstrip("-").isdigit():
+        return None
+    numbers = first.lstrip("-").isdigit()
+    low, high = (int(first), int(last)) if numbers else (ord(first), ord(last))
+    if (abs(high - low) // step) + 1 > BRACE_WORDS:
+        raise ValueError("a brace makes more than %d words" % BRACE_WORDS)
+    values = range(low, high + (1 if high >= low else -1), step if high >= low else -step)
+    if not numbers:
+        return [chr(value) for value in values]
+    width = max(len(first), len(last)) if first.lstrip("-").startswith("0") or last.lstrip("-").startswith("0") else 0
+    return [str(value).zfill(width) if value >= 0 else "-" + str(-value).zfill(width - 1) for value in values]
 
 
 def rm_target(tokens):
@@ -1135,7 +1232,7 @@ def rm_target(tokens):
                 paths.append(word)
         if recursive:
             for path in paths:
-                if protected_path(path):
+                if any(protected_path(word) for word in expansions(path)):
                     return path
     return None
 
@@ -1186,7 +1283,11 @@ def main():
     if args == ["--hidden-words"]:
         return 1 if hidden_words(tokens) else 0
     if args == ["--rm"]:
-        target = rm_target(tokens)
+        try:
+            target = rm_target(tokens)
+        except ValueError as err:
+            sys.stderr.write("git-command.py: cannot check the command: %s\n" % err)
+            return 3
         if target is None:
             return 0
         print(target.replace("\n", " "))

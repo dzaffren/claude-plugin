@@ -1,6 +1,6 @@
 # dzafran-claude-plugins
 
-**Status:** Active · **Release:** v2.8.0 · **Updated:** 2026-11-30 by /ship claim-tags
+**Status:** Active · **Release:** v2.8.0 · **Updated:** 2026-11-30 by /ship rm-home-forms
 
 A personal Claude Code plugin marketplace with one plugin, zuko: a delivery workflow
 that takes a rough idea to a shipped vertical slice. Used by its author across personal
@@ -117,6 +117,7 @@ projects.
 | target-wrappers | Shipped | During a live pentest, the target guard judges each curl, wget, httpie and nc that bash runs, and blocks the other network tools and the commands it cannot read |
 | scale-lens | Shipped | /review flags code that breaks at the size the spec names: one query for each item, a race between two runs, and state that only grows |
 | claim-tags | Shipped | Each step of a /review finding's failing case says whether the reviewer read it or guessed it, so you know which steps to check |
+| rm-home-forms | Shipped | The rm guard blocks a recursive delete of the home folder or / written as `${HOME:?}`, a brace such as `{/,}`, or a middle glob such as `/h*/someuser` |
 
 ## More
 
