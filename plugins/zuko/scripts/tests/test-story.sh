@@ -80,3 +80,26 @@ expect_match "^- ${steps_line}" "$hook_out" "hook, prose Approach: the missing s
 expect_match '^Fix these now\. The check reads only docs that are new on this branch\.$' "$hook_out" \
   "hook, prose Approach: tells Claude what to do"
 expect_no_match 'Word check' "$hook_out" "hook, prose Approach: no word block when no word fails"
+
+# --- Scenario 2: a story needs the analogy and where it stops working ---
+like_line='### Approach has no \*\*Like:\*\* line\. Add one analogy from ordinary life\.$'
+stops_line='### Approach has no \*\*Where it stops:\*\* line\. Say in one line where the analogy stops working\.$'
+write_spec "prose steps"; check_story
+expect_match "${spec_doc}${like_line}" "$story_out" "no Like: fails"
+expect_match "${spec_doc}${stops_line}" "$story_out" "no Like and no Where it stops: that fails too"
+expect_no_match 'numbered steps' "$story_out" "no Like: the steps pass"
+
+write_spec "prose steps like"; check_story
+expect_match "${spec_doc}${stops_line}" "$story_out" "Like with no Where it stops: fails"
+expect_exit 1 "$(grep -c . <<<"$story_out")" "Like with no Where it stops: one line only"
+
+write_spec "prose steps stops like"; check_story
+expect_match "${spec_doc}${stops_line}" "$story_out" "Where it stops before the Like: fails"
+
+write_spec "prose steps code-labels"; check_story
+expect_match "${spec_doc}${like_line}" "$story_out" "labels inside a code block: no Like"
+expect_match "${spec_doc}${stops_line}" "$story_out" "labels inside a code block: no Where it stops"
+
+write_spec "prose steps like"; save
+expect_exit 2 "$hook_status" "hook, no Where it stops: exits 2"
+expect_match "^- ${stops_line}" "$hook_out" "hook, no Where it stops: the missing line"

@@ -24,7 +24,8 @@ Usage: goal.py check <project dir> <path>...
   story  the same lines, for the same new docs, about each ## Interface (up
          to the next ## heading) and ### Approach (up to the next ## or ###
          heading) that tells no story (D189): no numbered list of two or more
-         steps. Code blocks are not read. The format is in
+         steps, no line that starts **Like:**, or no line that starts
+         **Where it stops:** after it. Code blocks are not read. The format is in
          references/voice.md › "Stories".
 
 Exit 0 printed (nothing when every doc passes). Exit 2 bad usage, git failed,
@@ -178,8 +179,15 @@ def story_findings(text):
     """Messages for each ## Interface and ### Approach that tells no story."""
     found = []
     for heading, lines in story_sections(text):
+        labels = [line.strip() for line in lines]
+        like = next((at for at, label in enumerate(labels) if label.startswith("**Like:**")), None)
         if not has_steps(lines):
             found.append("%s has no numbered steps. Walk one real example as 1. 2. 3." % heading)
+        if like is None:
+            found.append("%s has no **Like:** line. Add one analogy from ordinary life." % heading)
+        if not any(label.startswith("**Where it stops:**") for label in labels[(like or 0):]):
+            found.append("%s has no **Where it stops:** line. Say in one line where the analogy stops working."
+                         % heading)
     return found
 
 
