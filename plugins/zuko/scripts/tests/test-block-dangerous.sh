@@ -1422,6 +1422,16 @@ stdin_blocked "could not be checked: (bash|source) reads its commands from anoth
   "echo 'git push --force origin main' | bash < /dev/stdin" \
   "bash < /dev/fd/3 3<<<'git push --force origin main'" "bash /dev/fd/3" \
   "echo 'git push --force origin main' | source /proc/self/fd/0"
+# --version and --help print and exit only as long options, before any short
+# option or --. After those, they are arguments.
+stdin_blocked '^Blocked: force push rewrites shared history' 'a --version that is an argument' \
+  "bash -s -- --version <<<'git push --force origin main'"
+stdin_blocked "could not be checked: bash reads its commands from another program's output" \
+  'a --help that is an argument' "echo 'git push --force origin main' | bash -s -- --help"
+for form in 'bash --version' 'bash --help' 'zsh --version | head -1'; do
+  run_hook "$form" "$onfeat"
+  expect_exit 0 "$hook_status" "stdin-git: a version or help call passes, $(printf '%q' "$form")"
+done
 for form in "bash /dev/fd/3 3<<<'ls docs'" "bash 3<<<'ls docs' <&3"; do
   run_hook "$form" "$onfeat"
   expect_exit 0 "$hook_status" "stdin-git: a safe fd form passes, $(printf '%q' "$form")"

@@ -839,6 +839,17 @@ def script_word(args):
     return None
 
 
+def prints_and_exits(args):
+    """True when a shell gets --version or --help as an option: among the long
+    options that come before any short option or `--`."""
+    for word in args:
+        if word in ("--version", "--help"):
+            return True
+        if not word.startswith("--") or word == "--":
+            return False
+    return False
+
+
 def stdin_shell(words):
     """The name of the shell in this command that runs its commands from an
     fd (D207), or of `source` or `.` at its start that does, with that fd.
@@ -851,7 +862,7 @@ def stdin_shell(words):
             if script_word(args) == "<(":
                 raise ValueError(UNREADABLE_SCRIPT % name)
             fd = script_fd(args)
-            if fd is not None and not {"--version", "--help"} & set(args):
+            if fd is not None and not prints_and_exits(args):
                 return name, fd
         elif (word in ("source", ".")
               and all(lead in EVAL_LEADS or ASSIGNMENT.match(lead) for lead in words[:at])):
