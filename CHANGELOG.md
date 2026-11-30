@@ -12,6 +12,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- zuko's delete guard missed a recursive `rm` of the home folder or `/` written as `${HOME:-x}`, `${HOME:?}` or `${HOME:-${TMPDIR}}`, as a brace such as `{/,}` or `/{h..h}ome/jane`, or with a glob or bracket in a middle part, such as `/h*/jane` or `/[^x]ome/jane`. It now reads each of these as bash does, and blocks them.
 - During a live pentest, zuko's target guard missed a curl behind a wrapper with options such as `timeout 5` or `sudo -u root`, after a shell keyword, or piped into a shell, and it let `ssh`, `git clone`, `socat` and other network tools reach any host. It now judges each curl, wget, httpie and nc by its host, and blocks the other network tools and each command whose program or script it cannot read.
 
 ## [2.8.0] - 2026-11-30

@@ -1,6 +1,6 @@
 # rm-home-forms
 
-**Version:** v1 · **Status:** Built · **Type:** Bug · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Shipped · **Type:** Bug · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/strix-findings/shape.md
 **Depends on:** None
@@ -9,19 +9,18 @@ The rm guard blocks a recursive delete of the home folder or `/` in the forms th
 
 ## Brief
 
-_Updated 2026-11-30 by /review rm-home-forms, after your answer to add two forms (O6)._
+_Updated 2026-11-30 by /ship rm-home-forms._
 
 **Where we are**
 
-- Reviewed: 5 raw findings, 1 survived and fixed. The guard reads a bash bracket such as `[^x]` as one character.
-- Added at your word (O6): a `${HOME...}` default with its own braces, and a sequence brace such as `{T..V}`.
-- The full suite passes: 4884 passed, 0 failed. On 11,900 paths, no block of the old guard is lost.
+- Shipped: the rm guard blocks every `${HOME...}` form, a comma or sequence brace, and a middle glob or bracket that can match home or Users.
+- Review: 5 raw findings, 1 survived and fixed, and two more forms added at your word (O6).
 
 **Your call**
 
 - The one-letter drive rule stays next to the new glob match (O5). Undo: drop `len(folded[0]) == 1` in `protected_path`.
 
-**Next:** `/ship rm-home-forms`
+**Next:** `/spec stdin-git`
 
 ## Goal
 
