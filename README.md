@@ -288,6 +288,7 @@ projects.
 - Each step of a /review finding's failing case says whether the reviewer read it or guessed it, so you know which steps to check
 - /review lists up to five verified code smells under Worth a look; they never block /ship and are never fixed
 - The rm guard blocks a recursive delete of the home folder or / written as `${HOME:?}`, a brace such as `{/,}`, or a middle glob such as `/h*/someuser`
+- The git and rm guards read a command that a shell gets on stdin, refuse a shell that runs another program's output, and read `$'...'` words as bash does
 
 ## Docs
 

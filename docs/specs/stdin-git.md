@@ -1,6 +1,6 @@
 # stdin-git
 
-**Version:** v1 · **Status:** Built · **Type:** Bug · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Shipped · **Type:** Bug · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/strix-findings/shape.md
 **Depends on:** None
@@ -9,19 +9,17 @@ The git and rm guards read a command that a shell gets on stdin, and read `$'...
 
 ## Brief
 
-_Updated 2026-11-30 by /spec stdin-git._
+_Updated 2026-11-30 by /ship stdin-git._
 
 **Where we are**
 
-- Built: each of the 5 scenarios has a test that runs the real hook, and each passes.
-- Code review: 4 bypasses and 3 smaller problems found and fixed, test-first (O10).
-- /review: 6 more bypasses, each run through the real hook and bash, and each fixed (O12).
-- The whole suite gives 4,973 passed and 6 failed. The 6 need Node, and fail the same way on `main` (O9).
-- The refusal names the shell, so the fence tests still say what they saw (O7).
+- Shipped on this branch: every gate passes, and the PR waits for your yes to push and merge.
+- Two reviews found 10 more bypasses, and each one is fixed with a test (O10, O12).
+- The 6 Node tests that fail on `main` fail here too (O9).
 
 **Your call:** none.
 
-**Next:** `/review`
+**Next:** `/spec target-host`
 
 ## Goal
 
