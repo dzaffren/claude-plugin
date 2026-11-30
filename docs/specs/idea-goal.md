@@ -157,15 +157,6 @@ flowchart LR
 
 `/shape` writes the goal, and `/spec` copies it with this slice's points marked. Each stop reads it from the spec. The goal check reads both docs and tells Claude what is missing.
 
-1. On 2 December 2026, `/shape refund-export` writes `## Goal` with three points, and a Completes column that gives refund-csv points 1 and 2.
-2. `/spec refund-csv` copies the goal into `refund-csv.md`, and marks points 1 and 2 "_This slice completes it._".
-3. Each stop of refund-csv opens with the goal line and its three points.
-4. At Stop, the goal check reads both docs and prints one line for each missing part.
-
-**Like:** a trip plan on the fridge, that each person on the trip copies onto their own list.
-
-**Where it stops:** anyone can change a note on the fridge. The goal changes only through `/shape continue`.
-
 ### The `## Goal` section in a shape
 
 It goes right before `## Problem`, so that a shape and a spec start the same way. `cto-brief` puts its brief right above it (cto-brief O5). The goal-thread shape is older, and keeps its Goal after Problem.
@@ -330,9 +321,7 @@ sequenceDiagram
 4. `goal.py` reads its `## Goal` and slice table, and prints each finding.
 5. `verify-gates.sh` fails the turn, and Claude fixes the doc.
 
-**Like:** a passport office that checks only new passports. An old passport is never pulled back in for a check, but each new one must have every field.
-
-**Where it stops:** an old doc can still change in this work, and the check still skips it.
+Think of a passport office that checks only new passports. An old passport is never pulled back in for a check, but each new one must have every field. The analogy stops working at the edges: an old doc can still change in this work, and the check still skips it.
 
 ### Changes
 

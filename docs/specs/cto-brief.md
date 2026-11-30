@@ -145,15 +145,6 @@ flowchart LR
 
 A new reference, `brief.md`, holds the four parts and the table below, and each stop follows it. The stop prints the parts to the user and writes three of them at the top of the doc. The Stop hook check reads that brief.
 
-1. `/spec refund-csv` reaches pause 1 on 2 December 2026.
-2. It prints Goal, Where we are, Your call and Next to the user, as `brief.md` says.
-3. It writes the same Where we are, Your call and Next into the `## Brief` at the top of `refund-csv.md`.
-4. At Stop, `goal.py check` reads the brief and prints one line for each missing part.
-
-**Like:** the handover sheet at a hospital shift change, read out at the bed and then left on it.
-
-**Where it stops:** a nurse reads the sheet and judges it. The check sees only that each box is filled.
-
 ### A stop in the terminal
 
 Each stop prints these four parts, in this order, with these labels:
@@ -305,9 +296,7 @@ sequenceDiagram
 3. It prints the four parts to the user.
 4. At Stop, `goal.py` reads the top of the doc. The brief is there, so the turn passes.
 
-**Like:** the handover sheet at a hospital shift change. Each nurse fills the same four boxes, in the same order: why the patient is here, what changed, what the next nurse must decide, and what to do next. The sheet also stays on the bed.
-
-**Where it stops:** at the check. A script sees that the boxes are filled, not that they are true.
+Think of the handover sheet at a hospital shift change. Each nurse fills the same four boxes, in the same order: why the patient is here, what changed, what the next nurse must decide, and what to do next. The sheet also stays on the bed. The analogy stops working at the check: a script sees that the boxes are filled, not that they are true.
 
 ### Changes
 
