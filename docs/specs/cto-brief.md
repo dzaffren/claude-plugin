@@ -343,14 +343,14 @@ Each test runs in a scratch git repo with a `main` branch and a work branch, bec
 
 | Scenario | Test | Command |
 | -------- | ---- | ------- |
-| 1. A pause prints the four parts | `test-brief.sh`: `spec/SKILL.md` names `brief.md` at the three pauses; `brief.md` has the four labels in order | `bash plugins/zuko/scripts/tests/run.sh test-brief` |
+| 1. A pause prints the four parts | `test-brief.sh`: `spec/SKILL.md` names `brief.md` at the three pauses; `brief.md` has the four labels in order | `bash plugins/zuko/scripts/tests/run.sh brief` |
 | 2. Each item says how it fits the goal | `test-brief.sh`: `brief.md` has both tags, and the rule that a tagged item is still asked | same |
 | 3. A stage that never asks lists its choices | `test-brief.sh`: `build` and `review` name `brief.md`, and `brief.md` has "Your call: none" | same |
 | 4. The brief at the top, kept current | `test-brief.sh`: the shape template and `spec-template.md` have `## Brief` right above `## Goal`; `ship` rewrites it in the refresh | same |
 | 5. The check | `test-brief.sh`: no Brief, a Brief second, a Brief with no Your call, and a Brief with Problem between it and Goal each fail; an old spec with no Brief passes | same |
 | What Claude prints at a real stop | by hand, at the next real `/spec` pause | — |
 
-**E2E:** `test-e2e-cto-brief.sh`. In a scratch repo with `docs/specs/rm-forms.md` on `main`, it writes a new `docs/specs/refund-csv.md` with a Goal and no Brief, and runs `verify-gates.sh`. It expects exit 2 and "has no ## Brief at its top". It adds the Brief from the Interface section, runs the gate again, and expects exit 0. The old rm-forms spec gets no line. Run it with `bash plugins/zuko/scripts/tests/run.sh test-e2e-cto-brief`.
+**E2E:** `test-e2e-cto-brief.sh`. In a scratch repo with `docs/specs/rm-forms.md` on `main`, it writes a new `docs/specs/refund-csv.md` with a Goal and no Brief, and runs `verify-gates.sh`. It expects exit 2 and "has no ## Brief at its top". It adds the Brief from the Interface section, runs the gate again, and expects exit 0. The old rm-forms spec gets no line. Run it with `bash plugins/zuko/scripts/tests/run.sh e2e-cto-brief`.
 
 The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
 
