@@ -9,20 +9,19 @@ A seeded repo pair gets a real feature envy and its clean twin. One headless `/r
 
 ## Brief
 
-_Updated 2026-11-30 by /build envy-proof._
+_Updated 2026-11-30 by /review envy-proof._
 
 **Where we are**
 
-- envy-proof is built: `build.sh` makes the `envy` and `envy-clean` repos, and the repo-pair decision is recorded (D206).
-- The seeded run passes: the verifier confirmed the feature envy in `envy`, and `envy-clean` is clean.
-- The suite has 6 failures, because this machine has no `node`.
+- The review found 2 raw findings; 1 survived and is fixed in `8258296`.
+- The fix is to the new lesson's `diff -r` command, which compared nothing when several zuko versions are cached.
+- The suite gives 4967 passed and the same 6 `node` failures (O6).
 
 **Your call**
 
-- The 6 `node` failures are left red (O6).
-- The hub link and the Board line are taken out of `OVERVIEW.md` and the shape (O7).
+- None from this review. The two choices from `/build` still stand (O6, O7).
 
-**Next:** `/review envy-proof`
+**Next:** `/ship envy-proof`
 
 ## Goal
 
@@ -235,6 +234,12 @@ One part of the build (single chunk). The change is three new fixture files, one
 ### Decisions to record
 
 Recorded as D206.
+
+## Review
+
+2026-11-30 · 2 raw findings, 1 survived, 1 fixed.
+
+- correctness · `docs/learnings/installed-plugin-lags-the-repo.md:56` · diff the one cached skill folder that the session loaded, not a glob over every version · `8258296`
 
 ## Open items
 
