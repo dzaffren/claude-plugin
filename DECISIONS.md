@@ -1662,3 +1662,17 @@ Why: `goal-check` reads the cell to say which slice owes each point (shape slice
 Rejected: free text such as "supports 1 and 4" (goal-check would have to guess, O8), a check of the header only (a bad cell reaches goal-check, O8), a prompt rule only (a shape with no column reaches goal-check, O6).
 Source: specs/idea-goal.md
 Status: active
+
+## D186 · 2026-11-28 · Every stop prints Goal, Where we are, Your call and Next, with the details under Where we are
+
+Why: each stage ended in its own layout, and the user had to find what was decided and what waited for them (goal-thread shape O4). The same four parts at every stop let the user read each reply to the end. Nothing is cut, because the user opens no other place (D163, O1).
+Rejected: a fifth Details part (the details move away from the change that they explain, O1), details in the file only (the user does not open other places, O1), the four parts in every reply (progress notes get long, O4), a length cap (a short reply must never cost detail, shape "Not doing").
+Source: specs/cto-brief.md
+Status: active
+
+## D187 · 2026-11-28 · Each new shape and spec opens with a ## Brief right above ## Goal, and the Stop hook checks it
+
+Why: the user wanted the same brief at the top of each doc (shape O6). The Goal is written once, under the brief, so it is not copied twice (O2). One section is one thing for the check to find (O6). A prompt rule alone drifted before, as ste-voice showed (O3).
+Rejected: the four parts in the file (the goal twice, O2), three `## ` headings (three things to find, O6), the brief after Problem in a shape (shapes and specs then start differently, O5), a prompt rule only (O3).
+Source: specs/cto-brief.md
+Status: active

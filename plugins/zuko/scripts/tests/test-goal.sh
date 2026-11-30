@@ -16,7 +16,7 @@ shape=$(squeezed "$zuko/skills/shape/SKILL.md")
 expect_match 'references/goal\.md' "$shape" "shape: names goal.md"
 expect_no_match 'three to five questions' "$shape" "shape: no question limit"
 expect_match 'until the three lock tests in `goal\.md` pass' "$shape" "shape step 1: asks until the lock tests pass"
-expect_match '\*\*Status:\*\* Shaped ## Goal .* ## Problem' "$shape" "shape template: ## Goal comes before ## Problem"
+expect_match '\*\*Status:\*\* Shaped ## Brief .* ## Goal .* ## Problem' "$shape" "shape template: ## Goal comes before ## Problem"
 expect_match '\| # \| Slice \| Completes \| What ships \| Why this order \|' "$shape" \
   "shape template: the slice table has a Completes column after Slice"
 expect_match 'Claude tells the idea back as a story, with a real example' "$goal" "goal.md: lock test 1, the story"
@@ -103,6 +103,9 @@ new_repo() {   # new_repo [branch]: a git repo with one commit on branch (main);
   g commit -q -m "chore: start"
 }
 
+# Each new doc opens with a ## Brief (cto-brief).
+brief='## Brief\n\n**Where we are**\n\n- The shape is written.\n\n**Your call**\n\n- None.\n\n**Next:** `/spec refund-csv`\n\n'
+
 goal_section() {   # goal_section <points> [locked]: a ## Goal with that many points
   echo "## Goal"
   echo
@@ -121,6 +124,7 @@ new_shape() {      # new_shape <goal: yes|no|N points|nolock|noline> <completes 
   mkdir -p "$(dirname "$doc")"
   {
     printf '# Refund export\n\n**Project type:** CLI/Library · **Status:** Shaped\n\n'
+    printf "$brief"
     case "$1" in
       yes) goal_section 3 ;;
       nolock) goal_section 3 no ;;
@@ -144,6 +148,7 @@ new_spec() {       # new_spec <goal: yes|no>
   local doc="$repo/docs/specs/refund-csv.md"
   {
     printf '# refund-csv\n\n**Version:** v1 · **Status:** Draft · **Type:** Feature · **Project type:** CLI/Library\n\n'
+    printf "$brief"
     [ "$1" = yes ] && goal_section 3
     printf '## Problem\n\nFinance asks an engineer.\n\n## Open items\n'
   } >"$doc"

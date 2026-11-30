@@ -15,8 +15,9 @@ here is guessed — every gate is checked, not assumed.
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md`,
 `${CLAUDE_PLUGIN_ROOT}/references/git-naming.md`,
-`${CLAUDE_PLUGIN_ROOT}/references/ledger.md` and
-`${CLAUDE_PLUGIN_ROOT}/references/goal.md`.
+`${CLAUDE_PLUGIN_ROOT}/references/ledger.md`,
+`${CLAUDE_PLUGIN_ROOT}/references/goal.md` and
+`${CLAUDE_PLUGIN_ROOT}/references/brief.md`.
 
 If `OVERVIEW.md` is missing at the repo root, or still says Draft, follow
 `${CLAUDE_PLUGIN_ROOT}/references/onboard.md` first, then continue.
@@ -40,6 +41,9 @@ nothing. The gate below reads what this step writes, so it runs first.
   `docs/specs/export-csv.md` → `export-csv` — because that is what the gate
   matches. No row yet → add one, and drop a `none yet` row if there is one.
 - Spec Status → `Shipped`.
+- The spec's `## Brief`: rewrite it as it will read after the merge, as
+  `brief.md` › "The brief at the top of a doc" says. Where we are says the
+  slice is Shipped, and Next is the next slice's `/spec` command.
 - `docs/ARCHITECTURE.md`: when the spec's pause 3 added or changed a
   component, update the components diagram and add or edit its table row —
   folder and one line saying what it does.
@@ -158,7 +162,9 @@ The PR title is the squash commit's subject, unchanged. The ban list in
 `references/git-naming.md` applies to the PR body exactly as it does to a
 commit message.
 
-**Ask before pushing.** Then push with `git push -u origin {branch}`. Retry
+**Ask before pushing.** Print the ask in the four parts of
+`brief.md` › "A stop in the terminal", with the details that its table gives before
+the push. Then push with `git push -u origin {branch}`. Retry
 network failures up to four times with 2s / 4s / 8s / 16s backoff.
 
 Open the PR with whichever is available: the GitHub MCP tools
@@ -211,7 +217,9 @@ and tell the user what to check.
 
 ## Merge
 
-Ask before merging. After merge, stop at deploy — the repo's own pipeline runs
+Ask before merging. Print the ask in the four parts of
+`brief.md` › "A stop in the terminal", with the details that its table gives before
+the merge. After merge, stop at deploy — the repo's own pipeline runs
 itself. zuko does not invent a deploy command.
 
 ## Confirm it works
@@ -236,6 +244,8 @@ the spec, the README and the lessons in the slice's own PR, and
 the base branch is closed to a commit.
 
 Open this last reply with the goal, as `goal.md` › "The opening of each stop" says.
+Print it in the four parts of `brief.md` › "A stop in the terminal", with the details that
+its table gives for the end of `/ship`.
 
 - **Graduation:** a component from this slice that is now used in two or more
   slices, or that the user promotes, moves into the design system. Ask first,

@@ -34,9 +34,12 @@ Done when:
 2. **Opens in a spreadsheet.** The file opens in Excel and Google Sheets with no fix-up.
 3. **No engineer.** Finance does it alone, with no ticket.'
 
+brief='## Brief\n\n**Where we are**\n\n- The shape is written.\n\n**Your call**\n\n- None.\n\n**Next:** `/spec refund-csv`\n\n'
+
 write_shape() {   # write_shape yes|no: the refund-export shape, with or without its Goal
   {
     printf '# Refund export\n\n**Project type:** CLI/Library · **Status:** Shaped\n\n'
+    printf "$brief"
     [ "$1" = yes ] && printf '## Goal\n\n%s\n\n' "$goal"
     printf '## Problem\n\nFinance asks an engineer for each month of refunds, and waits two days.\n\n## Slices\n\n'
     printf '| # | Slice | Completes | What ships | Why this order |\n|---|-------|-----------|------------|----------------|\n'
@@ -62,7 +65,9 @@ expect_no_match 'Goal' "$hook_out" "shape with its Goal: no goal line"
 
 {
   printf '# refund-csv\n\n**Version:** v1 · **Status:** Draft · **Type:** Feature · **Project type:** CLI/Library\n\n'
-  printf '**Shape doc:** docs/specs/refund-export/shape.md\n\n## Goal\n\n'
+  printf '**Shape doc:** docs/specs/refund-export/shape.md\n\n'
+  printf "$brief"
+  printf '## Goal\n\n'
   printf '%s\n\n' "$goal" | sed -e 's/read-back\./read-back. Copied from the shape./' \
     -e 's/^\(1\..*\)$/\1 _This slice completes it._/' -e 's/^\(2\..*\)$/\1 _This slice completes it._/'
   printf '## Problem\n\nFinance asks an engineer for each month of refunds.\n\n'

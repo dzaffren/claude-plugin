@@ -8,6 +8,20 @@
 
 {Two sentences: what ships and why now.}
 
+## Brief
+
+_Updated {YYYY-MM-DD} by /spec {slice} pause {N}._
+
+**Where we are**
+
+- {One line for each change since the last stop.}
+
+**Your call**
+
+- {Each item that waits for the user, with its tag. None → None.}
+
+**Next:** {one action or one command}
+
 ## Goal
 
 **Locked:** {YYYY-MM-DD}, by the user after the read-back. Copied from the shape.

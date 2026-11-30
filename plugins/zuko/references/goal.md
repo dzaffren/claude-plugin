@@ -110,9 +110,8 @@ Goal: Finance pulls any month of refunds into a spreadsheet, without asking an e
   3. No engineer
 ```
 
-A stop is each `/spec` pause, and the last reply of `/shape`, `/build`,
-`/review` and `/ship`. Progress notes do not repeat it. Each point shows its
-bold name only. `/shape` prints no "this slice" marks.
+A stop is each one that `brief.md` › "The brief" lists. Progress notes do
+not repeat it. Each point shows its bold name only. `/shape` prints no "this slice" marks.
 
 A doc with no goal that is already on the base branch opens with one line:
 `Goal: none, older shape.` Then the stage goes on. Nothing is written into the
