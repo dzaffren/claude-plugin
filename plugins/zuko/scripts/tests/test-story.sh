@@ -103,3 +103,37 @@ expect_match "${spec_doc}${stops_line}" "$story_out" "labels inside a code block
 write_spec "prose steps like"; save
 expect_exit 2 "$hook_status" "hook, no Where it stops: exits 2"
 expect_match "^- ${stops_line}" "$hook_out" "hook, no Where it stops: the missing line"
+
+# --- Scenario 3: a full story passes ---
+write_spec "prose steps like stops"; check_story
+expect_exit 0 "$story_status" "full story: exit 0"
+expect_match '^$' "$story_out" "full story: prints nothing"
+save
+expect_exit 0 "$hook_status" "hook, full story: exits 0"
+expect_match '^$' "$hook_out" "hook, full story: prints nothing"
+
+write_interface() {   # write_interface <part>...: refund-csv.md whose ## Interface has three ### parts, the story in the last
+  {
+    printf '# refund-csv\n\n**Version:** v1 · **Status:** Draft · **Type:** Feature · **Project type:** CLI/Library\n\n'
+    printf '## Interface\n\nOne reader uses the file.\n\n### The file\n\nOne row per refund.\n\n### The columns\n\nDate, amount.\n\n### The export\n\n'
+    local part
+    for part in "$@"; do story_part "$part"; done
+    printf '## Open items\n'
+  } >"$repo/docs/specs/refund-csv.md"
+}
+write_interface steps like stops; check_story
+expect_match '^$' "$story_out" "one story in an Interface with three ### parts: enough"
+write_interface prose; check_story
+expect_match "${spec_doc}## Interface has no numbered steps\\." "$story_out" "an Interface with no story: fails under its own heading"
+expect_exit 3 "$(grep -c . <<<"$story_out")" "an Interface with no story: one line for each missing part"
+
+# The Stop hook adds the same findings to its list.
+stop() {         # stop: verify-gates.sh in $repo; sets stop_out stop_status
+  stop_out=$(cd "$repo" && CLAUDE_PROJECT_DIR="$repo" bash "$scripts/verify-gates.sh" <<<'{}' 2>&1)
+  stop_status=$?
+}
+write_spec "prose like stops"; stop
+expect_match '^Spec gate check failed:$' "$stop_out" "Stop hook, prose Approach: the gate block"
+expect_match "^- .*/docs/specs/refund-csv\\.md ${steps_line}" "$stop_out" "Stop hook, prose Approach: the missing steps line"
+write_spec "prose steps like stops"; stop
+expect_no_match 'Approach has no' "$stop_out" "Stop hook, full story: no story line"
