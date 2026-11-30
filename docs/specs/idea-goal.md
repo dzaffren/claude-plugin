@@ -129,7 +129,7 @@ Scenario: A new shape or spec with no Goal fails the check
 - `/spec` asks for a goal at pause 1 when there is no shape, or when the shape is old and has no goal (shape O3, O2).
 - Each stop opens with the goal line and its points: each `/spec` pause, and the last reply of each stage from `/shape` to `/ship`. Progress notes do not repeat it (O4).
 - An old doc with no goal: the stop says "Goal: none, older shape" in one line and goes on. Nothing is written into the old file (shape O8, O1).
-- No answer at a pause changes a locked goal (shape O25). The user changes it only by asking, through `/shape continue {idea}`, which runs the lock tests again (O5).
+- No answer at a pause changes a locked goal (shape O25). The user changes it only by asking, through `/shape continue <idea>`, which runs the lock tests again (O5).
 - A check in `verify-gates.sh` fails a new shape or spec with no `## Goal`, and a new shape with no Completes column. A doc that is already on the base branch passes (shape O26, O1, O6).
 
 **Out:**
@@ -336,7 +336,7 @@ Think of a passport office that checks only new passports. An old passport is ne
 | `plugins/zuko/skills/spec/references/spec-template.md:11` | A `## Goal` section before `## Problem`. | Scenario 2 |
 | `plugins/zuko/skills/build/SKILL.md:137`, `skills/review/SKILL.md:165`, `skills/ship/SKILL.md:242` | The last reply opens with the goal, or "Goal: none, older shape." for an old doc. | Scenario 3 |
 | `plugins/zuko/scripts/lib/goal.py` | New. `check <project> <path>...` prints one `path TAB message` line for each finding in the Interface section. A doc on the base branch is skipped, found with `git ls-tree --name-only -z <base> -- <rel>`. With no base, it prints `note TAB no base branch, so the goal check judged no doc` and judges nothing (O11). Exit 2 with a reason when git fails or a doc cannot be read. | Scenario 5 |
-| `plugins/zuko/scripts/verify-gates.sh:87` | After the word check, run `goal.py check` on `${docs[@]}`, and add each finding to `problems`. A `note` line goes to stdout, and the turn passes. | Scenario 5 |
+| `plugins/zuko/scripts/verify-gates.sh:87` | After the word check, run `goal.py check` on each doc in the `docs` array, and add each finding to `problems`. A `note` line goes to stdout, and the turn passes. | Scenario 5 |
 | `plugins/zuko/scripts/tests/test-goal.sh` | New unit tests for `goal.py`, and a check that each of the five skills names `goal.md`. | Scenarios 1 to 5 |
 | `plugins/zuko/scripts/tests/test-e2e-idea-goal.sh` | New e2e test. | All |
 | `test-stop-scope.sh` in `plugins/zuko/scripts/tests/` | Its spec fixture, which a git repo commits as new and expects the gate to pass, gets a short `## Goal`. | Keeps the suite green |
@@ -413,7 +413,7 @@ Recorded as D183, D184 and D185.
 | O2  | A new spec for a slice of an old shape, which has no goal: does `/spec` ask for a goal at pause 1? | question | spec p1 | user | Resolved | Yes, as for a spec with no shape. Every new spec has a goal. 2026-11-28 |
 | O3  | What does a spec copy from its shape: the goal line and every point, or only the points that the slice completes? | question | spec p1 | user | Resolved | The goal line and every point. The points that the slice completes are marked, from the shape's Completes column. 2026-11-28 |
 | O4  | Which replies open with the goal: only the stops (each pause and each stage's last reply), or every reply? | question | spec p1 | user | Resolved | Only the stops: each `/spec` pause and the last reply of each stage. 2026-11-28 |
-| O5  | The goal is fixed. Can the user still change it on purpose, and how? | question | spec p1 | user | Resolved | Only when the user asks, through `/shape continue {idea}`. It runs the three lock tests again and writes a new Locked line. The old goal stays as a Resolved row. 2026-11-28 |
+| O5  | The goal is fixed. Can the user still change it on purpose, and how? | question | spec p1 | user | Resolved | Only when the user asks, through `/shape continue <idea>`. It runs the three lock tests again and writes a new Locked line. The old goal stays as a Resolved row. 2026-11-28 |
 | O6  | Does the check also fail a new shape whose slice table has no Completes column? | question | spec p1 | user | Resolved | Yes. `goal-check` reads that column, so a new shape must have it. 2026-11-28 |
 | O7  | How much of the `## Goal` format does the check read: only that the heading is there, or also the Locked line and two to four points? | question | spec p2 | user | Resolved | The full format: the heading, a Locked line, a goal line, and two to four numbered points. 2026-11-28 |
 | O8  | Does the check read each Completes cell, so that `goal-check` can trust it: point numbers, or "none"? | question | spec p2 | user | Resolved | Yes. Each cell is point numbers or "none", and each number is a real point. 2026-11-28 |
