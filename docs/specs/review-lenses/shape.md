@@ -1,22 +1,21 @@
 # Review lenses
 
-**Project type:** CLI/Library · **Status:** Shaped
+**Project type:** CLI/Library · **Status:** Done
 
 ## Brief
 
-_Updated 2026-11-30 by /shape continue review-lenses._
+_Updated 2026-11-30 by /ship envy-proof._
 
 **Where we are**
 
-- scale-lens, claim-tags and smell-list shipped. pr-feedback is parked.
-- envy-proof is added as slice 5. It owes the last part of Done when 1 (O10).
-- Blast radius stays out (O11).
+- scale-lens, claim-tags, smell-list and envy-proof shipped. pr-feedback is parked.
+- All three Done when points are met, so the idea is Done.
 
 **Your call**
 
-- Which slice do we spec next? envy-proof is the only one not parked.
+- None.
 
-**Next:** `/spec envy-proof`
+**Next:** none. Spec pr-feedback when a project gets PR reviewers (O9).
 
 ## Goal
 
@@ -27,7 +26,7 @@ _Updated 2026-11-30 by /shape continue review-lenses._
 Done when:
 
 1. **Nothing planted is missed.** Each slice's seeded run reports every planted problem.
-   Owed by envy-proof. Not met at smell-list on 2026-11-30: the planted feature envy was rejected in every seeded run, because it only formats a payment as a label.
+   Met 2026-11-30 by envy-proof: in the envy seeded run, the verifier confirmed the planted feature envy on refund_status, and the clean twin gave 0 survived findings and no smell.
 2. **A clean PR stays clean.** Each clean twin gets no finding and no smell.
    Met 2026-11-30 by smell-list: after the review fixes, the scale-lens and smell-list clean twins each gave 0 raw findings, 0 survived, and no smell.
 3. **You know what to check.** Each confirmed finding marks every step read or guessed.
