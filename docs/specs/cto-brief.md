@@ -1,11 +1,28 @@
 # cto-brief
 
-**Version:** v1 · **Status:** Refined · **Type:** Enhancement · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Built · **Type:** Enhancement · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/goal-thread/shape.md
 **Depends on:** `idea-goal` — the Goal part of each stop, and the `## Goal` section that the file brief sits on
 
 Each stop from `/shape` to `/ship` prints the same four parts: Goal, Where we are, Your call, Next. Each shape and spec opens with the same brief, and each stage keeps it current.
+
+## Brief
+
+_Updated 2026-11-30 by /build cto-brief._
+
+**Where we are**
+
+- Built: `references/brief.md`, the stop text in five skills, and the brief check in `goal.py`.
+- The 5 scenarios and the e2e test pass. 3 tests that need Node fail, as on `main`.
+
+**Your call**
+
+- 3 tests that need Node stay red (O8). Undo: run them on a computer with Node.
+- `idea-goal.md` got a `## Brief` (O9). Undo: remove it after idea-goal merges.
+- The check names each missing part of a brief (O10). Undo: keep only the Your call line.
+
+**Next:** `/review cto-brief`
 
 ## Goal
 
@@ -223,7 +240,9 @@ The Stop hook adds these lines to its "Spec gate check failed:" list:
 
 ```text
 - docs/specs/refund-csv.md has no ## Brief at its top. A new shape or spec opens with it.
+- docs/specs/refund-csv.md ## Brief has no **Where we are** part.
 - docs/specs/refund-csv.md ## Brief has no **Your call** part.
+- docs/specs/refund-csv.md ## Brief has no **Next** part.
 - docs/specs/refund-csv.md ## Brief is not right above ## Goal.
 ```
 
@@ -363,6 +382,9 @@ Recorded as D186 and D187.
 | O5  | In a shape, idea-goal put `## Goal` after `## Problem`. Where does the brief go? | question | spec p2 | user | Resolved | Brief, then Goal, then Problem, in shapes and specs alike. The idea-goal spec now puts the shape's Goal before Problem. 2026-11-28 |
 | O6  | How does the brief look in the file: one section, or three headings? | question | spec p2 | user | Resolved | One `## Brief` section with three bold labels and an Updated line. 2026-11-28 |
 | O7  | Are `/ship`'s asks before the push and before the merge stops, with the four parts? | question | spec p2 | user | Resolved | Yes, both. 2026-11-28 |
+| O8  | `test-e2e-chrome-lookup`, `test-e2e-node-lookup` and `test-e2e-rendered-drift` fail on this computer, which has no Node. | flag | build | user | Decided alone | Chose: leave them red. They fail the same way on `main` at `7626fb0`. Other: install Node and run them. Undo: nothing to undo; run the three tests on a computer with Node. 2026-11-30 |
+| O9  | `idea-goal.md` is new on this branch, because idea-goal has not merged to `main`. So the brief check failed it, and the gate could not pass. | flag | build | user | Decided alone | Chose: give `docs/specs/idea-goal.md` a `## Brief` right above its Goal. Other: leave it with no brief, and let the gate fail each turn until idea-goal merges. Undo: remove the `## Brief` from `idea-goal.md`. After idea-goal merges, the check does not judge it. 2026-11-30 |
+| O10 | The Interface listed the message for a brief with no Your call part only. A brief can also have no Where we are or no Next part. | flag | build | user | Decided alone | Chose: `goal.py` prints one line for each missing part, such as "## Brief has no **Next** part.", and the Interface lists all three. Other: check only the Your call part. Undo: check only "Your call" in `PARTS` in `lib/goal.py`, and remove the two lines from the Interface. 2026-11-30 |
 
 ## Glossary
 
