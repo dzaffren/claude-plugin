@@ -62,7 +62,7 @@ expect_no_match 'adds a row and routes back' "$rules" "ledger.md rule 6: no 'add
 build_file="$zuko/skills/build/SKILL.md"
 build=$(tr '\n' ' ' <"$build_file" | tr -s ' ')
 pointer='as `ledger\.md` › "Deciding alone" says'
-expect_match 'Read `\$\{CLAUDE_PLUGIN_ROOT\}/references/voice\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/slicing\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/git-naming\.md` and `\$\{CLAUDE_PLUGIN_ROOT\}/references/ledger\.md`\.' \
+expect_match 'Read `\$\{CLAUDE_PLUGIN_ROOT\}/references/voice\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/slicing\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/git-naming\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/ledger\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/goal\.md` and `\$\{CLAUDE_PLUGIN_ROOT\}/references/brief\.md`\.' \
   "$build" "build/SKILL.md reads ledger.md"
 expect_match 'A spec Status other than `Refined` also means the build does not start\. Print the open rows, then "Run /spec continue \{slice\} to answer them\." Then stop\. Ask nothing, and do not answer a row yourself\.' \
   "$build" "build/SKILL.md gate: prints the rows and sends the user to /spec continue (scenario 5)"
@@ -86,7 +86,7 @@ expect_no_match 'Report to the user with a proposal' "$build" "build/SKILL.md: n
 # --- /review: reads ledger.md, applies both fixes it used to ask about ---
 review_file="$zuko/skills/review/SKILL.md"
 review=$(tr '\n' ' ' <"$review_file" | tr -s ' ')
-expect_match 'Read `\$\{CLAUDE_PLUGIN_ROOT\}/references/voice\.md` and `\$\{CLAUDE_PLUGIN_ROOT\}/references/ledger\.md`\.' \
+expect_match 'Read `\$\{CLAUDE_PLUGIN_ROOT\}/references/voice\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/ledger\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/goal\.md` and `\$\{CLAUDE_PLUGIN_ROOT\}/references/brief\.md`\.' \
   "$review" "review/SKILL.md reads ledger.md"
 expect_match "A fix that changes something the user approved in the spec \(an interface, a message, the scope\) is applied too\. Edit the spec to match, and add a row, $pointer\." \
   "$review" "review/SKILL.md: a fix that changes the spec is applied (scenario 3)"

@@ -42,8 +42,9 @@ Shapes. Never write these either:
 
 zuko writes to the writing rules of ASD-STE100, Issue 9 (January 2025).
 ASD-STE100 is Simplified Technical English, a standard from ASD, the European
-aerospace and defence association. zuko uses the writing rules only. It does
-not use the STE dictionary of approved words.
+aerospace and defence association. zuko uses the writing rules. zuko does not
+ship the STE dictionary. The word check reads the user's own copy, as the Keep
+list section says.
 
 The rules apply to each new sentence that zuko writes. This includes terminal
 replies, specs, shapes, PR bodies, commit bodies, CHANGELOG lines, reports and
@@ -102,6 +103,60 @@ rules, follow those rules. The STE rules fill the gaps.
 10. **Explain jargon, don't avoid it.** Use the real term, then define it in
     one clause or in a note at the bottom. The user is learning the words.
 
+## Word list
+
+Write the plain words first. Put a zuko label, or a decision or row number
+such as D38 or O7, in brackets after them: "the open-items table (ledger)",
+"nothing measures sentence length (D38)". Never use a metaphor or a hard word
+from the table. Write the word in its last column instead.
+
+This holds in every reply. In a shape or spec, `scripts/check-words.sh` checks
+each line that the work added, right after the save. The Stop hook checks it
+again. The user adds a word with one new row.
+
+| Kind     | Word                                | Write instead                      |
+| -------- | ----------------------------------- | ---------------------------------- |
+| label    | ledger                              | the open-items table (ledger)      |
+| label    | light path                          | the short route (light path)       |
+| label    | earn-it                             | the "is it needed" check (earn-it) |
+| label    | chunk                               | one part of the build (chunk)      |
+| label    | walking skeleton                    | the thinnest working version       |
+| label    | Decided alone                       | a choice made without you          |
+| metaphor | surface the / surface it / surfaced | show                               |
+| metaphor | land                                | merge                              |
+| metaphor | front door                          | first step                         |
+| hard     | utilize / utilise                   | use                                |
+| hard     | prior to                            | before                             |
+| hard     | in order to                         | to                                 |
+| hard     | via                                 | through                            |
+
+## Keep list
+
+Software words that STE does not approve, which zuko keeps. The STE check
+never flags them. The user adds a word with one new row.
+
+The STE check reads the user's own words file at
+`~/.config/zuko/ste-words.tsv`, on every OS. Each line holds one word that STE
+does not approve, a tab, and the STE word to write instead. A line that starts
+with `#` is skipped. A word in the zuko word list above wins over the file.
+With no file, the zuko word list runs alone.
+
+To make the file, get ASD-STE100 from ASD. Then ask Claude: "Read my STE PDF,
+and write each word that STE does not approve, with its STE word, to
+~/.config/zuko/ste-words.tsv." Keep the file outside every repo.
+
+| Word   |
+| ------ |
+| commit |
+| merge  |
+| push   |
+| pull   |
+| branch |
+| rebase |
+| deploy |
+| tag    |
+| hook   |
+
 ## Tone
 
 Direct, warm, unhurried. A colleague who respects your time and doesn't
@@ -117,8 +172,46 @@ dimensions.
 
 Diagrams printed to the terminal are ASCII: boxes, arrows and labels in plain
 characters, in a code block. The terminal shows Mermaid as source. Mermaid stays
-the source of truth in specs, shapes and published pages, and the ASCII in the
-reply draws the same diagram.
+the source of truth in specs and shapes, and the ASCII in the reply draws the
+same diagram.
+
+## Stories
+
+Tell how parts fit together, a flow or a sequence of steps as a story. Use
+it in a spec's Interface and Approach, in a shape's Today, in the Where we
+are part of a stop, and in any reply from `/shape` to `/ship` (D188).
+
+A story has four parts, in this order:
+
+1. **One real example:** real names, real dates, real numbers, as the
+   scenarios use them.
+2. **Numbered steps:** a numbered list of two or more steps, outside code.
+   Each step matches a box or an arrow in the diagram.
+3. `**Like:**` one analogy from ordinary life, on one line.
+4. `**Where it stops:**` one line on where the analogy stops working.
+
+```markdown
+The export reads one month of refunds and writes one CSV file.
+
+1. Aisha picks November 2026.
+2. The export reads the 41 refunds.
+3. It writes refunds-2026-11.csv.
+4. Aisha opens it in Excel.
+
+**Like:** a bank statement for one month, printed when you ask for it.
+
+**Where it stops:** a statement is fixed once printed. This file is made fresh each time, so a late refund shows up.
+```
+
+At a stop, the labels are `Like:` and `Where it stops:`, in the code block
+under Where we are, after the ASCII diagram. A small fix gets a small story:
+two steps and one short analogy. A one-line answer, or a yes or no, gets no
+story and no analogy.
+
+In a new shape or spec, `scripts/check-words.sh` checks each `## Interface`
+and `### Approach` right after the save, and the Stop hook checks them again
+(D189). The check sees that the steps and both labels are there. It cannot
+see whether they are good.
 
 ## Before you send
 

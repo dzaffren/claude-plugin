@@ -8,6 +8,25 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- During a live pentest, zuko's target guard missed a curl behind a wrapper with options such as `timeout 5` or `sudo -u root`, after a shell keyword, or piped into a shell, and it let `ssh`, `git clone`, `socat` and other network tools reach any host. It now judges each curl, wget, httpie and nc by its host, and blocks the other network tools and each command whose program or script it cannot read.
+
+## [2.8.0] - 2026-11-30
+
+### Added
+
+- zuko checks the words in each shape and spec right after Claude saves it, and again at the end of the turn. A zuko label such as "ledger" used alone, a metaphor, a hard word, or a decision number before its plain words is sent back to Claude to fix. The words live in a table in `voice.md` that you can extend.
+- zuko's word check also reads your own STE words file at `~/.config/zuko/ste-words.tsv`, kept outside every repo, and gives the STE word for each word that STE does not approve. Software words on a keep list in `voice.md`, such as commit and merge, pass, and each session start says whether the file was read.
+- `/shape` now asks until each idea has a goal and a short list of Done when points, reads them back to you, and locks them. Each spec copies the goal, and each stop from `/shape` to `/ship` opens with it. A new shape or spec with no goal fails the check at the end of the turn.
+- Each stop from `/shape` to `/ship` now prints the same four parts: the goal, where the work is, what you need to decide, and the next command. Each shape and spec opens with the same brief, and each stage keeps it current. A new shape or spec with no brief fails the check at the end of the turn.
+- zuko now explains a hard idea as one real example, walked step by step, then one analogy and where the analogy stops working. A check right after each save fails a new Interface or Approach section that has no numbered steps or no analogy.
+- `/ship` now checks each Done when point of the idea's goal. When every slice that serves a point has shipped, it shows you the proof and asks you to confirm the tick. Otherwise it writes which slice still owes the point. The PR body gets a table of each scenario with its test and the point it serves, and `/status` says how many points are met.
+
+### Removed
+
+- zuko no longer publishes a claude.ai idea board, hub page or spec page. Each stage prints its whole stop in the terminal instead, and the PR body ends with the spec path alone.
+
+### Security
+
 - zuko's force-push and commit-on-main guards missed a `git push --force` or a commit on `main` written after a heredoc whose delimiter they could not read, such as `<<E-F` or `<<'E-F'`, after a newline inside a quoted argument, or after `--attr-source`, `--config-env` or `--shallow-file` and its value. They now block each of these.
 - zuko's git guards missed a git call that bash runs inside another command. This covers a `$( )` or backticks inside double quotes or a heredoc body, and the string given to `bash -c` or `eval`. The guards now read each of these and block a force push, a commit on `main`, a secret or an attribution line there, as they do at the top level.
 - zuko's git guards missed a git or gh call run by its path, such as `/usr/bin/git` or `git.exe`, and a git call run through an alias set on the command line with `-c alias.NAME=...`. They now read each of these, and refuse an alias whose value the command does not show.
@@ -18,7 +37,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - zuko's force-push and commit-on-main guards missed an alias or a `remote.*.push` refspec saved in git's config, and a push that deletes `main` on the remote. They now read git's config and block each of these.
 - zuko's attribution guard missed a co-author line added with `git commit --trailer` or `git tag --trailer`, and the message of `git merge -m`. It now reads each of these.
 - zuko's delete guard missed a recursive `rm` of `/`, a top-level folder or a home folder when the command split or spelled out the flags, quoted the path, used `$HOME`, a glob or a trailing slash, or ran rm by its path, inside `bash -c` or through a git alias. It now blocks each of these.
-- During a live pentest, zuko's target guard missed a curl behind a wrapper with options such as `timeout 5` or `sudo -u root`, after a shell keyword, or piped into a shell, and it let `ssh`, `git clone`, `socat` and other network tools reach any host. It now judges each curl, wget, httpie and nc by its host, and blocks the other network tools and each command whose program or script it cannot read.
+- Known low issue: A06:2025 Insecure Design in plugins/zuko/scripts/lib/git-command.py; see docs/security/v2.8.0/report.md.
+- Known low issue: A06:2025 Insecure Design in plugins/zuko/scripts/lib/git-command.py; see docs/security/v2.8.0/report.md.
+- Known low issue: A06:2025 Insecure Design (CWE-693) in plugins/zuko/scripts/block-pentest-target.sh; see docs/security/v2.8.0/report.md.
+- Known medium issue: A06:2025 Insecure Design (CWE-1286) in plugins/zuko/scripts/block-pentest-target.sh; see docs/security/v2.8.0/report.md.
+- Known medium issue: A06:2025 Insecure Design (CWE-693) in plugins/zuko/scripts/block-pentest-target.sh; see docs/security/v2.8.0/report.md.
+- Known low issue: A06:2025 Insecure Design (CWE-693) in plugins/zuko/scripts/block-pentest-target.sh; see docs/security/v2.8.0/report.md.
+- Known medium issue: A06:2025 Insecure Design (CWE-184) in plugins/zuko/scripts/lib/git-command.py; see docs/security/v2.8.0/report.md.
+- 8 leads need validation; see docs/security/v2.8.0/report.md.
 
 ## [2.7.0] - 2026-11-10
 
@@ -210,7 +236,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Known low issue: A10:2025 Mishandling of Exceptional Conditions in plugins/zuko/scripts/block-dangerous.sh; see docs/security/v2.2.0/report.md.
 - Known low issue: A10:2025 Mishandling of Exceptional Conditions in plugins/zuko/scripts/secret-scan.sh; see docs/security/v2.2.0/report.md.
 
-[unreleased]: https://github.com/dzaffren/claude-plugin/compare/v2.7.0...HEAD
+[unreleased]: https://github.com/dzaffren/claude-plugin/compare/v2.8.0...HEAD
+[2.8.0]: https://github.com/dzaffren/claude-plugin/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/dzaffren/claude-plugin/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/dzaffren/claude-plugin/compare/v2.5.1...v2.6.0
 [2.5.1]: https://github.com/dzaffren/claude-plugin/compare/v2.5.0...v2.5.1

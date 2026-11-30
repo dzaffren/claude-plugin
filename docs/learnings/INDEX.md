@@ -289,6 +289,24 @@ One line per lesson. Loaded into every session in this repo.
 - Probe a guard with its inputs in a scratchpad file — the installed guard
   reads the raw Bash text and blocks the probe itself.
   ([detail](probe-a-guard-from-a-file.md))
+- When removing a feature, grep for its nouns ("published page", "the board")
+  as well as its step phrases — the steps go and the descriptions stay.
+  ([detail](search-a-removed-feature-by-its-nouns.md))
+- A Write or Edit hook never sees a file that Claude writes with Bash — back
+  such a check with the Stop hook, and log hook starts in a spike.
+  ([detail](a-file-hook-misses-bash-writes.md))
+- Compile a pattern once for each row when a user can grow the list — past
+  about 512 rows, Python's cache recompiles them on every line.
+  ([detail](compile-a-pattern-once-per-row.md))
+- To ask whether a path is on a commit, use `git ls-tree`, not
+  `git cat-file -e` — cat-file exits 128 for a missing path and a git failure.
+  ([detail](cat-file-cannot-tell-missing-from-broken.md))
+- A new-doc check on a branch stacked on unmerged slices also judges their
+  specs — run it over every doc that `stop_scope.py` lists before finishing.
+  ([detail](a-stacked-branch-judges-its-parents-docs.md))
+- A change to `pr_body.py render` or to skill text breaks the tests that pin
+  them word for word — grep the tests for the script and the old sentences.
+  ([detail](render-output-is-pinned-in-other-tests.md))
 - A check on a command's program word needs a splitter that goes on past
   `$( )`, `<( )` and backticks and drops `(( ))` words — replay logs to see it.
   ([detail](program-word-rules-need-substitutions.md))

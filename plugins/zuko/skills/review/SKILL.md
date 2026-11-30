@@ -14,8 +14,10 @@ allowed-tools: Bash(git diff *) Bash(git show *) Bash(git status *) Bash(git log
 One pass over the diff covering correctness, security, quality, the active
 decisions and test coverage. Nothing reaches the user unverified.
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md` and
-`${CLAUDE_PLUGIN_ROOT}/references/ledger.md`.
+Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md`,
+`${CLAUDE_PLUGIN_ROOT}/references/ledger.md`,
+`${CLAUDE_PLUGIN_ROOT}/references/goal.md` and
+`${CLAUDE_PLUGIN_ROOT}/references/brief.md`.
 
 If `OVERVIEW.md` is missing at the repo root, or still says Draft, follow
 `${CLAUDE_PLUGIN_ROOT}/references/onboard.md` first, then continue.
@@ -162,7 +164,11 @@ checked is checked.
 
 ## Report and fix
 
-Report only what survived, in this layout:
+Open the report with the goal, as `goal.md` › "The opening of each stop" says.
+Print it in the four parts of `brief.md` › "A stop in the terminal", with the details that
+its table gives for the end of `/review`. Your call lists each `Decided alone`
+row that this run added, with its Undo. No row → `Your call: none`. Under
+Where we are, report only what survived, in this layout:
 
 ```
 Security   checked A01 Broken Access Control, A05 Injection,
@@ -231,7 +237,8 @@ message, the scope) is applied too. Edit the spec to match, and add a row, as
 `ledger.md` › "Deciding alone" says. Fix each finding test-first where a test
 can catch it, one commit per finding, then re-run the full suite and the e2e
 test, and confirm green. A coverage finding is fixed like any other: its fix
-is a test.
+is a test. Rewrite the spec's `## Brief` to match, as `brief.md` › "The brief at the top of a doc" says. Commit
+it with the fixes.
 
 Never fix a lead. Its `UNKNOWN` decides whether there is a defect, and only
 the user can settle it. A lead never blocks `/ship` (D136).
@@ -268,10 +275,7 @@ its lead line. A second run adds its lines
 below the first. Do not change or remove a line. Do not put a brace pair,
 `TODO` or `[TBD]` in a line: the ship gate reads each one as a blank. Name the
 thing in other words, such as "a leftover to-do note". Commit the spec as
-`docs(spec): record the review of {slice}`. Then, when the spec has a
-`**Shape doc:**` line, republish the idea board, as
-`${CLAUDE_PLUGIN_ROOT}/references/visual-page.md` › "Idea board" says. Pass
-`--by "/review {slice}"`.
+`docs(spec): record the review of {slice}`.
 
 Capture recurring findings to `docs/learnings/` silently — the third time the
 same class of bug appears, it is a lesson, not a coincidence.

@@ -2,7 +2,7 @@
 """Read a spec's Decided alone rows and its Review section for /ship.
 
 Usage: pr_body.py check  <spec>
-       pr_body.py render <spec>
+       pr_body.py render <spec> [--red <test>]...
 
 The rows are the table under "## Open items", the Review lines are the lines
 under "## Review"; both outside code fences, so an example in the spec is
@@ -15,8 +15,14 @@ rules live in references/ledger.md, the body layout in skills/ship/SKILL.md.
   check   each Decided alone row has all three parts, and the Review section
           has at least one run line ("<YYYY-MM-DD> · ..."). Passing, it prints
           what it read: the row count and the run count
-  render  the PR body's first two parts: Your call, as a table of the rows
-          copied word for word, then the Review lines as they are
+  render  the PR body's first three parts: Your call, as a table of the rows
+          copied word for word, then the Review lines as they are, then
+          Scenarios (D191): one row for each row of the first table under
+          "### Test plan", with its Scenario, Test, Result and Point. Result
+          is pass, "by hand" when the Command cell is empty or a dash, and
+          "fail, as on the base branch" for a test that --red names, which
+          a Decided alone row left red. A spec with no Point column shows a
+          dash for each point
 
 Exit 0 printed, or the check passed. Exit 1 the check found problems, one line
 each; render prints them to stderr and nothing to stdout. Exit 2 bad usage, or
@@ -25,7 +31,7 @@ a spec that cannot be read.
 import re
 import sys
 
-USAGE = "Usage: pr_body.py check <spec>\n       pr_body.py render <spec>"
+USAGE = "Usage: pr_body.py check <spec>\n       pr_body.py render <spec> [--red <test>]..."
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 ROW = re.compile(r"^\s*\|\s*O[0-9]+\s*\|")
@@ -105,8 +111,42 @@ def review(lines):
     return lines
 
 
+def test_plan(lines):
+    """(scenario, test, command or None, point) for each row of the first
+    table under "### Test plan"."""
+    rows, inside = [], False
+    for line in lines:
+        if line.startswith("### "):
+            if rows:
+                break
+            inside = line[4:].strip() == "Test plan"
+        elif inside and line.lstrip().startswith("|"):
+            rows.append([cell.strip() for cell in CELL.split(line.strip())[1:-1]])
+        elif rows:
+            break
+    if not rows:
+        return []
+    header = [cell.lower() for cell in rows[0]]
+    at = {name: header.index(name) for name in ("scenario", "test", "command", "point") if name in header}
+
+    def cell(row, name, default):
+        return row[at[name]] if name in at and at[name] < len(row) else default
+
+    return [(cell(row, "scenario", row[0]), cell(row, "test", ""), cell(row, "command", None),
+             cell(row, "point", "") or "—")
+            for row in rows[1:] if not set("".join(row)) <= set("-: ")]
+
+
+def result(test, command, red):
+    if any(re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(name), test) for name in red):
+        return "fail, as on the base branch"
+    if command is not None and command in ("", "—", "-"):
+        return "by hand"
+    return "pass"
+
+
 def read(path):
-    """(rows, review lines or None, problems)."""
+    """(rows, review lines or None, problems, test plan rows)."""
     found = sections(open(path, encoding="utf-8").read())
     problems = []
     if "Open items" not in found:
@@ -126,7 +166,7 @@ def read(path):
         lines = review(found["Review"])
         if not any(RUN.match(line) for line in lines):
             problems.append("The '## Review' section has no run line. Run /review on this branch first.")
-    return rows, lines, problems
+    return rows, lines, problems, test_plan(found.get("Technical plan", []))
 
 
 def check(rows, lines):
@@ -140,7 +180,7 @@ def check(rows, lines):
     print("Review: %d run%s recorded" % (runs, "" if runs == 1 else "s"))
 
 
-def render(rows, lines):
+def render(rows, lines, plan, red):
     out = ["## Your call", ""]
     if not rows:
         out.append("Nothing was decided without you.")
@@ -153,22 +193,34 @@ def render(rows, lines):
         for row_id, what, parts in rows:
             out.append("| %s | %s | %s |" % (row_id, what, " | ".join(parts[part] for part in PARTS)))
     out += ["", "## Review", ""] + lines
+    out += ["", "## Scenarios", ""]
+    if not plan:
+        out.append("The spec has no Test plan table.")
+    else:
+        out += ["| Scenario | Test | Result | Point |", "| --- | --- | --- | --- |"]
+        for scenario, test, command, point in plan:
+            out.append("| %s | %s | %s | %s |" % (scenario, test, result(test, command, red), point))
     print("\n".join(out))
 
 
 def main(argv):
-    if len(argv) != 2 or argv[0] not in ("check", "render"):
+    red = argv[3::2]
+    if len(argv) < 2 or len(argv) % 2 or argv[0] not in ("check", "render") \
+            or (argv[0] == "check" and red) or any(flag != "--red" for flag in argv[2::2]):
         print(USAGE, file=sys.stderr)
         return 2
     try:
-        rows, lines, problems = read(argv[1])
+        rows, lines, problems, plan = read(argv[1])
     except (OSError, UnicodeDecodeError) as error:
         print("pr_body.py: cannot read %s: %s" % (argv[1], error), file=sys.stderr)
         return 2
     if problems:
         print("\n".join(problems), file=sys.stdout if argv[0] == "check" else sys.stderr)
         return 1
-    (check if argv[0] == "check" else render)(rows, lines)
+    if argv[0] == "check":
+        check(rows, lines)
+    else:
+        render(rows, lines, plan, red)
     return 0
 
 

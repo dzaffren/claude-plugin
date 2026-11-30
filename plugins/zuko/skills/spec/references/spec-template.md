@@ -5,9 +5,33 @@
 **Supersedes:** archive/{name}-v{N}.md _(delete on a first version)_
 **Shape doc:** docs/specs/{idea}/shape.md _(delete if none)_
 **Depends on:** {slice name, or None}
-**Page:** {artifact URL, added at the end of pause 3}
 
 {Two sentences: what ships and why now.}
+
+## Brief
+
+_Updated {YYYY-MM-DD} by /spec {slice} pause {N}._
+
+**Where we are**
+
+- {One line for each change since the last stop.}
+
+**Your call**
+
+- {Each item that waits for the user, with its tag. None → None.}
+
+**Next:** {one action or one command}
+
+## Goal
+
+**Locked:** {YYYY-MM-DD}, by the user after the read-back. Copied from the shape.
+
+{The goal line, copied from the shape.}
+
+Done when:
+
+1. **{Point name}.** {The point, copied from the shape.} _This slice completes it._
+2. **{Point name}.** {The point, copied from the shape.}
 
 ## Problem
 
@@ -82,6 +106,8 @@ _(added at pause 2 — screens, endpoint shape, command surface, or contract)_
 
 **Preview:** {path or URL}
 
+{a story, as voice.md › "Stories" says: 1. 2. 3. steps, then **Like:** and **Where it stops:**}
+
 ## Technical plan
 
 _(added at pause 3)_
@@ -90,7 +116,7 @@ _(added at pause 3)_
 
 {Two or three sentences.}
 
-Relies on: {D-entries from DECISIONS.md this plan depends on, or none}
+Relies on: {what each DECISIONS.md entry says, then its number in brackets, as in: the Stop hooks judge only the docs this work touched (D35); or none}
 
 ```mermaid
 flowchart TB
@@ -113,6 +139,8 @@ sequenceDiagram
     D-->>A: report id
     A-->>U: rendered report
 ```
+
+{a story, as voice.md › "Stories" says: 1. 2. 3. steps, then **Like:** and **Where it stops:**}
 
 ### Changes
 
@@ -152,9 +180,9 @@ erDiagram
 
 ### Test plan
 
-| Scenario | Test   | Command         |
-| -------- | ------ | --------------- |
-| {name}   | {file} | {exact command} |
+| Scenario | Test   | Command         | Point |
+| -------- | ------ | --------------- | ----- |
+| {name}   | {file} | {exact command} | {the Done when point it serves, or —} |
 
 **E2E:** {the one test that walks the whole slice}
 
@@ -166,7 +194,7 @@ _(how /build splits it — files must be disjoint; write `Single chunk` when it 
 | ----- | --------- | ------------------------------ |
 | A     | 1, 2      | `db/`, `models/share_token.ts` |
 
-Shared files (`types/`, barrel exports, lockfiles) are owned by chunk A only.
+Shared files (`types/`, barrel exports, lockfiles) belong to the first part of the build (chunk A) only.
 
 ### Risks
 

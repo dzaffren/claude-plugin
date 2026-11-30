@@ -275,7 +275,7 @@ Single chunk.
 
 ### Decisions to record
 
-Recorded as D160, D161, D162.
+Recorded as D192, D193, D194.
 
 ## Review
 

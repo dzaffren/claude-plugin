@@ -420,7 +420,7 @@ so no word can be checked against it), STE over the project's CLAUDE.md
 inside zuko docs (the user's global CLAUDE.md already lets a project's file
 override it).
 Source: specs/ste-voice.md
-Status: active
+Status: superseded by D181
 
 ## D38 · 2026-10-12 · The STE rules are prompt text, and nothing measures sentence length
 
@@ -432,7 +432,7 @@ a ste-check.py script that the user runs (the user chose not to build it,
 2026-10-12), a headless claude -p proof (a spike that the user did not take,
 2026-10-12).
 Source: specs/ste-voice.md
-Status: active
+Status: superseded by D178
 
 ## D39 · 2026-10-12 · At a /spec or /shape pause, every unknown is asked in the question prompt
 
@@ -524,7 +524,7 @@ Your call under the template's best heading (it can end up last, O5), 200 words 
 no number (O3), a PR comment for a late row (O12), Review cut to its counts line
 (O13).
 Source: specs/decision-pr.md
-Status: active
+Status: superseded by D191
 
 ## D47 · 2026-10-13 · /review writes its result into the spec, and the ship gate fails a spec without it
 
@@ -716,7 +716,7 @@ way.
 Rejected: Claude writes the HTML at each stage (the page changes from run to run,
 and no test can check it), Claude edits the last page (it drifts from the files).
 Source: specs/idea-board.md
-Status: active
+Status: superseded by D164
 
 ## D63 · 2026-10-25 · The board is a claude.ai page; localhost serves it only when the publish fails
 
@@ -729,7 +729,7 @@ process, shape "Not doing"), a local file with no server (the user chose a serve
 O4), plain `python3 -m http.server` (no Host check, O10), stopping the stage until
 the publish works (a network blip blocks work).
 Source: specs/idea-board.md
-Status: active
+Status: superseded by D165
 
 ## D64 · 2026-10-26 · The board draws its diagrams with Mermaid 11.16.1, loaded by the page
 
@@ -745,7 +745,7 @@ Graphviz (each spec's diagrams written twice, against D23), a light panel behind
 built-in Mermaid (plain, and no diagrams on localhost), Mermaid 11.12.0 from cdnjs
 (nine advisories, review O21).
 Source: specs/idea-board.md
-Status: active
+Status: superseded by D166
 
 ## D65 · 2026-10-26 · The gate card compares the spec with a git-ignored copy from the last stop
 
@@ -756,7 +756,7 @@ card, and never guesses.
 Rejected: a commit at each stop (a commit per stop, and a stop is not a logical
 chunk), no Changed part (the pain the slice exists for).
 Source: specs/gate-card.md
-Status: active
+Status: superseded by D167
 
 ## D66 · 2026-10-26 · The gate card's Changed part is a summary by section, scenario and row
 
@@ -765,7 +765,7 @@ Why: the user reads the card to decide whether to approve, and a line diff of a
 names each changed `##` section, each scenario by name, and each new or answered row.
 Rejected: a full line diff (long, and it hides the one change that matters).
 Source: specs/gate-card.md
-Status: active
+Status: superseded by D168
 
 ## D67 · 2026-10-26 · With a board, a pause prints only the Board line, one ASCII picture and the questions
 
@@ -774,7 +774,7 @@ again buries the questions (gate-card O4, shape O4). The question prompt still a
 every Open row, as D39 needs. A spec with no board prints as before.
 Rejected: keep the scenario list in the terminal too (the same facts in two places).
 Source: specs/gate-card.md
-Status: active
+Status: superseded by D163
 
 ## D68 · 2026-10-26 · The PR card reads the spec's Test plan and Changes tables, not the branch diff
 
@@ -784,7 +784,7 @@ row names its scenarios, so the spec alone ties each scenario to its tests and f
 Rejected: the spec checked against the branch diff (works only while the branch
 exists), the diff alone (it cannot tell which scenario a file serves).
 Source: specs/pr-gate.md
-Status: active
+Status: superseded by D169
 
 ## D69 · 2026-10-26 · The PR card shows on every render for a slice at Built or later
 
@@ -794,42 +794,42 @@ stage can draw it.
 Rejected: the card only on the render that /ship makes (the next stage's render would
 drop the record).
 Source: specs/pr-gate.md
-Status: active
+Status: superseded by D170
 
 ## D70 · 2026-10-26 · A script renders the hub's Ideas section; the rest of the hub stays hand-written
 
 Why: the Ideas rows read every shape and every spec they name, about 31 files today. They must read them as the board does (D62), and a test must prove each row.
 Rejected: Claude writes the rows at each stage (the same misreads that D62 stops, and no test), a script renders the whole hub (about twice the work, better as its own slice).
 Source: specs/library.md
-Status: active
+Status: superseded by D171
 
 ## D71 · 2026-10-26 · Replay finds a squash commit's PR with gh api, and reads its commits from refs/pull/N/head
 
 Why: in this repo, gate-card, pr-gate and library each reached main as one squash commit, and only their PRs hold the pause commits. The squash subjects carry no PR number, and gh api names the PR exactly (caf25a7 → 104 in 0.6 s).
 Rejected: main only (each squash-merged slice is one step), a stop log in each spec (every spec gains a section), matching PR heads by file content through git ls-remote (a guess when two PRs hold the same file).
 Source: specs/replay.md
-Status: active
+Status: superseded by D172
 
 ## D72 · 2026-10-26 · A replay step holds the stages and the changes, not the whole board
 
 Why: the user steps through how the idea moved. The stages and the gate card's change tags show that in about 0.4 KB a step, 15 KB for living-board's 38 steps.
 Rejected: the whole board at each commit, with diagrams and panels (about 40 KB a step, 1.5 MB for 38).
 Source: specs/replay.md
-Status: active
+Status: superseded by D173
 
 ## D73 · 2026-10-26 · A replay step changes only the Replay strip
 
 Why: the board above shows the idea as it is now. A step card with its own stage chips never mixes past and present on one page.
 Rejected: restaging the filmstrip and the rail at each step (the reader cannot tell at a glance which parts show the past).
 Source: specs/replay.md
-Status: active
+Status: superseded by D174
 
 ## D74 · 2026-10-26 · Replay keeps its PR lookups in a git-ignored file, not in git refs
 
 Why: a cached run touches no network. A file in docs/specs/.pages/ adds nothing to the user's repo, and a head that git gc drops is fetched again.
 Rejected: refs under refs/zuko/pr/ (they show in git log --all and stay until removed by hand), no cache (one gh call per squash commit at every render).
 Source: specs/replay.md
-Status: active
+Status: superseded by D175
 
 ## D75 · 2026-10-26 · The fence check flags a fence that opens inside an open block, not only a block left open
 
@@ -850,7 +850,7 @@ Status: active
 Why: a Slice cell with `../` made board.py read a .md file outside docs/specs into a published board (pentest P1, v2.5.0). A refusal names the slice, so the shape is fixed in one edit.
 Rejected: skipping the row and rendering the rest (the slice would vanish from the board with no sign), resolving the path and checking it stays under docs/specs (no real slice name needs a /).
 Source: specs/slice-name-path.md
-Status: active
+Status: superseded by D176
 
 ## D78 · 2026-11-01 · The vendored taste skill is pinned to a tag, and design stages announce newer releases
 
@@ -1118,7 +1118,7 @@ Status: active
 Why: Git Bash rewrites `/spec x pause 1` to `C:/Program Files/Git/spec x pause 1`, and the board shows it. The live board said `C:/Program Files/Git/ship utf8-stdio` on 2026-11-08. One repair in `board.py` covers each stage's call.
 Rejected: `MSYS_NO_PATHCONV=1` in six skill commands (one missed command shows the bug again), `--by` without its leading `/` (every caller and the board's text change).
 Source: specs/portable-suite.md
-Status: active
+Status: superseded by D177
 
 ## D109 · 2026-11-09 · A coverage unit is a tracked file outside tests, docs and root Markdown
 
@@ -1485,21 +1485,242 @@ Rejected: replace the regex with the parsed check. Each form that only the regex
 Source: specs/rm-forms.md
 Status: active
 
-## D160 · 2026-11-16 · The pentest target guard judges each curl, wget, httpie and nc word, not only the program word
+## D163 · 2026-11-26 · zuko publishes no claude.ai page; each stage prints its whole stop in the terminal
+
+Why: the user never opened the idea board, the hub or the spec pages, and called them a waste of time and tokens (goal-thread shape O1). Since D67, the pause print pointed at a page that the user did not read, so the scenarios and the open items were nowhere in sight.
+Rejected: the board off by default (code kept for a page that nobody opens), the hub only (the user opens neither page), D67's short print with no board (the content would show nowhere).
+Supersedes: D67
+Source: specs/drop-board.md
+Status: active
+
+## D164 · 2026-11-26 · No script renders an idea board, because zuko publishes none
+
+Why: drop-board removes the board, the hub and replay (D163), so D62 describes code that no longer exists.
+Rejected: keeping D62 active (each session would load a rule about deleted code).
+Supersedes: D62
+Source: specs/drop-board.md
+Status: active
+
+## D165 · 2026-11-26 · No board page is served, on claude.ai or on localhost
+
+Why: drop-board removes the board, the hub and replay (D163), so D63 describes code that no longer exists.
+Rejected: keeping D63 active (each session would load a rule about deleted code).
+Supersedes: D63
+Source: specs/drop-board.md
+Status: active
+
+## D166 · 2026-11-26 · No page loads Mermaid; diagrams render where the Markdown is read
+
+Why: drop-board removes the board, the hub and replay (D163), so D64 describes code that no longer exists.
+Rejected: keeping D64 active (each session would load a rule about deleted code).
+Supersedes: D64
+Source: specs/drop-board.md
+Status: active
+
+## D167 · 2026-11-26 · No gate card, so no last-stop copy of a spec is kept
+
+Why: drop-board removes the board, the hub and replay (D163), so D65 describes code that no longer exists.
+Rejected: keeping D65 active (each session would load a rule about deleted code).
+Supersedes: D65
+Source: specs/drop-board.md
+Status: active
+
+## D168 · 2026-11-26 · No gate card, so it has no Changed part
+
+Why: drop-board removes the board, the hub and replay (D163), so D66 describes code that no longer exists.
+Rejected: keeping D66 active (each session would load a rule about deleted code).
+Supersedes: D66
+Source: specs/drop-board.md
+Status: active
+
+## D169 · 2026-11-26 · No PR card on a board; goal-check decides the PR body's test table
+
+Why: drop-board removes the board, the hub and replay (D163), so D68 describes code that no longer exists.
+Rejected: keeping D68 active (each session would load a rule about deleted code).
+Supersedes: D68
+Source: specs/drop-board.md
+Status: active
+
+## D170 · 2026-11-26 · No PR card renders at Built or later
+
+Why: drop-board removes the board, the hub and replay (D163), so D69 describes code that no longer exists.
+Rejected: keeping D69 active (each session would load a rule about deleted code).
+Supersedes: D69
+Source: specs/drop-board.md
+Status: active
+
+## D171 · 2026-11-26 · No hub page, so no script renders its Ideas section
+
+Why: drop-board removes the board, the hub and replay (D163), so D70 describes code that no longer exists.
+Rejected: keeping D70 active (each session would load a rule about deleted code).
+Supersedes: D70
+Source: specs/drop-board.md
+Status: active
+
+## D172 · 2026-11-26 · No replay, so zuko makes no gh api lookups for it
+
+Why: drop-board removes the board, the hub and replay (D163), so D71 describes code that no longer exists.
+Rejected: keeping D71 active (each session would load a rule about deleted code).
+Supersedes: D71
+Source: specs/drop-board.md
+Status: active
+
+## D173 · 2026-11-26 · No replay, so it has no steps
+
+Why: drop-board removes the board, the hub and replay (D163), so D72 describes code that no longer exists.
+Rejected: keeping D72 active (each session would load a rule about deleted code).
+Supersedes: D72
+Source: specs/drop-board.md
+Status: active
+
+## D174 · 2026-11-26 · No replay, so it has no Replay strip
+
+Why: drop-board removes the board, the hub and replay (D163), so D73 describes code that no longer exists.
+Rejected: keeping D73 active (each session would load a rule about deleted code).
+Supersedes: D73
+Source: specs/drop-board.md
+Status: active
+
+## D175 · 2026-11-26 · No replay, so it keeps no lookup file
+
+Why: drop-board removes the board, the hub and replay (D163), so D74 describes code that no longer exists.
+Rejected: keeping D74 active (each session would load a rule about deleted code).
+Supersedes: D74
+Source: specs/drop-board.md
+Status: active
+
+## D176 · 2026-11-26 · No board.py, so it refuses no slice name
+
+Why: drop-board removes the board, the hub and replay (D163), so D77 describes code that no longer exists.
+Rejected: keeping D77 active (each session would load a rule about deleted code).
+Supersedes: D77
+Source: specs/drop-board.md
+Status: active
+
+## D177 · 2026-11-26 · No board.py, so it restores no --by text
+
+Why: drop-board removes the board, the hub and replay (D163), so D108 describes code that no longer exists.
+Rejected: keeping D108 active (each session would load a rule about deleted code).
+Supersedes: D108
+Source: specs/drop-board.md
+Status: active
+
+## D178 · 2026-11-28 · A word check reads the added lines of each shape and spec after each save and at Stop; sentence length stays unmeasured
+
+Why: ste-voice shipped on 2026-10-12 with prompt rules only. Six weeks later the replies were still hard to read, and nothing had flagged one word (goal-thread shape O28). A /poc on 2026-11-28 showed that Claude acts on an after-save hook's message in the same turn. Claude can also write a doc through Bash, which fires no Write or Edit hook, so the Stop hook checks too. The STE sentence rules stay prompt text, as D38 said.
+Rejected: prompt rules only (ste-voice showed that they drift), the Stop hook only (the check runs after Claude has moved on), the whole file (every edit of an old spec flags its old text, O5), lines since the last commit (a bad line committed earlier on the branch is never checked again, O11), a gate on sentence length (still pulls Claude off its task, as D38 said).
+Supersedes: D38
+Source: specs/plain-words.md
+Status: active
+
+## D179 · 2026-11-28 · A zuko label or a D or O number passes only in brackets after the plain words
+
+Why: the user named zuko labels used alone as the clearest pain (goal-thread shape O12). One rule for labels and numbers is checkable line by line, and it matches how numbers are already written (goal-thread shape O23).
+Rejected: a Glossary entry is enough (the bare word still stands mid-sentence, O4), a skip for the `Relies on:` line (a second format for the same thing, O8), "slice" and "gate" on the list (each doc defines them in its Glossary, and every spec would get much longer, O6).
+Source: specs/plain-words.md
+Status: active
+
+## D180 · 2026-11-28 · The word list is a table in voice.md that the check reads
+
+Why: Claude follows the list as a prompt rule in replies, and the check reads it in docs. One table keeps the two the same, and the user adds a word with one row.
+Rejected: a closed tuple in the script, as `glossary.py` keeps its terms (a second copy that can disagree with voice.md, and a code change for each word), a separate words file (a third file for each stage to read).
+Source: specs/plain-words.md
+Status: active
+
+## D181 · 2026-11-29 · The word check also reads the user's own STE words file at ~/.config/zuko/ste-words.tsv, and zuko ships no STE words
+
+Why: zuko writes to the ASD-STE100 writing rules, and a project's own writing rules win, as D37 said. D37 left out the STE dictionary because the repo had no copy. The repo is public and the standard warns against copies passed on through other sites, so the copy stays in the user's home. A words file of words that STE does not approve, each with its STE swap, fits the word check that D178 added.
+Rejected: the STE dictionary in the repo (public repo, goal-thread shape), the AGPL word list from PyPI (license clash with MIT), reading the PDF on each check (an untested layout parse and a poppler dependency, O3), a path in an environment variable (must be set in every shell, O1), a flag on each word that is not on the approved list (every file name and tool name fails, O4).
+Supersedes: D37
+Source: specs/ste-dictionary.md
+Status: active
+
+## D182 · 2026-11-29 · Software words pass the STE check through a keep list in voice.md
+
+Why: STE does not approve some words that every zuko doc needs, such as "commit" and "merge" (goal-thread shape O19). A table beside the word list keeps them in one place that the user edits with one row, as D180 does for the word list.
+Rejected: a pass for a word in backticks only (plain prose "commit" still fails), no special rule (each software word is rewritten or quoted, O2).
+Source: specs/ste-dictionary.md
+Status: active
+
+## D183 · 2026-11-28 · A new shape or spec must carry a full Goal; a doc already on the base branch is never judged
+
+Why: the user lost the goal of ask-up-front between slices, because no file held it (goal-thread shape O28). A check is what keeps the section there, as the word check does for words (D178). Old docs stay as they are (shape O8), and the base branch tells old from new with no mark in the file (O1). With no base branch, the check judges nothing and says so (O11).
+Rejected: a "Goal: none, older shape" line written into each old doc (an edit to every old doc that a stage touches, O1), a date cut-off (a doc's date is not in git), the heading alone (an empty Goal passes, O7), every doc counted as new with no base branch (old docs fail in a repo with no main, O11).
+Source: specs/idea-goal.md
+Status: active
+
+## D184 · 2026-11-28 · The goal is locked by the read-back and changes only through /shape continue
+
+Why: the shape locks the goal so that no answer at a pause moves it (shape O25, O27). The user may still need to change it on purpose, and the read-back keeps that change as careful as the first lock (O5). Specs that are not Shipped get the new goal, and Shipped ones keep the goal that they shipped with (O9).
+Rejected: a goal that never changes (a wrong goal then needs a new idea, O5), an answer at any pause that changes it (the drift that the idea fixes), updating Shipped specs too (rewrites what shipped, O9).
+Source: specs/idea-goal.md
+Status: active
+
+## D185 · 2026-11-28 · A Completes cell is point numbers or "none", and the Stop hook checks it
+
+Why: `goal-check` reads the cell to say which slice owes each point (shape slice 6). A strict format lets it read the cell with no guess (O6, O8).
+Rejected: free text such as "supports 1 and 4" (goal-check would have to guess, O8), a check of the header only (a bad cell reaches goal-check, O8), a prompt rule only (a shape with no column reaches goal-check, O6).
+Source: specs/idea-goal.md
+Status: active
+
+## D186 · 2026-11-28 · Every stop prints Goal, Where we are, Your call and Next, with the details under Where we are
+
+Why: each stage ended in its own layout, and the user had to find what was decided and what waited for them (goal-thread shape O4). The same four parts at every stop let the user read each reply to the end. Nothing is cut, because the user opens no other place (D163, O1).
+Rejected: a fifth Details part (the details move away from the change that they explain, O1), details in the file only (the user does not open other places, O1), the four parts in every reply (progress notes get long, O4), a length cap (a short reply must never cost detail, shape "Not doing").
+Source: specs/cto-brief.md
+Status: active
+
+## D187 · 2026-11-28 · Each new shape and spec opens with a ## Brief right above ## Goal, and the Stop hook checks it
+
+Why: the user wanted the same brief at the top of each doc (shape O6). The Goal is written once, under the brief, so it is not copied twice (O2). One section is one thing for the check to find (O6). A prompt rule alone drifted before, as ste-voice showed (O3).
+Rejected: the four parts in the file (the goal twice, O2), three `## ` headings (three things to find, O6), the brief after Problem in a shape (shapes and specs then start differently, O5), a prompt rule only (O3).
+Source: specs/cto-brief.md
+Status: active
+
+## D188 · 2026-11-28 · A hard idea is told as one real example in numbered steps, then a Like line and a Where it stops line
+
+Why: the user could not picture designs told in prose, and could answer at once when a question was retold as one real repo (goal-thread shape O15, O28). Two bold labels are easy for the user to spot and for a script to find (O4).
+Rejected: fixed openings such as "Think of" (a second rule to remember, O4), an Analogy subheading (one more heading in each section, O4), a before-and-after storyboard (the user wants one example walked step by step, shape "Not doing").
+Source: specs/story-flow.md
+Status: active
+
+## D189 · 2026-11-28 · The story check reads each Interface and Approach of a new doc after each save and at Stop, and checks only that the parts are there
+
+Why: the shape asks for the check right after the save (shape O35). A new doc is what the other new checks judge, so old specs are never pulled in (O2). Bug fixes get a story too, so the rule has no exception to remember (O3).
+Rejected: a check that each step number is on a diagram arrow (every diagram would need number labels, O1), any section that this work added to an old doc (a second rule for what is new, O2), no check on the short route (O3), a check on terminal replies (a script cannot see a reply, shape "Not doing").
+Source: specs/story-flow.md
+Status: active
+
+## D190 · 2026-11-28 · /ship proposes each Done when tick with its proof, the user confirms it, and a script works out which points are owed
+
+Why: the user lost track of whether a slice met the goal (goal-thread shape O28). The user confirms each tick, so no point is marked met by Claude alone (shape O10). A point stays owed until every slice that lists it has shipped (O2), and a no names the slice that owes it now (O3). A script gives `/ship` and `/status` the same answer.
+Rejected: a tick written without the user (shape O10), a point met when its first slice ships (O2), a no that stops the push (O3), the owed rule as prompt text only (two stages would drift apart), a separate Goal check table (a second place to look, O1).
+Source: specs/goal-check.md
+Status: active
+
+## D191 · 2026-11-28 · /ship builds the PR body from the spec: Your call, then Review, then a Scenarios table, then what ships; the 300-word count leaves the table out
+
+Why: the board used to show each scenario next to its test, and the user asked for that table in the PR body (shape O20, D169). A table reads at a glance, so the word count stays on the prose (O6). The rest is kept from the earlier rule: Your call and Review come word for word from the spec, so the body is the same after a new session, and the prose from Review down stays at 300 words or fewer.
+Rejected: no table, as the earlier PR body rule said (shape O20 asks for it, O6), the table inside the 300 words (What ships and Verify by hand get cut, O6), the table in the spec's Review section only (the PR's reader does not see it, O6).
+Supersedes: D46
+Source: specs/goal-check.md
+Status: active
+
+## D192 · 2026-11-16 · The pentest target guard judges each curl, wget, httpie and nc word, not only the program word
 
 Why: leads v2.6.0 N2 and v2.7.0 N5. On 2026-11-16, `timeout -s KILL 5 curl`, `env -i curl`, `sudo -u root curl`, `then curl` and `echo curl ... | sh` reached `evil.example.com` past the guard. bash can run a program after any wrapper (D150). The cost is that `grep -rn curl docs/` is blocked while a live pentest runs.
 Rejected: the program word, past a longer list of wrappers and their options (a wrapper missing from the list hides curl again).
 Source: specs/target-wrappers.md
 Status: active
 
-## D161 · 2026-11-16 · During a live pentest, network tools other than curl, wget, httpie and nc are blocked outright
+## D193 · 2026-11-16 · During a live pentest, network tools other than curl, wget, httpie and nc are blocked outright
 
 Why: lead v2.6.0 N4. On 2026-11-16, `ssh`, `git clone`, `socat` and 12 more tools passed. The release step sends its requests with curl only, and it pushes after teardown.
 Rejected: judge each tool by its host (a host parser for each tool), an allow list of programs (each new release step needs a change to the list).
 Source: specs/target-wrappers.md
 Status: active
 
-## D162 · 2026-11-16 · During a live pentest, a shell that reads stdin and a `$` program word are blocked
+## D194 · 2026-11-16 · During a live pentest, a shell that reads stdin and a `$` program word are blocked
 
 Why: lead v2.7.0 N5. The guard cannot read the commands of `printf ... | sh`, or the program of `C=curl; $C`. The release step needs neither.
 Rejected: block a stdin shell only after a pipe, and a `$` program only when its value names a net tool (`sh < cmds.txt` and `C=$(...)` still pass).

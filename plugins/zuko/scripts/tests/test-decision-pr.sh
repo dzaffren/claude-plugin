@@ -23,24 +23,21 @@ review_all=$(squeezed "$review")
 deciding=$(section "$ledger" "Deciding alone")
 
 # --- /ship: the body and its order (scenario 1) ---
-expect_match 'Read `\$\{CLAUDE_PLUGIN_ROOT\}/references/voice\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/git-naming\.md` and `\$\{CLAUDE_PLUGIN_ROOT\}/references/ledger\.md`\.' \
+expect_match 'Read `\$\{CLAUDE_PLUGIN_ROOT\}/references/voice\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/git-naming\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/ledger\.md`, `\$\{CLAUDE_PLUGIN_ROOT\}/references/goal\.md` and `\$\{CLAUDE_PLUGIN_ROOT\}/references/brief\.md`\.' \
   "$(squeezed "$ship")" "ship: reads ledger.md, because it adds rows"
 expect_match 'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/scripts/lib/pr_body\.py" render docs/specs/\{slice\}\.md > \{git-dir\}/zuko-pr-body\.md' \
   "$pr" "ship pr: render writes the body file in the git folder"
 expect_match 'Run `git rev-parse --absolute-git-dir`\.' "$pr" "ship pr: the git folder is an absolute path"
-expect_match '1\. \*\*Your call\*\* and \*\*Review\*\*, as `render` prints them\. Do not edit them\.' \
+expect_match '1\. \*\*Your call\*\*, \*\*Review\*\* and \*\*Scenarios\*\*, as `render` prints them\. Do not edit them\.' \
   "$pr" "ship pr: Your call and Review come first, as rendered"
 expect_match '2\. \*\*What ships\*\*, in two to four sentences\. Then \*\*Verify by hand\*\*: each command, and what it gives\. Then \*\*Flag and rollback\*\*\.' \
   "$pr" "ship pr: then what ships, verify and rollback"
-expect_match '3\. One last line: `Spec: docs/specs/\{slice\}\.md`\. Add ` · Page: ` and the link only when the spec has a `\*\*Page:\*\*` line\.' \
-  "$pr" "ship pr: the spec line is last, the page only when there is one"
-expect_match 'Then add ` · Board: ` and the link only when the spec.s shape has a `\*\*Board:\*\*` line\. The order is Spec, Page, Board\.' \
-  "$pr" "ship pr: the board link comes last, only when the shape has a board (pr-gate scenarios 2, 5)"
-expect_match 'Do not list the scenarios\. The spec line links to them\.' "$pr" "ship pr: no scenario list (O10)"
+expect_match '3\. One last line: `Spec: docs/specs/\{slice\}\.md`\.' "$pr" "ship pr: the spec line is last"
+expect_no_match 'Do not list the scenarios' "$pr" "ship pr: the scenario table replaced the no-list rule (D191)"
 expect_no_match 'the acceptance scenarios' "$pr" "ship pr: the old body rule is gone"
 
 # --- /ship: the length (O3, O13) ---
-expect_match 'From `## Review` to the end, the body has 300 words or fewer\. Count them with `sed -n .\/\^## Review\$\/,\$p. \{git-dir\}/zuko-pr-body\.md \| wc -w`\.' \
+expect_match 'From `## Review` to the end, the body has 300 words or fewer\. The count leaves out the table rows, so the Scenarios table does not count\. Count them with `sed -n .\/\^## Review\$\/,\$p. \{git-dir\}/zuko-pr-body\.md \| grep -v .\^\|. \| wc -w`\.' \
   "$pr" "ship pr: 300 words from Review down, counted with wc -w"
 expect_match 'When there are more, shorten What ships first, then Verify by hand\. Never cut a Your call row or a Review line\. When the body is still over 300 words, open the PR and give the count in your reply\.' \
   "$pr" "ship pr: shorten what ships, never Your call or Review"

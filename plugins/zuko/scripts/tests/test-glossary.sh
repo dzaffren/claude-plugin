@@ -46,7 +46,8 @@ echo '- **Semver** — `MAJOR.MINOR.PATCH` version numbers; MAJOR changes break 
   >>"$proj/docs/specs/refunds.md"
 gate
 expect_exit 0 "$gate_status" "undefined term: adding the entry passes"
-expect_match '^$' "$gate_out" "undefined term: a passing gate prints nothing"
+# The project is not a git repo, so the goal check adds its one note.
+expect_match '^$' "$(grep -v '^Goal check: no base branch' <<<"$gate_out")" "undefined term: a passing gate prints nothing"
 
 # --- Scenario 2: code and paths do not count ---
 

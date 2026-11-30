@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Gate: no shape may be Shaped, and no spec Refined, Built or Shipped, while a
-# ledger row is still Open. A shape's 'Handed to SLICE' row is not Open.
+# Gate: no shape may be Shaped or Done, and no spec Refined, Built or Shipped,
+# while a ledger row is still Open. A shape's 'Handed to SLICE' row is not Open.
 # Used two ways:
 #   - Stop hook, no args: checks the zuko docs this work touched (lib/stop_scope.py),
 #     blocks the turn on a breach.
@@ -57,7 +57,7 @@ while IFS= read -r md; do
   [ -n "$md" ] || continue
   status=$(spec_status "$md")
   case "$(basename "$md"):${status:-}" in
-    shape.md:Shaped) ;;
+    shape.md:Shaped|shape.md:Done) ;;
     shape.md:*) continue ;;
     *:Refined|*:Built|*:Shipped) ;;
     *) continue ;;
