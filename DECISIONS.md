@@ -1761,3 +1761,10 @@ Why: the verifier never sees the failing case, so it needs the size to work out 
 Rejected: no quote (the verifier spends its turns searching for the size), the failing case (a verifier shown the reasoning agrees with it).
 Source: specs/scale-lens.md
 Status: active
+
+## D200 · 2026-11-30 · Read and guessed marks show only in the /review report; the verifier, the spec and the PR body never get them
+
+Why: the verifier already rejects a step that it did not read (finding-verifier.md:118), and a verifier shown the reviewer's steps agrees with them; the user is the one reader who cannot check each step alone.
+Rejected: a GUESSED field sent to the verifier (it breaks the blind rule and can make the verifier agree), marks in the PR body (a longer body for a reader who did not run the review), dropping the slice (the user still cannot tell a read step from a guess).
+Source: specs/claim-tags.md
+Status: active

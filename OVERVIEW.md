@@ -1,6 +1,6 @@
 # dzafran-claude-plugins
 
-**Status:** Active · **Release:** v2.8.0 · **Updated:** 2026-11-30 by /ship scale-lens
+**Status:** Active · **Release:** v2.8.0 · **Updated:** 2026-11-30 by /ship claim-tags
 
 A personal Claude Code plugin marketplace with one plugin, zuko: a delivery workflow
 that takes a rough idea to a shipped vertical slice. Used by its author across personal
@@ -116,6 +116,7 @@ projects.
 | goal-check | Shipped | /ship asks you to tick each Done when point with its proof, and writes which slice still owes the rest. The PR body shows each scenario with its test, and /status counts the points met |
 | target-wrappers | Shipped | During a live pentest, the target guard judges each curl, wget, httpie and nc that bash runs, and blocks the other network tools and the commands it cannot read |
 | scale-lens | Shipped | /review flags code that breaks at the size the spec names: one query for each item, a race between two runs, and state that only grows |
+| claim-tags | Shipped | Each step of a /review finding's failing case says whether the reviewer read it or guessed it, so you know which steps to check |
 
 ## More
 

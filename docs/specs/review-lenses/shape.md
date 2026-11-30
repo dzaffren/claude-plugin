@@ -31,7 +31,7 @@ Done when:
 2. **A clean PR stays clean.** Each clean twin gets no finding and no smell.
    Owed by smell-list.
 3. **You know what to check.** Each confirmed finding marks every step read or guessed.
-   Owed by claim-tags.
+   Met 2026-11-30 by claim-tags: in the seeded run each of the 5 surviving findings printed its steps marked read or guessed, all 16 read marks named a line the reviewer saw, and test-e2e-claim-tags.sh passes 21 of 21.
 
 ## Problem
 
@@ -67,7 +67,7 @@ flowchart LR
 | # | Slice | Completes | What ships | Why this order |
 |---|-------|-----------|-----------|----------------|
 | 1 | scale-lens | 1, 2 | The reviewer gets a sixth lens. It reports one query or call for each item in a loop, a check-then-write step that two runs can race through, and a list or table that only grows. Each finding names the size where the code breaks, against the spec's Load row. A seeded repo has the three planted problems and a clean twin. | It catches a new kind of bug on its own. Slices 2 and 3 use its seeded repo. |
-| 2 | claim-tags | 3 | Each finding marks each step of its failing case as read, which means the reviewer opened that line, or guessed, which means the reviewer worked it out. The verifier checks the guessed steps first. It rejects the finding when a guessed step does not hold. | It helps the verifier on every lens. The scale findings from slice 1 are its first test. |
+| 2 | claim-tags | 3 | In the `/review` report, each step of a finding's failing case is marked read, which means the reviewer opened that line in this review, or guessed. The marks are for the user, to show what to check by hand. The verifier stays blind and never sees them (O8). | The scale findings from slice 1 are its first test. |
 | 3 | smell-list | 1, 2 | The reviewer also lists code smells, such as a long function or copied logic, as "possible X" under a "Worth a look" part of the report. The list never blocks `/ship`. A written rule of the repo always wins over a smell. | It has the lowest risk, because it never blocks. After slice 2, each smell carries its marks. |
 | 4 | pr-feedback | none | `/ship` reads the comments on its PR. It checks each comment against the code before it changes anything. When it does not agree with a comment, it gives the reason. | It works in a different stage, and no other slice needs it. |
 
@@ -91,6 +91,7 @@ flowchart LR
 | O5 | Does a verifier check each smell before the user sees it? | question | shape | user | Handed to smell-list | — |
 | O6 | Does zuko post its PR reply itself or draft it, and do bot comments count? | question | shape | user | Handed to pr-feedback | — |
 | O7 | What does the scale lens do when there is no spec, or no Load row? | question | shape | user | Handed to scale-lens | — |
+| O8 | Does the verifier see the read and guessed marks? | question | spec claim-tags p1 | user | Resolved | No. The verifier never sees the reviewer's steps, and it already rejects a step that it did not read. The marks show only in the report, for the user. Decided 2026-11-30. |
 
 ## Glossary
 
