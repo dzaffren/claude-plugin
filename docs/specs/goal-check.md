@@ -241,7 +241,7 @@ When the last point is met, the stop after the push says `refund-export is done:
 
 `goal.py`, from idea-goal, gains a `points` command that works out each point's state from the shape and the slice specs. `/ship` and `/status` call it, so the "owed until every slice ships" rule lives in code, not in prompt text. `pr_body.py render` adds the Scenarios table from the spec's Test plan. Claude writes the lines under each point after the user answers.
 
-Relies on: the Stop hooks judge only the docs this work touched (D35), every unknown is asked in the question prompt (D39), `/ship` builds the PR body from the spec (D46, in part), one `pr_body.py` reads the spec for the gate and the body (D50), the goal check on new docs and the Completes format (D181, D183), cto-brief's stops (D184), and the entries drafted below (D188, D189).
+Relies on: the Stop hooks judge only the docs this work touched (D35), every unknown is asked in the question prompt (D39), `/ship` builds the PR body from the spec (D46, in part), one `pr_body.py` reads the spec for the gate and the body (D50), the goal check on new docs and the Completes format (D183, D185), cto-brief's stops (D186), and the entries drafted below (D190, D191).
 
 ```mermaid
 flowchart TB
@@ -352,24 +352,11 @@ The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
 | A slice is renamed in the shape, but its spec keeps the old name. `goal.py` then finds no spec. | `points` prints `owed` with the name it could not find. `/status` shows it. |
 | The PR body grows past one screen, because the table is not counted. | Each row is one scenario, and a slice has five or fewer (the slice test). |
 | `goal.py` and the Completes format come from idea-goal, which is not built yet. | This branch starts from `feat/story-flow`, and builds after the four slices before it merge. |
-| The numbers of the two decisions below assume that the slices before it record their entries first (D188, D189). | `/build` takes the next free numbers, and edits the spec to match. |
+| The numbers of the two decisions below assume that the slices before it record their entries first (D190, D191). | `/build` takes the next free numbers, and edits the spec to match. |
 
 ### Decisions to record
 
-## D188 · 2026-11-28 · /ship proposes each Done when tick with its proof, the user confirms it, and a script works out which points are owed
-
-Why: the user lost track of whether a slice met the goal (goal-thread shape O28). The user confirms each tick, so no point is marked met by Claude alone (shape O10). A point stays owed until every slice that lists it has shipped (O2), and a no names the slice that owes it now (O3). A script gives `/ship` and `/status` the same answer.
-Rejected: a tick written without the user (shape O10), a point met when its first slice ships (O2), a no that stops the push (O3), the owed rule as prompt text only (two stages would drift apart), a separate Goal check table (a second place to look, O1).
-Source: specs/goal-check.md
-Status: active
-
-## D189 · 2026-11-28 · /ship builds the PR body from the spec: Your call, then Review, then a Scenarios table, then what ships; the 300-word count leaves the table out
-
-Why: the board used to show each scenario next to its test, and the user asked for that table in the PR body (shape O20, D169). A table reads at a glance, so the word count stays on the prose (O6). The rest is kept from the earlier rule: Your call and Review come word for word from the spec, so the body is the same after a new session, and the prose from Review down stays at 300 words or fewer.
-Rejected: no table, as the earlier PR body rule said (shape O20 asks for it, O6), the table inside the 300 words (What ships and Verify by hand get cut, O6), the table in the spec's Review section only (the PR's reader does not see it, O6).
-Supersedes: D46
-Source: specs/goal-check.md
-Status: active
+Recorded as D190 and D191.
 
 ## Open items
 
