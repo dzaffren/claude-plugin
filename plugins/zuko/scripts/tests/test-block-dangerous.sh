@@ -1406,6 +1406,27 @@ stdin_blocked '^Blocked: force push rewrites shared history' "a \$\$ before a qu
 stdin_blocked '^Blocked: recursive delete of a top-level or home path' "a \$\$ before a quote" \
   "echo \$\$'\\' ; rm -rf \"\$HOME\" ; echo '\\'"
 
+# A script path names the fd the shell reads, in any spelling: /dev//stdin,
+# /dev/fd/3, /proc/self/fd/0. A < from such a path copies that fd, as <&3
+# does, in the order bash applies them.
+stdin_blocked '^Blocked: force push rewrites shared history' 'a script read from an fd path' \
+  "bash /dev/fd/3 3<<<'git push --force origin main'" \
+  "source /dev/fd/3 3<<<'git push --force origin main'" \
+  "bash /dev//stdin <<<'git push --force origin main'" \
+  "bash 3<<<'git push --force origin main' < /dev/fd/3" \
+  "bash 3<<<'git push --force origin main' <&3"
+stdin_blocked "could not be checked: (bash|source) reads its commands from another program's output" \
+  'a script from an fd path the guard cannot read' \
+  "echo 'git push --force origin main' | bash /dev//stdin" \
+  "echo 'git push --force origin main' | bash /dev/./fd/0" \
+  "echo 'git push --force origin main' | bash < /dev/stdin" \
+  "bash < /dev/fd/3 3<<<'git push --force origin main'" "bash /dev/fd/3" \
+  "echo 'git push --force origin main' | source /proc/self/fd/0"
+for form in "bash /dev/fd/3 3<<<'ls docs'" "bash 3<<<'ls docs' <&3"; do
+  run_hook "$form" "$onfeat"
+  expect_exit 0 "$hook_status" "stdin-git: a safe fd form passes, $(printf '%q' "$form")"
+done
+
 # A $'...' word is read with bash's escapes, and $"..." as "..." (D208). Each
 # form passed the guard on 2026-11-30 (v2.8.0 N4).
 stdin_blocked '^Blocked: force push rewrites shared history' "a \$'...' force push" \

@@ -52,6 +52,7 @@ Exit 4 when it is over the length limit.
 import fnmatch
 import importlib.util
 import os
+import posixpath
 import re
 import shlex
 import subprocess
@@ -218,8 +219,10 @@ heredoc_bodies = {}
 # A `$( )` or backtick: bash runs it and puts what it prints in the text.
 SUBSTITUTION = re.compile(r"\$\(|`")
 
-# A script path that is stdin itself.
-STDIN_PATHS = {"/dev/stdin", "/proc/self/fd/0", "/dev/fd/0"}
+# The paths that name an fd: /dev/stdin, /dev/stdout and /dev/stderr, and
+# /dev/fd/N or /proc/<pid or self>/fd/N.
+FD_NAMES = {"/dev/stdin": 0, "/dev/stdout": 1, "/dev/stderr": 2}
+FD_PATH = re.compile(r"^/(?:dev/fd|proc/(?:self|\d+)/fd)/(\d+)$")
 
 # Why a shell's script cannot be read, with the shell's name. It has no ": ",
 # because block-dangerous.sh prints only the part after the last one.
@@ -781,23 +784,40 @@ def shell_string(args):
     return rest[0] if has_c and rest else None
 
 
-def reads_stdin(args):
-    """True when a shell takes its commands from stdin: with -s, with no -c
-    string and no script file, or with /dev/stdin as the script."""
+def path_fd(word):
+    """The fd that a path names, in any spelling: 0 for /dev//stdin, 3 for
+    /dev/./fd/3. None for any other word."""
+    if not word.startswith("/"):
+        return None
+    path = posixpath.normpath(re.sub(r"/+", "/", word))
+    match = FD_PATH.match(path)
+    return int(match.group(1)) if match else FD_NAMES.get(path)
+
+
+def script_fd(args):
+    """The fd a shell reads its commands from: 0 with -s, or with no -c string
+    and no script file, else the fd its script path names, such as
+    /dev/stdin or /dev/fd/3. None for a -c string or a script file."""
     if shell_string(args) is not None:
-        return False
+        return None
     rest = list(args)
     while rest:
         word = rest.pop(0)
         if word in ("--", "-"):
             break
         if not word.startswith(("-", "+")):
-            return word in STDIN_PATHS
+            return path_fd(word)
         if re.match(r"^-[A-Za-z]*s[A-Za-z]*$", word):
-            return True
+            return 0
         if takes_shell_value(word) and rest:
             rest.pop(0)
-    return not rest or rest[0] in STDIN_PATHS
+    return path_fd(rest[0]) if rest else 0
+
+
+def reads_stdin(args):
+    """True when a shell takes its commands from stdin or another fd, not
+    from a -c string or a script file."""
+    return script_fd(args) is not None
 
 
 def takes_shell_value(option):
@@ -820,46 +840,50 @@ def script_word(args):
 
 
 def stdin_shell(words):
-    """The name of the shell in this command that runs its stdin (D207), or
-    of `source` or `.` at its start that does, else None. A `<( )` as the
-    script is another program's output, and is refused."""
+    """The name of the shell in this command that runs its commands from an
+    fd (D207), or of `source` or `.` at its start that does, with that fd.
+    None when there is none. A `<( )` as the script is another program's
+    output, and is refused."""
     for at, word in enumerate(words):
         args = words[at + 1:]
         name = os.path.basename(word)
         if name in SHELLS and shell_string(args) is None:
             if script_word(args) == "<(":
                 raise ValueError(UNREADABLE_SCRIPT % name)
-            if reads_stdin(args) and not {"--version", "--help"} & set(args):
-                return name
+            fd = script_fd(args)
+            if fd is not None and not {"--version", "--help"} & set(args):
+                return name, fd
         elif (word in ("source", ".")
               and all(lead in EVAL_LEADS or ASSIGNMENT.match(lead) for lead in words[:at])):
             if args[:1] == ["<("]:
                 raise ValueError(UNREADABLE_SCRIPT % word)
-            return word if not args or args[0] in STDIN_PATHS else None
+            fd = path_fd(args[0]) if args else 0
+            return None if fd is None else (word, fd)
     return None
 
 
 def stdin_scripts(tokens):
-    """The text that each shell runs from its stdin, as a command (D206): a
-    heredoc body or a here-string. A script file after `<` is not read, as
-    `bash script.sh` is not. Any other stdin, such as a pipe, `< <( )`, `<&3`,
-    or a here-string or unquoted heredoc that holds a `$( )` or backtick, is
-    another program's output, and is refused. A redirection with an fd number
-    other than 0, as in `2>&1` or `3<<<x`, is not stdin."""
+    """The text that each shell runs from its stdin, or from the fd its script
+    path names, as a command (D206): a heredoc body or a here-string. A script
+    file after `<` is not read, as `bash script.sh` is not. Any other input,
+    such as a pipe, `< <( )`, or a here-string or unquoted heredoc that holds
+    a `$( )` or backtick, is another program's output, and is refused. Each
+    redirection sets the fd its number names, 0 by default, and `<&3` or
+    `< /dev/fd/3` copies fd 3 as it stands, in the order bash applies them."""
     found = []
     command = []
     for token in tokens + ["\n"]:
         if not is_separator(token):
             command.append(token)
             continue
-        words, stdin, at = [], (None, None), 0
+        words, fds, at = [], {}, 0
         while at < len(command):
-            fd = None
+            fd = 0
             if command[at].isdigit() and is_redirection(command[at + 1] if at + 1 < len(command) else ""):
-                fd, at = command[at], at + 1
+                fd, at = int(command[at]), at + 1
             word = command[at]
             if word.startswith("<") and word != "<(" and not is_redirection(word):
-                stdin = ("<(", word)    # a `<<<` that shlex glued to a backtick
+                fds[fd] = ("<(", word)  # a `<<<` that shlex glued to a backtick
                 break
             if not is_redirection(word):
                 words.append(word)
@@ -867,15 +891,19 @@ def stdin_scripts(tokens):
                 continue
             target = command[at + 1] if at + 1 < len(command) else ""
             at += 2
-            if fd in (None, "0") and word.startswith("<"):
-                stdin = (word, target)
+            if word == "<&" or (word == "<" and path_fd(target) is not None):
+                source = path_fd(target) if word == "<" else int(target) if target.isdigit() else None
+                fds[fd] = fds.get(source, (None, None))
+            elif word.startswith("<"):
+                fds[fd] = (word, target)
             if target == "<(":
                 break                   # the words after it are the substitution's
         command = []
-        name = stdin_shell(words)
-        if name is None:
+        reader = stdin_shell(words)
+        if reader is None:
             continue
-        kind, target = stdin
+        name, fd = reader
+        kind, target = fds.get(fd, (None, None))
         if kind == "<<<" and target and not target.endswith("$") and not SUBSTITUTION.search(target):
             found.append(target)
         elif kind == "<<" and target in heredoc_bodies:
