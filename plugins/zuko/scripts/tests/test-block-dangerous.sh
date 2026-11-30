@@ -1262,6 +1262,11 @@ rm_blocked 'a ${HOME...} form' 'rm -rf ${HOME:-x}' 'rm -rf ${HOME:?}' 'rm -rf ${
 rm_blocked 'a brace that makes a protected path' 'rm -rf {/,}' 'rm -rf $HOME/{.,}*' \
   'rm -rf {/usr,/tmp/x}' 'rm -rf /tmp/x{,/../..}' 'rm -rf {/tmp/a,{/,/b}}'
 
+# A glob before the last part is protected when it can match home, Users or
+# a drive letter, with case ignored (D196).
+rm_blocked 'a middle glob that can match home or Users' 'rm -rf /h*/someuser' 'rm -rf /*/jane' \
+  'rm -rf /c/U*/jane' 'rm -rf /?/users/jane' 'rm -rf /[Hh]ome/jane'
+
 # A brace that makes more than 256 words is a command the guard cannot check.
 run_hook 'rm -rf /tmp/zuko-{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}{0,1}' "$repo"
 expect_exit 2 "$hook_status" "rm-forms: a brace of 512 words is blocked"

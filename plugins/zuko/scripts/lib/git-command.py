@@ -44,6 +44,7 @@ the reason on stderr. bash still runs the lines before an unclosed quote, and an
 unclosed heredoc to the end of the text, so the caller must block it (D52).
 Exit 4 when it is over the length limit.
 """
+import fnmatch
 import importlib.util
 import os
 import re
@@ -1109,10 +1110,22 @@ def protected_path(word):
             return True                      # above the home dir
     if home:
         return not folded
-    lower = [part.lower() for part in folded]
     return (len(folded) <= 1
-            or (len(folded) == 2 and lower[0] in ("home", "users"))
-            or (len(folded) == 3 and len(folded[0]) == 1 and lower[1] == "users"))
+            or (len(folded) == 2 and could_be(folded[0], ("home", "users")))
+            or (len(folded) == 3 and (len(folded[0]) == 1 or could_be(folded[0], DRIVES))
+                and could_be(folded[1], ("users",))))
+
+
+DRIVES = tuple("abcdefghijklmnopqrstuvwxyz")
+
+
+def could_be(part, names):
+    """True when part, with case ignored, is one of names, or is a glob that
+    can match one (D196): /h*/jane can be /home/jane."""
+    part = part.lower()
+    if not any(char in part for char in "*?["):
+        return part in names
+    return any(fnmatch.fnmatchcase(name, part) for name in names)
 
 
 BRACE_WORDS = 256
