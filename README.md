@@ -287,6 +287,7 @@ projects.
 - /review flags code that breaks at the size the spec names: one query for each item, a race between two runs, and state that only grows
 - Each step of a /review finding's failing case says whether the reviewer read it or guessed it, so you know which steps to check
 - /review lists up to five verified code smells under Worth a look; they never block /ship and are never fixed
+- A seeded repo pair proves that /review confirms a real feature envy and stays quiet on its clean twin
 - The rm guard blocks a recursive delete of the home folder or / written as `${HOME:?}`, a brace such as `{/,}`, or a middle glob such as `/h*/someuser`
 
 ## Docs

@@ -1,6 +1,6 @@
 # Envy proof
 
-**Version:** v1 · **Status:** Built · **Type:** Technical · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Shipped · **Type:** Technical · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/review-lenses/shape.md
 **Depends on:** `smell-list`, because this slice reuses its fixture and its feature envy test
@@ -9,19 +9,18 @@ A seeded repo pair gets a real feature envy and its clean twin. One headless `/r
 
 ## Brief
 
-_Updated 2026-11-30 by /review envy-proof._
+_Updated 2026-11-30 by /ship envy-proof._
 
 **Where we are**
 
-- The review found 2 raw findings; 1 survived and is fixed in `8258296`.
-- The fix is to the new lesson's `diff -r` command, which compared nothing when several zuko versions are cached.
-- The suite gives 4967 passed and the same 6 `node` failures (O6).
+- envy-proof is Shipped: the `envy` and `envy-clean` repos prove that `/review` confirms a real feature envy and reports nothing on its clean twin.
+- The review fixed one bug, in the new lesson's `diff -r` command.
 
 **Your call**
 
-- None from this review. The two choices from `/build` still stand (O6, O7).
+- None.
 
-**Next:** `/ship envy-proof`
+**Next:** review-lenses has no slice left to build; pr-feedback is parked.
 
 ## Goal
 

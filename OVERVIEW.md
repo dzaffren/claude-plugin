@@ -1,6 +1,6 @@
 # dzafran-claude-plugins
 
-**Status:** Active · **Release:** v2.8.0 · **Updated:** 2026-11-30 by /ship smell-list
+**Status:** Active · **Release:** v2.8.0 · **Updated:** 2026-11-30 by /ship envy-proof
 
 A personal Claude Code plugin marketplace with one plugin, zuko: a delivery workflow
 that takes a rough idea to a shipped vertical slice. Used by its author across personal
@@ -118,6 +118,7 @@ projects.
 | scale-lens | Shipped | /review flags code that breaks at the size the spec names: one query for each item, a race between two runs, and state that only grows |
 | claim-tags | Shipped | Each step of a /review finding's failing case says whether the reviewer read it or guessed it, so you know which steps to check |
 | smell-list | Shipped | /review lists up to five verified code smells under Worth a look; they never block /ship and are never fixed |
+| envy-proof | Shipped | A seeded repo pair proves that /review confirms a real feature envy and stays quiet on its clean twin |
 | rm-home-forms | Shipped | The rm guard blocks a recursive delete of the home folder or / written as `${HOME:?}`, a brace such as `{/,}`, or a middle glob such as `/h*/someuser` |
 
 ## More
