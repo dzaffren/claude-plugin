@@ -1084,11 +1084,12 @@ def invocations(tokens, program="git", walk=subcommand_args):
 
 def protected_path(word):
     """True when a recursive rm of `word` deletes /, a path one level under /,
-    or a home dir (D158). `~`, `~NAME`, `$HOME` and `${HOME}` are a home dir.
+    or a home dir (D158). `~`, `~NAME`, `$HOME`, and `${HOME` then `}` or an
+    operator, as in `${HOME:-x}` or `${HOME%/}`, are a home dir (D195).
     `//`, `.` and `..` fold as the kernel reads them. A last part that is all
     glob after its leading dots, as in `*` or `.*`, can match every name, so
     its parent is judged. A relative path or another variable is not judged."""
-    home = re.match(r"(~[^/]*|\$HOME|\$\{HOME\})(/|$)", word)
+    home = re.match(r"(~[^/]*|\$HOME|\$\{HOME(?:[:#%/^,@+=?-][^}]*)?\})(/|$)", word)
     if home:
         rest = word[home.end(1):]
     elif word.startswith("/"):

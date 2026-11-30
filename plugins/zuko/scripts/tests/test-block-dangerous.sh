@@ -1253,6 +1253,11 @@ rm_blocked 'a protected path' 'rm -rf "$HOME"' 'rm -rf $HOME' 'rm -rf ${HOME}/' 
   'rm -rf /Users/jane' 'rm -rf /root' 'rm -rf /c/Users/jane' 'sudo rm -rf /usr/' \
   '/bin/rm -rf /usr/' 'bash -c "rm -rf /usr/"'
 
+# rm-home-forms: every ${HOME...} form is the home dir (D195). Each one passed
+# the guard on 2026-11-30 (v2.8.0 pentest P1, S5).
+rm_blocked 'a ${HOME...} form' 'rm -rf ${HOME:-x}' 'rm -rf ${HOME:?}' 'rm -rf ${HOME%/}' \
+  'rm -rf "${HOME:-/tmp}"/'
+
 # A last part that is all glob can match every name, so its parent is judged.
 rm_blocked 'a glob that empties a protected path' 'rm -rf /usr/*' 'rm -rf /*' 'rm -rf /u*' \
   'rm -rf /home/*' 'rm -rf ~/*' 'rm -rf "$HOME"/*' 'rm -rf /tmp/*'
