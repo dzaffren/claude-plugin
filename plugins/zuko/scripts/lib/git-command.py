@@ -1086,7 +1086,7 @@ def invocations(tokens, program="git", walk=subcommand_args):
 def home_start(word):
     """The length of the home-dir start of word, or 0: `~`, `~NAME`, `$HOME`,
     or `${HOME` then `}` or an operator, up to its own `}`, so that a default
-    with braces, as in `${HOME:-${TMPDIR}}`, stays inside (D195). The start
+    with braces, as in `${HOME:-${TMPDIR}}`, stays inside (D200). The start
     must end the word or come before a `/`."""
     match = re.match(r"~[^/]*|\$HOME", word)
     end = match.end() if match else 0
@@ -1103,7 +1103,7 @@ def home_start(word):
 def protected_path(word):
     """True when a recursive rm of `word` deletes /, a path one level under /,
     or a home dir (D158). `~`, `~NAME`, `$HOME`, and `${HOME` then `}` or an
-    operator, as in `${HOME:-x}` or `${HOME%/}`, are a home dir (D195).
+    operator, as in `${HOME:-x}` or `${HOME%/}`, are a home dir (D200).
     `//`, `.` and `..` fold as the kernel reads them. A last part that is all
     glob after its leading dots, as in `*` or `.*`, can match every name, so
     its parent is judged. A relative path or another variable is not judged."""
@@ -1141,7 +1141,7 @@ BRACKET = re.compile(r"\[[!^]?\]?(?:\[:[a-z]+:\]|[^\]])*\]")
 
 def could_be(part, names):
     """True when part, with case ignored, is one of names, or is a glob that
-    can match one (D196): /h*/jane can be /home/jane. A bash bracket, such as
+    can match one (D201): /h*/jane can be /home/jane. A bash bracket, such as
     [^x], [!A-Z] or [[:alpha:]], is read as any one character, because
     fnmatch reads [^x] as ^ or x and knows no class."""
     if not any(char in part for char in "*?["):
@@ -1154,7 +1154,7 @@ BRACE_WORDS = 256
 
 
 def expansions(word):
-    """The words that bash's brace expansion makes of word (D196): a `{...}`
+    """The words that bash's brace expansion makes of word (D201): a `{...}`
     with a comma at its own depth makes one word for each part, nested braces
     too, and a sequence such as `{h..h}` or `{1..3}` makes one word for each
     step. Any other brace, as in `{}`, and the `{` of `${`, stay text. More than BRACE_WORDS words is a ValueError, so the hook blocks the

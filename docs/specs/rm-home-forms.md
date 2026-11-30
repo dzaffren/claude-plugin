@@ -192,7 +192,7 @@ No new file, option or dependency. `fnmatch` is in Python's standard library.
 
 ### Decisions to record
 
-Recorded as D195, D196.
+Recorded as D200, D201.
 
 ## Review
 
