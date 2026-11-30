@@ -1676,3 +1676,17 @@ Why: the user wanted the same brief at the top of each doc (shape O6). The Goal 
 Rejected: the four parts in the file (the goal twice, O2), three `## ` headings (three things to find, O6), the brief after Problem in a shape (shapes and specs then start differently, O5), a prompt rule only (O3).
 Source: specs/cto-brief.md
 Status: active
+
+## D188 · 2026-11-28 · A hard idea is told as one real example in numbered steps, then a Like line and a Where it stops line
+
+Why: the user could not picture designs told in prose, and could answer at once when a question was retold as one real repo (goal-thread shape O15, O28). Two bold labels are easy for the user to spot and for a script to find (O4).
+Rejected: fixed openings such as "Think of" (a second rule to remember, O4), an Analogy subheading (one more heading in each section, O4), a before-and-after storyboard (the user wants one example walked step by step, shape "Not doing").
+Source: specs/story-flow.md
+Status: active
+
+## D189 · 2026-11-28 · The story check reads each Interface and Approach of a new doc after each save and at Stop, and checks only that the parts are there
+
+Why: the shape asks for the check right after the save (shape O35). A new doc is what the other new checks judge, so old specs are never pulled in (O2). Bug fixes get a story too, so the rule has no exception to remember (O3).
+Rejected: a check that each step number is on a diagram arrow (every diagram would need number labels, O1), any section that this work added to an old doc (a second rule for what is new, O2), no check on the short route (O3), a check on terminal replies (a script cannot see a reply, shape "Not doing").
+Source: specs/story-flow.md
+Status: active

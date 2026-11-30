@@ -213,7 +213,7 @@ The Stop hook adds the same findings to its "Spec gate check failed:" list, as `
 
 A new `## Stories` section in `references/voice.md` holds the four parts and when to use them. Every stage already reads `voice.md`, so no skill needs a new pointer for the rule. `goal.py`, from idea-goal, gains a `story` command. plain-words' after-save hook, `check-words.sh`, runs it after each save, and the Stop hook runs it with the goal and brief checks.
 
-Relies on: the Stop hooks judge only the docs this work touched (D35), terminal diagrams are in ASCII (D23), a word check reads each save and runs again at Stop (D178), idea-goal's checks judge only new docs (D181), cto-brief's four parts at each stop (D184), and the entries drafted below (D186, D187).
+Relies on: the Stop hooks judge only the docs this work touched (D35), terminal diagrams are in ASCII (D23), a word check reads each save and runs again at Stop (D178), idea-goal's checks judge only new docs (D183), cto-brief's four parts at each stop (D186), and the entries drafted below (D188, D189).
 
 ```mermaid
 flowchart TB
@@ -325,23 +325,11 @@ The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
 | A forced analogy on a small bug fix reads as filler (O3). | `voice.md` says a small fix gets a small story: two steps and one short analogy. `/review` reads it. |
 | The check sees that the parts are there, not that they are good. | The user judges Done when 4 on the next real idea. |
 | This plan edits `check-words.sh`, which plain-words has not merged yet, and `goal.py` and `brief.md`, which idea-goal and cto-brief have not built yet. | This branch starts from `feat/cto-brief`, and builds after the three slices before it merge. |
-| The numbers of the two decisions below assume that the slices before it record their entries first (D186, D187). | `/build` takes the next free numbers, and edits the spec to match. |
+| The numbers of the two decisions below assume that the slices before it record their entries first (D188, D189). | `/build` takes the next free numbers, and edits the spec to match. |
 
 ### Decisions to record
 
-## D186 · 2026-11-28 · A hard idea is told as one real example in numbered steps, then a Like line and a Where it stops line
-
-Why: the user could not picture designs told in prose, and could answer at once when a question was retold as one real repo (goal-thread shape O15, O28). Two bold labels are easy for the user to spot and for a script to find (O4).
-Rejected: fixed openings such as "Think of" (a second rule to remember, O4), an Analogy subheading (one more heading in each section, O4), a before-and-after storyboard (the user wants one example walked step by step, shape "Not doing").
-Source: specs/story-flow.md
-Status: active
-
-## D187 · 2026-11-28 · The story check reads each Interface and Approach of a new doc after each save and at Stop, and checks only that the parts are there
-
-Why: the shape asks for the check right after the save (shape O35). A new doc is what the other new checks judge, so old specs are never pulled in (O2). Bug fixes get a story too, so the rule has no exception to remember (O3).
-Rejected: a check that each step number is on a diagram arrow (every diagram would need number labels, O1), any section that this work added to an old doc (a second rule for what is new, O2), no check on the short route (O3), a check on terminal replies (a script cannot see a reply, shape "Not doing").
-Source: specs/story-flow.md
-Status: active
+Recorded as D188 and D189.
 
 ## Open items
 
