@@ -1,6 +1,6 @@
 # story-flow
 
-**Version:** v1 · **Status:** Refined · **Type:** Enhancement · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Built · **Type:** Enhancement · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/goal-thread/shape.md
 **Depends on:** `cto-brief` — the stops whose Where we are holds the story; `plain-words` — the after-save check that this slice extends
@@ -9,18 +9,20 @@ A hard idea is told as one real example, walked step by step, then one analogy a
 
 ## Brief
 
-_Updated 2026-11-28 by /spec story-flow pause 3._
+_Updated 2026-11-30 by /build story-flow._
 
 **Where we are**
 
-- Pause 3 is written: the technical plan, with two decisions to record.
-- 4 questions answered, 0 open.
+- Built on `feat/story-flow`: `goal.py story`, the Story check block in `check-words.sh`, the Stop hook findings, and `## Stories` in `voice.md`.
+- 52 unit checks and 10 end-to-end checks pass. The three Node tests fail, as on `main`.
 
 **Your call**
 
-- None. Running `/build story-flow` approves the plan.
+- `## Stories` sits after `## Visuals over prose`, not before `## Tone` (O5). Undo: move the section, and change both order tests.
+- `idea-goal.md` and `cto-brief.md` got stories, so the Stop hook passes on this branch (O6). Undo: revert the commit that adds the stories.
+- The three Node tests stay red (O7). Undo: nothing to undo; run them on a computer with Node.
 
-**Next:** `/build story-flow`, after plain-words, idea-goal and cto-brief merge.
+**Next:** `/review story-flow`
 
 ## Goal
 
@@ -341,6 +343,7 @@ Recorded as D188 and D189.
 | O4  | How is the analogy marked, so that the check can find it? | question | spec p2 | user | Resolved | Two bold labels, `**Like:**` and `**Where it stops:**`, in docs and at stops. 2026-11-28 |
 | O5  | The Changes table put `## Stories` in `voice.md` right before `## Tone`. `test-ste-voice.sh` needs the Keep list right before `## Tone`. | flag | build | user | Decided alone | Chose: put `## Stories` right after `## Visuals over prose`, which is about diagrams too. Other: put it before `## Tone`, and change the order test in `test-ste-voice.sh`. Undo: move the section, and change both order tests. 2026-11-30 |
 | O6  | `idea-goal.md` and `cto-brief.md` are not on main yet, so the story check reads them as new, and the Stop hook failed on this branch. The plan did not name them. | flag | build | user | Decided alone | Chose: add a story to the Interface of each, and turn each "Think of" paragraph in the Approach into a Like line and a Where it stops line. Other: leave the Stop hook red on this branch until both slices merge to main. Undo: revert the commit that adds the stories. 2026-11-30 |
+| O7  | `test-e2e-chrome-lookup`, `test-e2e-node-lookup` and `test-e2e-rendered-drift` fail on this computer, which has no Node. | flag | build | user | Decided alone | Chose: leave them red. They fail the same way on `main` at `7626fb0`. Other: install Node and run them. Undo: nothing to undo; run the three tests on a computer with Node. 2026-11-30 |
 
 ## Glossary
 
