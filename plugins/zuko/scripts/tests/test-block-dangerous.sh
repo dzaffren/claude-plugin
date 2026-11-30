@@ -1371,4 +1371,20 @@ PY" "echo hi | bash -c 'cat'"; do
   expect_exit 0 "$hook_status" "stdin-git: a safe stdin form passes, $(printf '%q' "$form")"
 done
 
+# A $'...' word is read with bash's escapes, and $"..." as "..." (D208). Each
+# form passed the guard on 2026-11-30 (v2.8.0 N4).
+stdin_blocked '^Blocked: force push rewrites shared history' "a \$'...' force push" \
+  "git \$'\\x70ush' --force origin main" "git push \$'--force' origin main" \
+  "git pu\$'\\163'h --force origin main" "git push \$'-\\u0066' origin main" \
+  "bash <<<\$'git push --force origin main'" "git push \$\"--force\" origin main"
+stdin_blocked '^Blocked: committing directly on main' "a \$\"...\" commit on main" \
+  "git \$\"commit\" -m 'fix the export'" "git \$'commit\\0 --dry-run' -m x"
+stdin_blocked '^Blocked: recursive delete of a top-level or home path' "a \$'...' rm path" \
+  "rm -rf \$'/'" "rm -rf \$'\\x2f'" "rm -rf \$'\\057'usr"
+for form in "git commit -m \$'feat: add the export\\n\\nCloses #12'" "echo \"\$'\\x2f'\"" \
+  "rm -rf \"\$'/'\"x"; do
+  run_hook "$form" "$onfeat"
+  expect_exit 0 "$hook_status" "stdin-git: a safe quote form passes, $(printf '%q' "$form")"
+done
+
 rm -rf "$work"

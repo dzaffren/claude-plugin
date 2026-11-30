@@ -20,6 +20,11 @@ the start dir that `--base <dir>`, `--dir` or `--candidate-dirs` names, or
 else this process's working directory. A key whose value the text does not
 show is refused.
 
+So is the script a shell, `source` or `.` runs from stdin (D206): a heredoc
+body or a here-string. A shell that runs any other stdin, such as a pipe or
+a `<( )`, is refused. A `$'...'` word is read with bash's escapes, and
+`$"..."` as `"..."` (D208).
+
 With `--dir <base>`, each line is prefixed with the directory that invocation
 runs in and a tab: `<base>` moved by a `cd` or `pushd` earlier in a plain `&&`
 chain, then by git's own `-C`. The prefix is empty when the text cannot say
@@ -195,6 +200,14 @@ config_base = None
 
 # What read_config found in each directory, so each parse asks git once.
 config_cache = {}
+
+# The one-letter escapes of a `$'...'` word, as bash reads them.
+ANSI_C_ESCAPES = {"a": "\a", "b": "\b", "e": "\x1b", "E": "\x1b", "f": "\f", "n": "\n",
+                  "r": "\r", "t": "\t", "v": "\v", "\\": "\\", "'": "'", '"': '"', "?": "?"}
+
+# The escapes of a `$'...'` word that take a number or a letter: octal, hex,
+# a Unicode code point, and a control character.
+ANSI_C_NUMBER = re.compile(r"[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{1,4}|U[0-9A-Fa-f]{1,8}|c.", re.S)
 
 # The body of each heredoc that strip_heredocs dropped, under the mark that
 # takes the place of its delimiter.
@@ -599,6 +612,38 @@ def ansi_quoted_end(text, index):
     raise ValueError("a $' quote is never closed")
 
 
+def ansi_c_value(body):
+    """The text of a `$'...'` word whose body is `body`, with bash's escapes
+    read. A NUL ends it, as it ends bash's word. An escape bash does not know
+    keeps its backslash."""
+    out = []
+    index = 0
+    while index < len(body):
+        char = body[index]
+        escape = body[index + 1:index + 2]
+        if char != "\\" or not escape:
+            out.append(char)
+            index += 1
+        elif escape in ANSI_C_ESCAPES:
+            out.append(ANSI_C_ESCAPES[escape])
+            index += 2
+        else:
+            match = ANSI_C_NUMBER.match(body, index + 1)
+            if not match:
+                out.append(char)
+                index += 1
+                continue
+            code = match.group(0)
+            if code[0] == "c":
+                out.append(chr(ord(code[1]) & 0x1f))
+            elif code[0] in "xuU":
+                out.append(chr(min(int(code[1:], 16), 0x10FFFF)))
+            else:
+                out.append(chr(int(code, 8) & 0xff))
+            index = match.end()
+    return "".join(out).split("\0")[0]
+
+
 def body_commands(body):
     """The command in each `$( )` and backtick of an unquoted heredoc body,
     with its own heredoc bodies and comments dropped. bash reads quotes there
@@ -640,6 +685,39 @@ def quoted_substitutions(text):
         else:
             index += 1
     return [inner_command(sub) for sub in found]
+
+
+def bash_quotes(command):
+    """`command` with each `$'...'` written as a plain quoted word of its value,
+    and the `$` of each `$"` dropped, outside other quotes (D208). shlex reads
+    `$'\\x70ush'` as `$\\x70ush`, where bash runs `push`."""
+    out = []
+    index = 0
+    while index < len(command):
+        char = command[index]
+        if char == "\\":
+            out.append(command[index:index + 2])
+            index += 2
+        elif command.startswith("$'", index):
+            end = ansi_quoted_end(command, index + 2)
+            out.append("'%s'" % ansi_c_value(command[index + 2:end - 1]).replace("'", "'\\''"))
+            index = end
+        elif command.startswith('$"', index):
+            index += 1
+        elif char == "'":
+            close = command.find("'", index + 1)
+            if close < 0:
+                raise ValueError("unbalanced ' quote")
+            out.append(command[index:close + 1])
+            index = close + 1
+        elif char == '"':
+            end = quoted_end(command, index + 1, [])
+            out.append(command[index:end])
+            index = end
+        else:
+            out.append(char)
+            index += 1
+    return "".join(out)
 
 
 def inner_command(substitution):
@@ -916,12 +994,13 @@ def config_strings(tokens):
 def tokenise(command, depth=0):
     """The words of `command`, then, after a newline token, the words of each
     command nested in it: a `$( )` or backtick in double quotes, the string of
-    a `bash -c`, the words after `eval` (D138), and each git call as its
-    config makes git run it. A newline is a separator, so each caller judges
-    a nested command as one of its own."""
+    a `bash -c`, the words after `eval` (D138), a shell's script on stdin
+    (D206), and each git call as its config makes git run it. A newline is a
+    separator, so each caller judges a nested command as one of its own."""
     command = CONTINUATION.sub("", command)
     if len(command) > MAX_COMMAND_CHARS:
         raise TooLong("the command is over %d characters" % MAX_COMMAND_CHARS)
+    command = within_recursion(bash_quotes, command)
     if depth == 0:
         parse_state["sets"], parse_state["push"] = [], False
     lex = shlex.shlex(command, posix=True, punctuation_chars="();<>|&`\n")
