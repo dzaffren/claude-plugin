@@ -319,3 +319,6 @@ One line per lesson. Loaded into every session in this repo.
 - A judgement-call claim needs the same test in the reviewer and the verifier
   — the verifier never sees the reviewer's text.
   ([detail](finder-and-verifier-share-one-test.md))
+- Work on a slice in its own worktree — another session can switch the main
+  checkout to its branch, and your commit lands there.
+  ([detail](shared-checkout-can-switch-under-you.md))

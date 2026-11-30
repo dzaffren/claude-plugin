@@ -20,6 +20,11 @@ the start dir that `--base <dir>`, `--dir` or `--candidate-dirs` names, or
 else this process's working directory. A key whose value the text does not
 show is refused.
 
+So is the script a shell, `source` or `.` runs from stdin (D207): a heredoc
+body or a here-string. A shell that runs any other stdin, such as a pipe or
+a `<( )`, is refused. A `$'...'` word is read with bash's escapes, and
+`$"..."` as `"..."` (D209).
+
 With `--dir <base>`, each line is prefixed with the directory that invocation
 runs in and a tab: `<base>` moved by a `cd` or `pushd` earlier in a plain `&&`
 chain, then by git's own `-C`. The prefix is empty when the text cannot say
@@ -47,6 +52,7 @@ Exit 4 when it is over the length limit.
 import fnmatch
 import importlib.util
 import os
+import posixpath
 import re
 import shlex
 import subprocess
@@ -127,8 +133,10 @@ SHELL_C = re.compile(r"^-[A-Za-z]*c[A-Za-z]*$")
 EVAL_LEADS = {"command", "builtin", "time", "!", "if", "then", "else", "elif",
               "do", "while", "until", "{"}
 
-# Shell options that take the next word as their value.
-SHELL_OPTIONS_WITH_VALUE = {"-o", "+o", "-O", "+O", "--rcfile", "--init-file"}
+# Shell options that take the next word as their value: --rcfile, and any
+# group with an o or O in it, as bash reads `-euo pipefail` and `-oe pipefail`.
+SHELL_OPTIONS_WITH_VALUE = {"--rcfile", "--init-file"}
+SHELL_O_GROUP = re.compile(r"^[-+][A-Za-z]*[oO][A-Za-z]*$")
 
 # Where bash starts a new word, so that a `#` after one starts a comment. Not
 # `)`: after `$(date)` bash keeps `#x` in the word, and after a subshell's `)`
@@ -196,6 +204,35 @@ config_base = None
 # What read_config found in each directory, so each parse asks git once.
 config_cache = {}
 
+# The one-letter escapes of a `$'...'` word, as bash reads them.
+ANSI_C_ESCAPES = {"a": "\a", "b": "\b", "e": "\x1b", "E": "\x1b", "f": "\f", "n": "\n",
+                  "r": "\r", "t": "\t", "v": "\v", "\\": "\\", "'": "'", '"': '"', "?": "?"}
+
+# The escapes of a `$'...'` word that take a number or a letter: octal, hex,
+# a Unicode code point, and a control character.
+ANSI_C_NUMBER = re.compile(r"[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{1,4}|U[0-9A-Fa-f]{1,8}|c.", re.S)
+
+# The body of each heredoc that strip_heredocs dropped, and whether its
+# delimiter is quoted, under the mark that takes the place of its delimiter.
+heredoc_bodies = {}
+
+# A `$( )` or backtick: bash runs it and puts what it prints in the text.
+SUBSTITUTION = re.compile(r"\$\(|`")
+
+# The paths that name an fd: /dev/stdin, /dev/stdout and /dev/stderr, and
+# /dev/fd/N or /proc/<pid or self>/fd/N.
+FD_NAMES = {"/dev/stdin": 0, "/dev/stdout": 1, "/dev/stderr": 2}
+FD_PATH = re.compile(r"^/(?:dev/fd|proc/(?:self|\d+)/fd)/(\d+)$")
+
+# The fd before a redirection: a number, as in `2>`, or a name that bash gives
+# a new fd, as in `{x}>`.
+FD_WORD = re.compile(r"^(?:\d+|\{[A-Za-z_][A-Za-z0-9_]*\})$")
+
+# Why a shell's script cannot be read, with the shell's name. It has no ": ",
+# because block-dangerous.sh prints only the part after the last one.
+UNREADABLE_SCRIPT = ("%s reads its commands from another program's output; "
+                     "write the commands out, or put them in a file")
+
 # What one parse found across each command nested in it: why the push config
 # can change before git reads it, and whether a push runs. A push that an
 # alias or a `bash -c` runs reads the config that the outer text sets.
@@ -203,8 +240,8 @@ parse_state = {"sets": [], "push": False}
 
 
 def openers_in(line, state):
-    """Heredoc delimiters opened by this line, and where its comment starts
-    (None for no comment). `state` carries the quote, whether the next
+    """Heredoc delimiters opened by this line, each with where its `<<` word
+    starts and ends, and where its comment starts (None for no comment). `state` carries the quote, whether the next
     character starts a word (None when unclear), and whether the walk is lost,
     from one line to the next.
 
@@ -299,7 +336,7 @@ def openers_in(line, state):
                                  % (word or "after <<"))
             if match:
                 delimiters.append((match.group(2), match.group(0).startswith("<<-"),
-                                   bool(match.group(1))))
+                                   bool(match.group(1)), match.start(), match.end()))
                 at = match.end() - 1
                 word_start = False
             else:
@@ -329,6 +366,9 @@ def strip_heredocs(command):
     delimiter is not quoted. The command in each one, with its own heredoc
     bodies and comments dropped, is added at the end as lines of their own,
     so tokenise reads it as a command.
+
+    Each body is kept in `heredoc_bodies` under a mark, and the mark takes the
+    place of its delimiter, so stdin_scripts can read the body a shell gets.
     """
     lines = command.split("\n")
     kept = []
@@ -351,7 +391,8 @@ def strip_heredocs(command):
                 raise ValueError('cannot tell where a heredoc inside "$( )" ends; put the command in a file')
             if body and (line.lstrip("\t") if dash else line) == delimiter:
                 state["inner"].pop(0)
-        for delimiter, dash, quoted in delimiters:
+        marks = []
+        for delimiter, dash, quoted, opens, ends in delimiters:
             # Bodies are never scanned for quotes: an apostrophe in prose is
             # an apostrophe, not the start of a string. The end is the line
             # bash compares: the delimiter alone, or after tabs for `<<-`.
@@ -362,7 +403,13 @@ def strip_heredocs(command):
                 raise ValueError("heredoc %s is never closed" % delimiter)
             if not quoted:
                 found.extend(within_recursion(body_commands, "\n".join(lines[start:index])))
+            mark = "ZUKO_HEREDOC_%d" % len(heredoc_bodies)
+            heredoc_bodies[mark] = ("\n".join(body.lstrip("\t") if dash else body
+                                              for body in lines[start:index]), quoted)
+            marks.append((opens, ends, mark))
             index += 1
+        for opens, ends, mark in reversed(marks):
+            kept[-1] = kept[-1][:opens] + "<< " + mark + kept[-1][ends:]
     if state["quote"]:
         raise ValueError("unbalanced %s quote" % state["quote"])
     return "\n".join(kept + found)
@@ -418,6 +465,8 @@ def substitution_end(text, at):
             index = close + 1
         elif char == '"':
             index = quoted_end(text, index + 1, [])
+        elif text.startswith("$$", index):
+            index += 2                  # the shell's PID: a quote after it is a plain quote
         elif text.startswith("$'", index):
             index = ansi_quoted_end(text, index + 2)
         elif text.startswith("${", index):
@@ -577,6 +626,39 @@ def ansi_quoted_end(text, index):
     raise ValueError("a $' quote is never closed")
 
 
+def ansi_c_value(body):
+    """The text of a `$'...'` word whose body is `body`, with bash's escapes
+    read. A NUL ends it, as it ends bash's word. An escape bash does not know
+    keeps its backslash."""
+    out = []
+    index = 0
+    while index < len(body):
+        char = body[index]
+        escape = body[index + 1:index + 2]
+        if char != "\\" or not escape:
+            out.append(char)
+            index += 1
+        elif escape in ANSI_C_ESCAPES:
+            out.append(ANSI_C_ESCAPES[escape])
+            index += 2
+        else:
+            match = ANSI_C_NUMBER.match(body, index + 1)
+            if not match:
+                out.append(char)
+                index += 1
+                continue
+            code = match.group(0)
+            if code[0] == "c":
+                out.append(chr(ord(code[1]) & 0x1f))
+            elif code[0] in "xuU":
+                point = min(int(code[1:], 16), 0x10FFFF)
+                out.append("\ufffd" if 0xD800 <= point <= 0xDFFF else chr(point))
+            else:
+                out.append(chr(int(code, 8) & 0xff))
+            index = match.end()
+    return "".join(out).split("\0")[0]
+
+
 def body_commands(body):
     """The command in each `$( )` and backtick of an unquoted heredoc body,
     with its own heredoc bodies and comments dropped. bash reads quotes there
@@ -606,6 +688,8 @@ def quoted_substitutions(text):
         char = text[index]
         if char == "\\":
             index += 2
+        elif text.startswith("$$", index):
+            index += 2                  # the shell's PID: a quote after it is a plain quote
         elif text.startswith("$'", index):
             index = ansi_quoted_end(text, index + 2)
         elif char == "'":
@@ -618,6 +702,42 @@ def quoted_substitutions(text):
         else:
             index += 1
     return [inner_command(sub) for sub in found]
+
+
+def bash_quotes(command):
+    """`command` with each `$'...'` written as a plain quoted word of its value,
+    and the `$` of each `$"` dropped, outside other quotes (D209). shlex reads
+    `$'\\x70ush'` as `$\\x70ush`, where bash runs `push`."""
+    out = []
+    index = 0
+    while index < len(command):
+        char = command[index]
+        if char == "\\":
+            out.append(command[index:index + 2])
+            index += 2
+        elif command.startswith("$$", index):
+            out.append("$$")            # the shell's PID: a quote after it is a plain quote
+            index += 2
+        elif command.startswith("$'", index):
+            end = ansi_quoted_end(command, index + 2)
+            out.append("'%s'" % ansi_c_value(command[index + 2:end - 1]).replace("'", "'\\''"))
+            index = end
+        elif command.startswith('$"', index):
+            index += 1
+        elif char == "'":
+            close = command.find("'", index + 1)
+            if close < 0:
+                raise ValueError("unbalanced ' quote")
+            out.append(command[index:close + 1])
+            index = close + 1
+        elif char == '"':
+            end = quoted_end(command, index + 1, [])
+            out.append(command[index:end])
+            index = end
+        else:
+            out.append(char)
+            index += 1
+    return "".join(out)
 
 
 def inner_command(substitution):
@@ -661,11 +781,154 @@ def shell_string(args):
             break
         if word.startswith(("-", "+")):
             has_c = has_c or bool(SHELL_C.match(word))
-            if word in SHELL_OPTIONS_WITH_VALUE and rest:
+            if takes_shell_value(word) and rest:
                 rest.pop(0)
             continue
         return word if has_c else None
     return rest[0] if has_c and rest else None
+
+
+def path_fd(word):
+    """The fd that a path names, in any spelling: 0 for /dev//stdin, 3 for
+    /dev/./fd/3. None for any other word."""
+    if not word.startswith("/"):
+        return None
+    path = posixpath.normpath(re.sub(r"/+", "/", word))
+    match = FD_PATH.match(path)
+    return int(match.group(1)) if match else FD_NAMES.get(path)
+
+
+def script_fd(args):
+    """The fd a shell reads its commands from: 0 with -s, or with no -c string
+    and no script file, else the fd its script path names, such as
+    /dev/stdin or /dev/fd/3. None for a -c string or a script file."""
+    if shell_string(args) is not None:
+        return None
+    rest = list(args)
+    while rest:
+        word = rest.pop(0)
+        if word in ("--", "-"):
+            break
+        if not word.startswith(("-", "+")):
+            return path_fd(word)
+        if re.match(r"^-[A-Za-z]*s[A-Za-z]*$", word):
+            return 0
+        if takes_shell_value(word) and rest:
+            rest.pop(0)
+    return path_fd(rest[0]) if rest else 0
+
+
+def reads_stdin(args):
+    """True when a shell takes its commands from stdin or another fd, not
+    from a -c string or a script file."""
+    return script_fd(args) is not None
+
+
+def takes_shell_value(option):
+    return option in SHELL_OPTIONS_WITH_VALUE or bool(SHELL_O_GROUP.match(option))
+
+
+def script_word(args):
+    """The script a shell runs: its first word that is not an option or an
+    option's value, or None. `--` and `-` end the options."""
+    rest = list(args)
+    while rest:
+        word = rest.pop(0)
+        if word in ("--", "-"):
+            return rest[0] if rest else None
+        if not word.startswith(("-", "+")):
+            return word
+        if takes_shell_value(word) and rest:
+            rest.pop(0)
+    return None
+
+
+def prints_and_exits(args):
+    """True when a shell gets --version or --help as an option: among the long
+    options that come before any short option or `--`."""
+    for word in args:
+        if word in ("--version", "--help"):
+            return True
+        if not word.startswith("--") or word == "--":
+            return False
+    return False
+
+
+def stdin_shell(words):
+    """The name of the shell in this command that runs its commands from an
+    fd (D208), or of `source` or `.` at its start that does, with that fd.
+    None when there is none. A `<( )` as the script is another program's
+    output, and is refused."""
+    for at, word in enumerate(words):
+        args = words[at + 1:]
+        name = os.path.basename(word)
+        if name in SHELLS and shell_string(args) is None:
+            if script_word(args) == "<(":
+                raise ValueError(UNREADABLE_SCRIPT % name)
+            fd = script_fd(args)
+            if fd is not None and not prints_and_exits(args):
+                return name, fd
+        elif (word in ("source", ".")
+              and all(lead in EVAL_LEADS or ASSIGNMENT.match(lead) for lead in words[:at])):
+            if args[:1] == ["<("]:
+                raise ValueError(UNREADABLE_SCRIPT % word)
+            fd = path_fd(args[0]) if args else 0
+            return None if fd is None else (word, fd)
+    return None
+
+
+def stdin_scripts(tokens):
+    """The text that each shell runs from its stdin, or from the fd its script
+    path names, as a command (D207): a heredoc body or a here-string. A script
+    file after `<` is not read, as `bash script.sh` is not. Any other input,
+    such as a pipe, `< <( )`, or a here-string or unquoted heredoc that holds
+    a `$( )` or backtick, is another program's output, and is refused. Each
+    redirection sets the fd its number names, 0 by default, and `<&3` or
+    `< /dev/fd/3` copies fd 3 as it stands, in the order bash applies them."""
+    found = []
+    command = []
+    for token in tokens + ["\n"]:
+        if not is_separator(token):
+            command.append(token)
+            continue
+        words, fds, at = [], {}, 0
+        while at < len(command):
+            fd = 0
+            if FD_WORD.match(command[at]) and is_redirection(command[at + 1] if at + 1 < len(command) else ""):
+                fd, at = int(command[at]) if command[at].isdigit() else command[at], at + 1
+            word = command[at]
+            if word.startswith("<") and word != "<(" and not is_redirection(word):
+                fds[fd] = ("<(", word)  # a `<<<` that shlex glued to a backtick
+                break
+            if not is_redirection(word):
+                words.append(word)
+                at += 1
+                continue
+            target = command[at + 1] if at + 1 < len(command) else ""
+            at += 2
+            if word == "<&" or (word == "<" and path_fd(target) is not None):
+                source = path_fd(target) if word == "<" else int(target) if target.isdigit() else None
+                fds[fd] = fds.get(source, (None, None))
+            elif word.startswith("<"):
+                fds[fd] = (word, target)
+            if target == "<(":
+                break                   # the words after it are the substitution's
+        command = []
+        reader = stdin_shell(words)
+        if reader is None:
+            continue
+        name, fd = reader
+        kind, target = fds.get(fd, (None, None))
+        if kind == "<<<" and target and not target.endswith("$") and not SUBSTITUTION.search(target):
+            found.append(target)
+        elif kind == "<<" and target in heredoc_bodies:
+            body, quoted = heredoc_bodies[target]
+            if not quoted and SUBSTITUTION.search(body):
+                raise ValueError(UNREADABLE_SCRIPT % name)
+            found.append(body)
+        elif kind != "<" or target == "<(":
+            raise ValueError(UNREADABLE_SCRIPT % name)
+    return found
 
 
 def read_config(directory):
@@ -819,12 +1082,13 @@ def config_strings(tokens):
 def tokenise(command, depth=0):
     """The words of `command`, then, after a newline token, the words of each
     command nested in it: a `$( )` or backtick in double quotes, the string of
-    a `bash -c`, the words after `eval` (D138), and each git call as its
-    config makes git run it. A newline is a separator, so each caller judges
-    a nested command as one of its own."""
+    a `bash -c`, the words after `eval` (D138), a shell's script on stdin
+    (D207), and each git call as its config makes git run it. A newline is a
+    separator, so each caller judges a nested command as one of its own."""
     command = CONTINUATION.sub("", command)
     if len(command) > MAX_COMMAND_CHARS:
         raise TooLong("the command is over %d characters" % MAX_COMMAND_CHARS)
+    command = within_recursion(bash_quotes, command)
     if depth == 0:
         parse_state["sets"], parse_state["push"] = [], False
     lex = shlex.shlex(command, posix=True, punctuation_chars="();<>|&`\n")
@@ -833,7 +1097,8 @@ def tokenise(command, depth=0):
     lex.commenters = ""                  # strip_heredocs drops comments, as bash reads them
     tokens = list(lex)
     expanded, pushed = config_strings(tokens)
-    nested = within_recursion(quoted_substitutions, command) + shell_strings(tokens) + expanded
+    nested = (within_recursion(quoted_substitutions, command) + shell_strings(tokens)
+              + stdin_scripts(tokens) + expanded)
     if nested and depth >= MAX_NESTING:
         raise ValueError("commands nested more than %d deep; put the inner command in a file" % MAX_NESTING)
     for inner in nested:

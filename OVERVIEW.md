@@ -1,6 +1,6 @@
 # dzafran-claude-plugins
 
-**Status:** Active · **Release:** v2.8.0 · **Updated:** 2026-11-30 by /ship envy-proof
+**Status:** Active · **Release:** v2.8.0 · **Updated:** 2026-11-30 by /ship stdin-git
 
 A personal Claude Code plugin marketplace with one plugin, zuko: a delivery workflow
 that takes a rough idea to a shipped vertical slice. Used by its author across personal
@@ -119,6 +119,7 @@ projects.
 | claim-tags | Shipped | Each step of a /review finding's failing case says whether the reviewer read it or guessed it, so you know which steps to check |
 | smell-list | Shipped | /review lists up to five verified code smells under Worth a look; they never block /ship and are never fixed |
 | envy-proof | Shipped | A seeded repo pair proves that /review confirms a real feature envy and stays quiet on its clean twin |
+| stdin-git | Shipped | The git and rm guards read a command that a shell gets on stdin, refuse a shell that runs another program's output, and read `$'...'` words as bash does |
 | rm-home-forms | Shipped | The rm guard blocks a recursive delete of the home folder or / written as `${HOME:?}`, a brace such as `{/,}`, or a middle glob such as `/h*/someuser` |
 
 ## More
