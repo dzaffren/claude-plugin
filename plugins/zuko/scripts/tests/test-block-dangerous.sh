@@ -1291,7 +1291,8 @@ expect_match '^Blocked: recursive delete of a top-level or home path\.' "$hook_e
 
 for form in 'rm -rf /tmp/zuko-x' 'rm -rf build' 'rm -rf "$work"' 'rm -rf "$HOME/projects/shop/dist"' \
   'rm -rf /home/jane/projects/shop/node_modules' 'rm -f /usr' 'echo "rm -rf /"' 'rm -rf /tmp/zuko-*' \
-  'rm -rf build 2>/dev/null' 'find . -name dist -exec rm -rf {} +'; do
+  'rm -rf build 2>/dev/null' 'find . -name dist -exec rm -rf {} +' 'rm -rf ./build/{1,2}' \
+  'rm -rf /tmp/zuko-{1,2}' 'rm -rf /tmp*/build' 'rm -rf ${HOMEDIR}/x' 'rm -rf /var/*/cache'; do
   run_hook "$form" "$repo"
   expect_exit 0 "$hook_status" "rm-forms: a delete under a protected path passes, $(printf '%q' "$form")"
 done
