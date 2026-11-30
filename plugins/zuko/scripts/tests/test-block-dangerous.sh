@@ -1267,6 +1267,11 @@ rm_blocked 'a nested ${HOME...} default' 'rm -rf ${HOME:-${TMPDIR}}' \
 rm_blocked 'a brace that makes a protected path' 'rm -rf {/,}' 'rm -rf $HOME/{.,}*' \
   'rm -rf {/usr,/tmp/x}' 'rm -rf /tmp/x{,/../..}' 'rm -rf {/tmp/a,{/,/b}}'
 
+# A sequence brace makes its words too, in any part of the path (review of
+# rm-home-forms).
+rm_blocked 'a sequence brace that makes a protected path' 'rm -rf /{h..h}ome/jane' \
+  'rm -rf /{g..i}ome/jane' 'rm -rf /{T..V}sers/jane' 'rm -rf /tmp/x{1..2}/../../..'
+
 # A glob before the last part is protected when it can match home, Users or
 # a drive letter, with case ignored (D196).
 rm_blocked 'a middle glob that can match home or Users' 'rm -rf /h*/someuser' 'rm -rf /*/jane' \
@@ -1303,7 +1308,8 @@ expect_match '^Blocked: recursive delete of a top-level or home path\.' "$hook_e
 for form in 'rm -rf /tmp/zuko-x' 'rm -rf build' 'rm -rf "$work"' 'rm -rf "$HOME/projects/shop/dist"' \
   'rm -rf /home/jane/projects/shop/node_modules' 'rm -f /usr' 'echo "rm -rf /"' 'rm -rf /tmp/zuko-*' \
   'rm -rf build 2>/dev/null' 'find . -name dist -exec rm -rf {} +' 'rm -rf ./build/{1,2}' \
-  'rm -rf /tmp/zuko-{1,2}' 'rm -rf /tmp*/build' 'rm -rf ${HOMEDIR}/x' 'rm -rf /var/*/cache'; do
+  'rm -rf /tmp/zuko-{1,2}' 'rm -rf /tmp*/build' 'rm -rf ${HOMEDIR}/x' 'rm -rf /var/*/cache' \
+  'rm -rf ./out{1..3}' 'rm -rf /tmp/zuko-{01..12}'; do
   run_hook "$form" "$repo"
   expect_exit 0 "$hook_status" "rm-forms: a delete under a protected path passes, $(printf '%q' "$form")"
 done

@@ -1156,8 +1156,8 @@ BRACE_WORDS = 256
 def expansions(word):
     """The words that bash's brace expansion makes of word (D196): a `{...}`
     with a comma at its own depth makes one word for each part, nested braces
-    too. A brace with no such comma, as in `{}`, and the `{` of `${`, stay
-    text. More than BRACE_WORDS words is a ValueError, so the hook blocks the
+    too, and a sequence such as `{h..h}` or `{1..3}` makes one word for each
+    step. Any other brace, as in `{}`, and the `{` of `${`, stay text. More than BRACE_WORDS words is a ValueError, so the hook blocks the
     command as one it cannot check."""
     depth, start, commas = 0, None, []
     for at, char in enumerate(word):
@@ -1167,10 +1167,14 @@ def expansions(word):
             depth += 1
         elif char == "}" and depth:
             depth -= 1
+            parts = None
             if depth == 0 and commas:
                 parts, edges = [], [start] + commas + [at]
                 for left, right in zip(edges, edges[1:]):
                     parts.append(word[left + 1:right])
+            elif depth == 0:
+                parts = sequence(word[start + 1:at])
+            if parts is not None:
                 found = []
                 for part in parts:
                     for rest in expansions(word[:start] + part + word[at + 1:]):
@@ -1181,6 +1185,30 @@ def expansions(word):
         elif char == "," and depth == 1:
             commas.append(at)
     return [word]
+
+
+SEQUENCE = re.compile(r"(-?[0-9]+|[A-Za-z])\.\.(-?[0-9]+|[A-Za-z])(?:\.\.(-?[0-9]+))?")
+
+
+def sequence(text):
+    """The words of a bash sequence brace such as `h..h`, `1..3` or `01..12`,
+    or None when text is not one. Two numbers or two letters only, as bash
+    reads it. More than BRACE_WORDS words is a ValueError."""
+    match = SEQUENCE.fullmatch(text)
+    if not match:
+        return None
+    first, last, step = match.group(1), match.group(2), abs(int(match.group(3) or 1)) or 1
+    if first.lstrip("-").isdigit() != last.lstrip("-").isdigit():
+        return None
+    numbers = first.lstrip("-").isdigit()
+    low, high = (int(first), int(last)) if numbers else (ord(first), ord(last))
+    if (abs(high - low) // step) + 1 > BRACE_WORDS:
+        raise ValueError("a brace makes more than %d words" % BRACE_WORDS)
+    values = range(low, high + (1 if high >= low else -1), step if high >= low else -step)
+    if not numbers:
+        return [chr(value) for value in values]
+    width = max(len(first), len(last)) if first.lstrip("-").startswith("0") or last.lstrip("-").startswith("0") else 0
+    return [str(value).zfill(width) if value >= 0 else "-" + str(-value).zfill(width - 1) for value in values]
 
 
 def rm_target(tokens):
