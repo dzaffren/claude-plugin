@@ -2,21 +2,23 @@
 
 **Project type:** CLI/Library · **Status:** Shaped
 
+**Board:** https://claude.ai/artifact/UjTReu122kPktu7UVegETf
+
 ## Brief
 
-_Updated 2026-11-30 by /build smell-list._
+_Updated 2026-11-30 by /shape continue review-lenses._
 
 **Where we are**
 
-- scale-lens, claim-tags and smell-list are built. pr-feedback is parked.
-- Each seeded run passes, and each clean twin gets no finding and no smell.
-- Feature envy is in the smell list, but no seeded run proves a confirmed one yet.
+- scale-lens, claim-tags and smell-list shipped. pr-feedback is parked.
+- envy-proof is added as slice 5. It owes the last part of Done when 1 (O10).
+- Blast radius stays out (O11).
 
 **Your call**
 
-- Plant a real feature envy, take it out of the five smells, or leave it unproven, as smell-list's open-items table says (O13). fits Done when 1
+- Which slice do we spec next? envy-proof is the only one not parked.
 
-**Next:** `/review scale-lens`, then `/review claim-tags` and `/review smell-list`.
+**Next:** `/spec envy-proof`
 
 ## Goal
 
@@ -61,6 +63,7 @@ flowchart LR
   S1[1 scale-lens] -->|seeded repo with planted problems| S2[2 claim-tags]
   S1 -->|seeded repo with planted problems| S3[3 smell-list]
   S2 -->|read or guessed mark on each item| S3
+  S3 -->|seeded repo and the shared envy test| S5[5 envy-proof]
   S4[4 pr-feedback, parked]
 ```
 
@@ -70,10 +73,11 @@ flowchart LR
 | 2 | claim-tags | 3 | In the `/review` report, each step of a finding's failing case is marked read, which means the reviewer opened that line in this review, or guessed. The marks are for the user, to show what to check by hand. The verifier stays blind and never sees them (O8). | The scale findings from slice 1 are its first test. |
 | 3 | smell-list | 1, 2 | The reviewer also lists code smells, such as a long function or copied logic, as "possible X" under a "Worth a look" part of the report. The list never blocks `/ship`. A written rule of the repo always wins over a smell. | It has the lowest risk, because it never blocks. After slice 2, each smell carries its marks. |
 | 4 | pr-feedback | none | `/ship` reads the comments on its PR. It checks each comment against the code before it changes anything. When it does not agree with a comment, it gives the reason. | Parked on 2026-11-30: the last 30 merged PRs in this repo have no comment and no review, so there is nothing to answer yet. Spec it when a project gets PR reviewers (O9). |
+| 5 | envy-proof | 1 | smell-list's seeded repo gets a real feature envy: an exporter that works out the refund cap from a payment's fields. One seeded run reports it as a confirmed smell, and the clean twin stays clean. | It needs smell-list's seeded repo and its envy test. It owes the last part of Done when 1 (O10). |
 
 ## Not doing
 
-- **Blast radius (#119).** This lists every caller of the changed code. Review already checks a changed caller that sends new input into old code (D15). The user put it aside, to look at again after these slices ship (O3).
+- **Blast radius (#119).** This lists every caller of the changed code. Review already checks a changed caller that sends new input into old code (D15). The user put it aside until these slices shipped (O3). On 2026-11-30, after they shipped, the user kept it out, because review already checks a changed caller (D15, O11).
 - **Smells that block `/ship`.** The user chose a separate list that never blocks (O2).
 - **A speed budget and a measure-first loop (#155).** These go to the build-discipline idea.
 - **knip and jscpd output as reviewer evidence (#127).** This goes to the merge-checks idea.
@@ -93,6 +97,9 @@ flowchart LR
 | O7 | What does the scale lens do when there is no spec, or no Load row? | question | shape | user | Handed to scale-lens | — |
 | O8 | Does the verifier see the read and guessed marks? | question | spec claim-tags p1 | user | Resolved | No. The verifier never sees the reviewer's steps, and it already rejects a step that it did not read. The marks show only in the report, for the user. Decided 2026-11-30. |
 | O9 | Is pr-feedback specced now? | question | spec pr-feedback p1 | user | Resolved | No. It is parked, because no PR in this repo has a comment yet, and Claude Code's own `/steward` already answers PR comments. Spec it when a project gets reviewers. Decided 2026-11-30. |
+| O10 | What happens to feature envy, which no seeded run confirms (smell-list O13)? | question | shape continue | user | Resolved | Add slice 5, envy-proof. It plants a real feature envy and runs the seeded test again, for about $2.50. Feature envy stays in the five smells. Decided 2026-11-30. |
+| O11 | Does blast radius come back in, now that slices 1 to 3 shipped? | question | shape continue | user | Resolved | No. Review already checks a changed caller that sends new input into old code (D15). Decided 2026-11-30. |
+| O12 | If the verifier also rejects the real feature envy, does envy-proof change the shared envy test, or take feature envy out? | question | shape continue | user | Handed to envy-proof | — |
 
 ## Glossary
 
