@@ -1,6 +1,6 @@
 # dzafran-claude-plugins
 
-**Status:** Active · **Release:** v2.7.0 · **Updated:** 2026-11-29 by /ship ste-dictionary
+**Status:** Active · **Release:** v2.7.0 · **Updated:** 2026-11-30 by /ship idea-goal
 
 A personal Claude Code plugin marketplace with one plugin, zuko: a delivery workflow
 that takes a rough idea to a shipped vertical slice. Used by its author across personal
@@ -110,6 +110,7 @@ projects.
 | drop-board | Shipped | No zuko stage publishes a claude.ai page any more: not the idea board, not the hub, not the spec page. Each stage shows its full stop in the terminal instead |
 | plain-words | Shipped | `voice.md` gets a zuko word list, and a check reads each shape and spec right after Claude saves it. Claude then fixes a hard word before the user reads it |
 | ste-dictionary | Shipped | The word check also reads the user's own STE words file, kept outside the repo, and flags each word that STE does not approve. A keep list in `voice.md` lets software words such as "commit" through |
+| idea-goal | Shipped | /shape locks each idea's goal and its Done when points after a read-back, every spec copies them, and every stop opens with them. A check fails a new shape or spec with no goal |
 
 ## More
 
