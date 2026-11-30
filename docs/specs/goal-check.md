@@ -1,6 +1,6 @@
 # goal-check
 
-**Version:** v1 · **Status:** Refined · **Type:** Enhancement · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Built · **Type:** Enhancement · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/goal-thread/shape.md
 **Depends on:** `idea-goal` — the Done when points and the Completes column; `cto-brief` — the stop layout of `/ship` and `/status`
@@ -9,18 +9,19 @@
 
 ## Brief
 
-_Updated 2026-11-28 by /spec goal-check pause 3._
+_Updated 2026-11-30 by /build goal-check._
 
 **Where we are**
 
-- Pause 3 is written: the technical plan, with two decisions to record. One of them replaces the earlier PR body rule (D46).
-- 6 questions answered, 0 open.
+- Built on `feat/goal-check`. `goal.py points` works out each point's state, and `/ship` asks each tick.
+- The PR body gets a Scenarios table, and `/status` prints the goal count.
+- `test-goal-check` and `test-e2e-goal-check` pass. Three Node tests fail, as they fail on main (O12).
 
 **Your call**
 
-- None. Running `/build goal-check` approves the plan.
+- Six choices were made without you (O7 to O12). Each row says how to undo it.
 
-**Next:** `/build goal-check`, after the four slices before it merge.
+**Next:** `/review goal-check`
 
 ## Goal
 
@@ -299,6 +300,8 @@ sequenceDiagram
 | `plugins/zuko/scripts/tests/test-goal-check.sh` | New. `goal.py points` for each state, `pr_body.py render` with and without a Point column, `--red`, and a `Done` shape with an Open row. | Scenarios 1 to 5 |
 | `plugins/zuko/scripts/tests/test-e2e-goal-check.sh` | New e2e test. | All |
 | `plugins/zuko/scripts/tests/test-pr-body.sh` | Its expected render output gains the Scenarios section. | Keeps the suite green |
+| `plugins/zuko/scripts/tests/test-decision-pr.sh` | Its checks of the `/ship` PR text follow the new PR body rule (D191): Scenarios with Your call and Review, no "Do not list the scenarios", and the count that leaves out the table rows (O10). | Keeps the suite green |
+| `plugins/zuko/scripts/tests/test-e2e-utf8-stdio.sh`, `fixtures/utf8-stdio/pr-body-main.txt` | The saved PR body gains the Scenarios section, and the line count goes from 13 to 21 (O10). | Keeps the suite green |
 
 Reusing: `pr_body.sections`, `pr_body.FENCE` and `CELL` to read the Test plan table. idea-goal's section walk and Completes parse in `goal.py`. `stop_scope.MARKER` to read each slice's Status line. In the tests: `run.sh`'s `expect_exit`, `expect_match` and `expect_no_match`.
 
@@ -368,6 +371,12 @@ Recorded as D190 and D191.
 | O4  | What marks an idea as done? | question | spec p1 | user | Resolved | `/ship` says so, and sets the shape's Status to `Done`. The checks learn the new Status. 2026-11-28 |
 | O5  | Where does a spec say which point each scenario serves? | question | spec p2 | user | Resolved | A Point column in the spec's Test plan table, written at pause 3. 2026-11-28 |
 | O6  | The Scenarios table goes against the earlier PR body rule, which left the scenario list out and capped the body at 300 words (D46). What happens? | question | spec p3 | user | Resolved | Replace that part of the earlier rule (D46). The table goes after Review, and the 300-word count leaves it out. 2026-11-28 |
+| O7  | The plan said that each Scenarios row has Result `pass`. A Test plan row with no command, such as "by hand, at the next real `/ship`", has no test that passed. | flag | build | user | Decided alone | Chose: a row whose Command cell is empty or a dash shows `by hand`. Other: `pass` on every row that `--red` does not name. Undo: in `pr_body.result`, remove the `by hand` branch. 2026-11-30 |
+| O8  | The plan did not say what happens to a point that no slice lists in its Completes cell. | flag | build | user | Decided alone | Chose: the point waits for every slice in the table, and it is owed until the last one ships. Other: the point is `ask` at the first ship. Undo: in `goal.points`, remove `or list(every)`. 2026-11-30 |
+| O9  | The plan did not say what the Scenarios part shows for a spec with no Test plan table. | flag | build | user | Decided alone | Chose: `## Scenarios` with the line "The spec has no Test plan table." Other: no Scenarios part at all. Undo: in `pr_body.render`, add the part only when the plan has rows, and put back the old expected text in `test-pr-body.sh`. 2026-11-30 |
+| O10 | Three test files that the plan did not name held the old PR body: `test-decision-pr.sh`, `test-e2e-utf8-stdio.sh` and `fixtures/utf8-stdio/pr-body-main.txt`. | flag | build | user | Decided alone | Chose: change them to the new PR body rule (D191). Other: keep the old rule's text (D46), which the new rule replaces. Undo: git revert bbbddaa, which also removes the Scenarios table. 2026-11-30 |
+| O11 | The plan did not say how a no that names "A new slice, through /shape continue" is written. A line that says "a new slice" names no spec, so the point would never leave `owed`. | flag | build | user | Decided alone | Chose: `/ship` asks the new slice's name as plain text, and writes that name in the Owed line. Other: write "a new slice", and fix the line by hand later. Undo: edit the new-slice sentence in `skills/ship/SKILL.md` › "The goal ticks". 2026-11-30 |
+| O12 | `test-e2e-chrome-lookup`, `test-e2e-node-lookup` and `test-e2e-rendered-drift` fail. This machine has no Node, and they fail the same way on main. | flag | build | user | Decided alone | Chose: leave them red. Other: install Node and run them again. Undo: run the suite on a machine with Node before `/ship`. 2026-11-30 |
 
 ## Glossary
 
