@@ -181,7 +181,7 @@ sequenceDiagram
     H->>H: push_re matches, exit 2
 ```
 
-Relies on: block-dangerous blocks a command the parser cannot read (D52); the parser reads nested commands to a depth of 3 (D138); the pentest guard judges each tool word, not only the program word (D192); and D206, D207, D208.
+Relies on: block-dangerous blocks a command the parser cannot read (D52); the parser reads nested commands to a depth of 3 (D138); the pentest guard judges each tool word, not only the program word (D192); a heredoc or here-string is judged and other stdin is refused (D206); each shell word is judged (D207); and `$'...'` is read as bash reads it (D208).
 
 ### Changes
 
@@ -258,7 +258,7 @@ Recorded as D206, D207, D208.
 | O3 | `bash <(echo ...)`, `source <(...)` and `bash /dev/stdin` are the same hole, and the report did not list them. Close them in this slice? | question | spec p1 | user | Resolved | Yes, with the pipe rule. 2026-11-30 |
 | O4 | Which shell words does the stdin rule judge? Each word whose name is a shell, as the pentest guard does for curl (D192), blocks 10 of 36,268 logged calls, such as `file ./bash`. The program word past a wrapper list blocks fewer, but `stdbuf -o0 bash` passes. | question | spec p3 | user | Resolved | Each shell word, as the pentest guard judges each curl word (D192). The 10 false blocks cost less than a pass for each missing wrapper. 2026-11-30 |
 | O5 | bash fills in `$VAR` and `\` escapes in an unquoted heredoc body before the shell reads it. The guard reads the body as written, so `git push $F origin main` there passes, as it does at the top level today. | flag | spec p3 | user | Accepted risk | The top-level rule has the same gap today, so the body form gives an attacker nothing new. A later slice can read `$VAR` for every form at once. 2026-11-30 |
-| O6 | The plan drafted D203 to D205. Open PR #165 (smell-list) already takes those numbers. | flag | build | user | Decided alone | Chose: record them as D206, D207 and D208. Other: keep D203 to D205 and renumber at merge. Undo: renumber the three entries and the Relies on line. 2026-11-30 |
+| O6 | The plan drafted its three decision entries with the next three numbers. Open PR #165 (smell-list) already takes those numbers (D203 to D205). | flag | build | user | Decided alone | Chose: record the three entries with the three numbers after it (D206 to D208). Other: keep the first numbers, and renumber at merge. Undo: renumber the three entries and the Relies on line. 2026-11-30 |
 
 ## Glossary
 
