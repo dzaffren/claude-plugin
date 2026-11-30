@@ -361,6 +361,10 @@ The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
 
 Recorded as D190 and D191.
 
+## Review
+
+2026-11-30 · 2 raw findings, 0 survived. Clean.
+
 ## Open items
 
 | ID  | What | Type     | Raised at | Owner | Status | Answer |
