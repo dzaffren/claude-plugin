@@ -1,6 +1,6 @@
 # rm-home-forms
 
-**Version:** v1 · **Status:** Refined · **Type:** Bug · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Built · **Type:** Bug · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/strix-findings/shape.md
 **Depends on:** None
@@ -9,18 +9,18 @@ The rm guard blocks a recursive delete of the home folder or `/` in the forms th
 
 ## Brief
 
-_Updated 2026-11-30 by /spec rm-home-forms pause 1 and 3._
+_Updated 2026-11-30 by /build rm-home-forms._
 
 **Where we are**
 
-- Short route: one stop for scope and plan. The fix is in `protected_path` and `rm_target` in `git-command.py`, with tests in `test-block-dangerous.sh`.
-- 5 scenarios, and 4 questions answered at this stop.
+- Built on `fix/rm-home-forms`: `expansions`, `could_be` and the `${HOME...}` regex in `git-command.py`, with 27 new checks in `test-block-dangerous.sh`.
+- The full suite passes: 4860 passed, 0 failed. On 30,583 paths, the new `protected_path` keeps every block of the old one.
 
 **Your call**
 
-- Approve the plan. Running `/build rm-home-forms` approves it and the two drafted decisions.
+- The one-letter drive rule stays next to the new glob match (O5). Undo: drop `len(folded[0]) == 1` in `protected_path`.
 
-**Next:** `/build rm-home-forms`
+**Next:** `/review rm-home-forms`
 
 ## Goal
 
@@ -142,7 +142,7 @@ Relies on: the rm guard blocks a recursive rm of `/`, a path one level under `/`
 
 | File | What changes | Why |
 | ---- | ------------ | --- |
-| `plugins/zuko/scripts/lib/git-command.py:1085` | `protected_path`: the home regex becomes `(~[^/]*\|\$HOME\|\$\{HOME(?=[}:#%/^,@+=?-])[^}]*\})(/\|$)`. Before the fold, each glob part except the last calls `could_be`. A part that can match `home` or `users` as the first of two parts, or one letter then `users` as the first two of three, returns True. | Scenarios 1 and 3 |
+| `plugins/zuko/scripts/lib/git-command.py:1085` | `protected_path`: the home regex takes `${HOME` then `}`, or an operator from `:#%/^,@+=?-` and any text up to `}`. Before the fold, each glob part except the last calls `could_be`. A part that can match `home` or `users` as the first of two parts, or one letter then `users` as the first two of three, returns True. | Scenarios 1 and 3 |
 | `plugins/zuko/scripts/lib/git-command.py` | New `expansions(word)`: the words that a bash comma brace makes, with nesting, and the word alone when it has no top-level comma. New `could_be(part, names)`: `fnmatch.fnmatchcase` on the lower-case part and each name. | Scenarios 2 and 3 |
 | `plugins/zuko/scripts/lib/git-command.py:1137` | `rm_target` judges each word of `expansions(path)`. | Scenario 2 |
 | `plugins/zuko/scripts/tests/test-block-dangerous.sh:1246` | Three `rm_blocked` groups for scenarios 1 to 3, and the safe forms of scenario 4 in the pass loop at `:1273`. | Scenarios 1 to 5 |
@@ -201,6 +201,7 @@ Recorded as D195, D196.
 | O2 | How is a brace judged? | question | spec p1 | user | Resolved | Expand it as bash does, and judge each word. 2026-11-30 |
 | O3 | How is a glob in a middle part judged? | question | spec p1 | user | Resolved | Match it against `home`, `Users` and a drive letter, with case ignored. `/tmp*/build` passes. 2026-11-30 |
 | O4 | Is a false block on a quoted brace such as `"{/,}"` acceptable? | question | spec p1 | user | Resolved | Yes. The guard errs toward blocking, and the parser keeps no quote information. 2026-11-30 |
+| O5 | The plan matched a drive part with `could_be` and the letters a to z. The old rule blocked any one-character first part, such as `/1/Users/jane`, so the letters alone would let that path pass. | flag | build | user | Decided alone | Chose: keep the one-character rule, and add the glob match next to it. Other: letters only, which lets `/1/Users/jane` pass. Undo: drop `len(folded[0]) == 1` in `protected_path`. 2026-11-30 |
 
 ## Glossary
 
