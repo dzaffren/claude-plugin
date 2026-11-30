@@ -164,3 +164,30 @@ expect_match '### Approach .*\{a story, as voice\.md › "Stories" says: 1\. 2\.
   "$template" "spec template: the Approach asks for a story"
 expect_match '## Today \{context diagram, then a story, as voice\.md › "Stories" says\}' \
   "$(tr '\n' ' ' <"$zuko/skills/shape/SKILL.md" | tr -s ' ')" "shape template: Today asks for a story with the diagram"
+
+# --- Scenario 5: old docs and bug fixes ---
+write_spec "prose"
+echo "The form now posts twice as fast." >>"$repo/docs/specs/rm-forms.md"; check_story
+expect_no_match 'rm-forms' "$story_out" "old rm-forms spec on main, edited on the branch: no line about its Approach"
+rm_out=$(cd "$repo" && CLAUDE_PROJECT_DIR="$repo" bash "$scripts/check-words.sh" \
+  <<<"{\"tool_input\": {\"file_path\": \"$(native "$repo/docs/specs/rm-forms.md")\"}}" 2>&1)
+expect_no_match 'Story check' "$rm_out" "hook, old rm-forms spec: no Story check block"
+
+printf '# fix-vat-rounding\n\n**Version:** v1 · **Status:** Draft · **Type:** Bug · **Project type:** CLI/Library\n\n**Path:** light.\n\n## Technical plan\n\n### Approach\n\nRound the VAT once, at the total.\n\n## Open items\n' \
+  >"$repo/docs/specs/fix-vat-rounding.md"
+bug_out=$(python3 "$scripts/lib/goal.py" story "$repo" "$repo/docs/specs/fix-vat-rounding.md" 2>&1)
+expect_match "^.*/docs/specs/fix-vat-rounding\\.md	${steps_line}" "$bug_out" "new bug fix on the short route: still needs steps"
+expect_match "^.*/docs/specs/fix-vat-rounding\\.md	${like_line}" "$bug_out" "new bug fix on the short route: still needs a Like line"
+
+printf '# refund-csv\n\n**Version:** v1 · **Status:** Draft · **Type:** Feature · **Project type:** CLI/Library\n\n## Problem\n\nFinance asks an engineer.\n\n## Open items\n' \
+  >"$repo/docs/specs/refund-csv.md"; check_story
+expect_match '^$' "$story_out" "new doc with no Interface or Approach yet: no line"
+
+# No base branch: nothing is judged, and one note says so.
+repo=$(mktemp -d -p "$work"); git init -q -b trunk "$repo"; mkdir -p "$repo/docs/specs"
+write_spec "prose"
+trunk_out=$(python3 "$scripts/lib/goal.py" story "$repo" "$repo/docs/specs/refund-csv.md" 2>&1)
+expect_match '^note	no base branch, so the story check judged no doc$' "$trunk_out" "no base branch: one note"
+save
+expect_exit 0 "$hook_status" "hook, no base branch: exits 0"
+expect_match '^$' "$hook_out" "hook, no base branch: prints nothing"
