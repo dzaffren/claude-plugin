@@ -304,14 +304,14 @@ Each test runs in a scratch git repo with a `main` branch and a work branch, bec
 
 | Scenario | Test | Command |
 | -------- | ---- | ------- |
-| 1. No numbered steps | `test-story.sh`: an Approach in prose fails; a list with one item fails; a numbered list inside a code block does not count | `bash plugins/zuko/scripts/tests/run.sh test-story` |
+| 1. No numbered steps | `test-story.sh`: an Approach in prose fails; a list with one item fails; a numbered list inside a code block does not count | `bash plugins/zuko/scripts/tests/run.sh story` |
 | 2. No analogy, or no limit | `test-story.sh`: no `**Like:**` fails; `**Like:**` with no `**Where it stops:**` fails; the labels inside a code block do not count | same |
 | 3. A full story passes | `test-story.sh`: steps and both labels print nothing; one story in a `## Interface` with three `###` parts is enough | same |
 | 4. A stop tells a story | `test-story.sh`: `voice.md` has `## Stories` with both labels and the one-line-answer rule; `brief.md` points to it | same |
 | 5. Old docs and bug fixes | `test-story.sh`: an old spec with a prose Approach passes; a new light-path bug spec with a prose Approach fails; a doc with no Approach yet passes | same |
 | What Claude writes in a real story | by hand, at the next real `/spec` pause 3 | — |
 
-**E2E:** `test-e2e-story-flow.sh`. In a scratch repo, it pipes a real PostToolUse JSON for a new `docs/specs/refund-csv.md` to `check-words.sh`. The Approach describes the export in prose. It expects exit 2 and "Story check:" with the missing steps line. It rewrites the Approach with Aisha's four steps and the two labels, runs the hook again, and expects exit 0 and no output. Run it with `bash plugins/zuko/scripts/tests/run.sh test-e2e-story-flow`.
+**E2E:** `test-e2e-story-flow.sh`. In a scratch repo, it pipes a real PostToolUse JSON for a new `docs/specs/refund-csv.md` to `check-words.sh`. The Approach describes the export in prose. It expects exit 2 and "Story check:" with the missing steps line. It rewrites the Approach with Aisha's four steps and the two labels, runs the hook again, and expects exit 0 and no output. Run it with `bash plugins/zuko/scripts/tests/run.sh e2e-story-flow`.
 
 The whole suite: `bash plugins/zuko/scripts/tests/run.sh`.
 
