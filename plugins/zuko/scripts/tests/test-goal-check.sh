@@ -57,3 +57,18 @@ expect_match 'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/scripts/lib/goal\.py" points doc
 expect_match 'Proof: ' "$ship_refresh" "ship refresh: each tick names its proof"
 expect_match '"Yes, met \(Recommended\)" and "No, not met"' "$ship_refresh" "ship refresh: the tick's two answers"
 expect_match '`Met \{date\} by \{slice\}: \{proof\}\.`' "$ship_refresh" "ship refresh: the Met line format"
+
+# --- Scenario 2: a point that two slices complete stays owed until both ship ---
+write_shape; write_spec refund-csv Built; write_spec vat-columns Refined
+points --shipping refund-csv
+expect_match '^2	Opens in a spreadsheet	owed	vat-columns$' "$points_out" "shipping refund-csv: point 2 is owed by vat-columns"
+write_shape "$met1" "Owed by vat-columns."; write_spec refund-csv Shipped
+points --shipping vat-columns
+expect_match '^2	Opens in a spreadsheet	ask	refund-csv, vat-columns$' "$points_out" "shipping vat-columns: point 2 is ask"
+write_spec vat-columns Shipped
+points
+expect_match '^2	Opens in a spreadsheet	ask	' "$points_out" "both Shipped, no Met line: point 2 is ask"
+rm "$specs/vat-columns.md"
+points
+expect_match '^2	Opens in a spreadsheet	owed	vat-columns$' "$points_out" "a slice with no spec: owed by the name it could not find"
+expect_match '`Owed by \{slice\}, \{slice\}\.`' "$(section "$ship_md" "Refresh the overview")" "ship refresh: the Owed line format"

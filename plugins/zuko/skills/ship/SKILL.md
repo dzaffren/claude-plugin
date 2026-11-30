@@ -98,6 +98,7 @@ and the slices. The script works out the state, so do not work it out again.
 | State | Means | What /ship does |
 | ----- | ----- | --------------- |
 | `met` | The point has a Met line. | Nothing. |
+| `owed` | A slice that lists the point has not shipped. | Ask nothing. Write the Owed line. |
 | `ask` | Every slice that lists the point has shipped, or ships now. | Ask the tick. |
 
 Ask each `ask` point in the stop before the push, as a question in the
@@ -121,6 +122,7 @@ is there. The goal line and the point text stay as they were locked.
 | Line | When |
 | ---- | ---- |
 | `Met {date} by {slice}: {proof}.` | The user confirmed the tick. |
+| `Owed by {slice}, {slice}.` | The state is `owed`. The slices are the ones that the script printed. |
 
 Commit the shape as `docs(spec): tick the {idea} goal at {slice}`.
 

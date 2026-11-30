@@ -31,9 +31,12 @@ Usage: goal.py check <project dir> <path>...
 
   points one "<point>\t<name>\t<state>\t<slices>" line for each Done when
          point of the shape, slices joined with ", " (D190). A point with a
-         "Met <date> by <slice>:" line under it is met by that slice. Any
-         other point is ask, with the slices that list it in their
-         Completes cell. --shipping counts that slice as Shipped.
+         "Met <date> by <slice>:" line under it is met by that slice. A
+         point is owed while a slice that lists it in its Completes cell is
+         not Shipped, with those slices. Then it is ask, with every slice
+         that lists it. --shipping counts that slice as Shipped. A slice
+         with no spec at docs/specs/<slice>.md is not Shipped, and a slice
+         name with "/", "\\" or ".." is skipped.
 
 Exit 0 printed (nothing when every doc passes). Exit 2 bad usage, git failed,
 or a doc cannot be read.
@@ -65,6 +68,7 @@ USAGE = ("usage: goal.py check <project dir> <path>...\n       goal.py story <pr
 POINT = re.compile(r"^([0-9]+)\. ")
 STORIES = ("## Interface", "### Approach")
 NAME = re.compile(r"^[0-9]+\. \*\*(.+?)\*\*")
+STATUS = re.compile(r"\s*([A-Za-z]+)")
 MET = re.compile(r"^Met [0-9]{4}-[0-9]{2}-[0-9]{2} by ([^:]+):")
 COMPLETES = re.compile(r"^(none|[0-9]+(\s*,\s*[0-9]+)*)$")
 PARTS = ("Where we are", "Your call", "Next")
@@ -267,20 +271,37 @@ def completes(lines):
     return found
 
 
+def shipped(specs, name):
+    """True when docs/specs/<name>.md is at Status Shipped."""
+    try:
+        with open(os.path.join(specs, name + ".md"), encoding="utf-8") as handle:
+            text = handle.read()
+    except FileNotFoundError:
+        return False
+    marker = stop_scope.MARKER.search(text)
+    status = STATUS.match(text, marker.end()) if marker else None
+    return bool(status) and status.group(1) == "Shipped"
+
+
 def points(shape, shipping):
     """[(number, name, state, [slices])] for the shape's Done when points."""
     with open(shape, encoding="utf-8") as handle:
         sections = pr_body.sections(handle.read())
     if "Goal" not in sections:
         return None
-    table = completes(sections.get("Slices", []))
+    specs = os.path.dirname(os.path.dirname(os.path.abspath(shape)))
+    table = [(slice_name, numbers) for slice_name, numbers in completes(sections.get("Slices", []))
+             if slice_name and "/" not in slice_name and "\\" not in slice_name and ".." not in slice_name]
+    done = {slice_name: slice_name == shipping or shipped(specs, slice_name) for slice_name, _ in table}
     found = []
     for number, name, under in goal_points(sections["Goal"]):
         met = [MET.match(line).group(1).strip() for line in under if MET.match(line)]
         if met:
             found.append((number, name, "met", met[:1]))
             continue
-        found.append((number, name, "ask", [slice_name for slice_name, numbers in table if number in numbers]))
+        listers = [slice_name for slice_name, numbers in table if number in numbers]
+        left = [slice_name for slice_name in listers if not done[slice_name]]
+        found.append((number, name, "owed", left) if left else (number, name, "ask", listers))
     return found
 
 
