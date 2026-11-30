@@ -86,3 +86,62 @@ expect_match '"A new slice, through /shape continue"' "$ship_refresh" "ship refr
 expect_match 'A no does not stop the push\.' "$ship_refresh" "ship refresh: the push still goes ahead"
 expect_match '`Owed by \{slice\}\. Not met at \{slice\} on \{date\}: \{the user.s reason\}\.`' "$ship_refresh" \
   "ship refresh: the not-met line format"
+
+# --- Scenario 4: the PR body shows each scenario with its test ---
+# write_body_spec <name> <Test plan header> <rows...>: a spec that render passes
+write_body_spec() {
+  local name=$1 header=$2 row
+  shift 2
+  {
+    printf '# %s\n\n**Version:** v1 · **Status:** Built · **Type:** Feature\n\n## Technical plan\n\n### Test plan\n\n' "$name"
+    printf '%s\n' "$header"
+    for row in "$@"; do printf '%s\n' "$row"; done
+    printf '\n**E2E:** `test-e2e-refund-csv.sh`.\n\n## Review\n\n2026-12-10 · 3 raw findings, 0 survived. Clean.\n\n'
+    printf '## Open items\n\n| ID | What | Type | Raised at | Owner | Status | Answer |\n| --- | --- | --- | --- | --- | --- | --- |\n\n## Glossary\n'
+  } >"$specs/$name.md"
+}
+render() {         # render <name> [--red <test>]...; sets $render_out $render_status
+  local name=$1
+  shift
+  render_out=$(python3 "$scripts/lib/pr_body.py" render "$specs/$name.md" "$@" 2>&1)
+  render_status=$?
+}
+
+write_body_spec refund-csv '| Scenario | Test | Command | Point |
+| --- | --- | --- | --- |' \
+  '| 1. Export November | test-e2e-refund-csv.sh | run.sh test-e2e-refund-csv | 1 |' \
+  '| 2. A month with no refunds | test-refund-csv.sh | run.sh test-refund-csv | — |' \
+  '| 3. Finance reads the file | by hand, at the next real export | — | 3 |'
+render refund-csv
+expect_exit 0 "$render_status" "render: a spec with a Point column renders"
+expect_match '## Your call ## Review ## Scenarios$' "$(grep '^## ' <<<"$render_out" | tr '\n' ' ' | sed 's/ $//')" \
+  "render: ## Scenarios comes last, after ## Review"
+expect_match '^\| Scenario \| Test \| Result \| Point \|$' "$render_out" "render: the table header"
+expect_match '^\| 1\. Export November \| test-e2e-refund-csv\.sh \| pass \| 1 \|$' "$render_out" "render: a scenario with its test, pass and its point"
+expect_match '^\| 2\. A month with no refunds \| test-refund-csv\.sh \| pass \| — \|$' "$render_out" "render: a scenario that serves no point shows —"
+expect_match '^\| 3\. Finance reads the file \| by hand, at the next real export \| by hand \| 3 \|$' "$render_out" \
+  "render: a row with no command shows by hand, not pass"
+
+render refund-csv --red test-refund-csv
+expect_match '^\| 2\. A month with no refunds \| test-refund-csv\.sh \| fail, as on the base branch \| — \|$' "$render_out" \
+  "render --red: the red test shows fail, as on the base branch"
+expect_match '^\| 1\. Export November \| test-e2e-refund-csv\.sh \| pass \| 1 \|$' "$render_out" \
+  "render --red: test-refund-csv does not match test-e2e-refund-csv"
+
+write_body_spec old-csv '| Scenario | Test | Command |
+| --- | --- | --- |' '| 1. Export November | test-e2e-refund-csv.sh | run.sh test-e2e-refund-csv |'
+render old-csv
+expect_match '^\| 1\. Export November \| test-e2e-refund-csv\.sh \| pass \| — \|$' "$render_out" "render: an old spec with no Point column shows —"
+
+python3 "$scripts/lib/pr_body.py" render "$specs/refund-csv.md" --red >/dev/null 2>&1
+expect_exit 2 "$?" "render: --red with no test is bad usage"
+
+pr=$(section "$ship_md" "The PR")
+expect_no_match 'Do not list the scenarios' "$pr" "ship pr: the old no-scenario rule is gone"
+expect_match '1\. \*\*Your call\*\*, \*\*Review\*\* and \*\*Scenarios\*\*, as `render` prints them\. Do not edit them\.' "$pr" \
+  "ship pr: Scenarios comes with Your call and Review"
+expect_match '--red \{test\}' "$pr" "ship pr: a red test from a Decided alone row goes to render as --red"
+expect_match "sed -n '/\\^## Review\\\$/,\\\$p' \\{git-dir\\}/zuko-pr-body\\.md \\| grep -v '\\^\\|' \\| wc -w" "$pr" \
+  "ship pr: the word count leaves out the table rows"
+expect_match '\| Scenario \| Test \| Command \| Point \|' "$(squeezed "$zuko/skills/spec/references/spec-template.md")" \
+  "spec template: the Test plan has a Point column"

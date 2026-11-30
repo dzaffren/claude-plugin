@@ -11,3 +11,11 @@
 ## Review
 
 2026-11-07 · 1 raw finding, 0 survived. Clean.
+
+## Scenarios
+
+| Scenario | Test | Result | Point |
+| --- | --- | --- | --- |
+| 1. A Windows clone of zuko gets LF text files | `test-e2e-lf-checkout.sh` | pass | — |
+| 2. Vendored files arrive byte for byte | `test-e2e-lf-checkout.sh` | pass | — |
+| 3. A CRLF file goes into the index as LF | `test-e2e-lf-checkout.sh` | pass | — |

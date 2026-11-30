@@ -180,9 +180,9 @@ erDiagram
 
 ### Test plan
 
-| Scenario | Test   | Command         |
-| -------- | ------ | --------------- |
-| {name}   | {file} | {exact command} |
+| Scenario | Test   | Command         | Point |
+| -------- | ------ | --------------- | ----- |
+| {name}   | {file} | {exact command} | {the Done when point it serves, or —} |
 
 **E2E:** {the one test that walks the whole slice}
 
