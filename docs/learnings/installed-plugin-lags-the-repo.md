@@ -50,8 +50,9 @@ The installed 2.7.0 `/shape` told the session to publish an idea board and a
 hub page. drop-board (#152, D171) had removed both from the repo's zuko, and
 `test-drop-board.sh` then failed on the hub link in `OVERVIEW.md`. Before a
 stage step writes or publishes something, check that the repo's copy of that
-skill still has the step:
+skill still has the step. The cache holds several versions, so diff the one
+folder that the skill names on its `Base directory for this skill:` line:
 
 ```bash
-diff -r ~/.claude/plugins/cache/dzafran-claude-plugins/zuko/*/skills/shape plugins/zuko/skills/shape
+diff -r ~/.claude/plugins/cache/dzafran-claude-plugins/zuko/2.7.0/skills/shape plugins/zuko/skills/shape
 ```
