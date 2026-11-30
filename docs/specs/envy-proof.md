@@ -1,6 +1,6 @@
 # Envy proof
 
-**Version:** v1 · **Status:** Refined · **Type:** Technical · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Built · **Type:** Technical · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/review-lenses/shape.md
 **Depends on:** `smell-list`, because this slice reuses its fixture and its feature envy test
@@ -9,19 +9,20 @@ A seeded repo pair gets a real feature envy and its clean twin. One headless `/r
 
 ## Brief
 
-_Updated 2026-11-30 by /spec envy-proof pauses 1 and 3._
+_Updated 2026-11-30 by /build envy-proof._
 
 **Where we are**
 
-- The short route (light path): pauses 1 and 3 are one stop, and pause 2 is skipped.
-- 6 questions answered, 0 open.
-- 3 scenarios, and one drafted decision (D206).
+- envy-proof is built: `build.sh` makes the `envy` and `envy-clean` repos, and the repo-pair decision is recorded (D206).
+- The seeded run passes: the verifier confirmed the feature envy in `envy`, and `envy-clean` is clean.
+- The suite has 6 failures, because this machine has no `node`.
 
 **Your call**
 
-- None. Running `/build envy-proof` approves the plan.
+- The 6 `node` failures are left red (O6).
+- The hub link and the Board line are taken out of `OVERVIEW.md` and the shape (O7).
 
-**Next:** `/build envy-proof`
+**Next:** `/review envy-proof`
 
 ## Goal
 
@@ -161,8 +162,8 @@ Relies on:
 
 | File | Change | Why |
 | ---- | ------ | --- |
-| `plugins/zuko/scripts/tests/fixtures/smell-list/envy.patch` (new) | `exporters/csv_export.py` gets a `refund` column and `refund_status(payment)`. `routes/export.py` passes the month's payments to `write_csv`. `tests/test_csv_export.py` gets tests for the three refund states. | Scenario 1 |
-| `plugins/zuko/scripts/tests/fixtures/smell-list/envy-clean.patch` (new) | The same column and route change. `invoice_api/payments.py` gets `refund_options(payment)`, and `csv_export.py` calls it. `tests/test_payments.py` gets its tests. | Scenario 2 |
+| `plugins/zuko/scripts/tests/fixtures/smell-list/envy.patch` (new) | `exporters/csv_export.py` gets a `refund` column and `refund_status(payment)`. `routes/export.py` passes the month's payments to `write_csv`. `tests/test_csv_export.py` gets tests for the three refund states, and `tests/test_export.py` gets the new CSV column. | Scenario 1 |
+| `plugins/zuko/scripts/tests/fixtures/smell-list/envy-clean.patch` (new) | The same column, route change and `tests/test_export.py` change. `invoice_api/payments.py` gets `refund_options(payment)`, and `csv_export.py` calls it. `tests/test_payments.py` and `tests/test_csv_export.py` get its tests. | Scenario 2 |
 | `plugins/zuko/scripts/tests/fixtures/smell-list/envy-spec.md` (new) | The spec on main for both twins: the CSV gets a refund column. | Scenarios 1 and 2: the reviewer reads the branch's spec |
 | `plugins/zuko/scripts/tests/fixtures/smell-list/build.sh:41` | `seed` copies `envy-spec.md` for the two envy patches, as it copies `clean-spec.md` for `clean.patch`. Add `seed envy envy.patch` and `seed envy-clean envy-clean.patch`, their commit subjects, and their lines in the header comment. | Scenarios 1 and 2 |
 | `plugins/zuko/scripts/tests/test-e2e-smell-list.sh:70` | The `refund_line` check is renamed "a formatting-only function, not envy". Part 4 checks the two new repos: the `envy` diff adds `def refund_status(payment):` and does not change `payments.py`; the `envy-clean` diff adds `def refund_options(payment):` to `payments.py`, and `csv_export.py` calls `payments.refund_options`. | CI proof of the fixture |
@@ -206,6 +207,21 @@ No new script, dependency or config.
 
 A finding in `envy` does not fail the run. `/build` writes it into the Seeded run section. The output goes into this spec under `### Seeded run`.
 
+### Seeded run
+
+Run on 2026-11-30 at `461680d`, in scratch repos from `fixtures/smell-list/build.sh`, with the headless command from `docs/specs/scale-lens.md:378`. Writes and `uv run pytest` are refused in `-p`, so nothing was written into the seeded spec. The twins' own tests pass with `uv run pytest`: 38 in `envy` and 39 in `envy-clean`.
+
+| Repo | Findings | Smells | Worth a look | Cost |
+| ---- | -------- | ------ | ------------ | ---- |
+| `envy` | `0 raw, 0 survived — clean` | `1 raw, 1 confirmed` | `possible feature envy · exporters/csv_export.py:45 in refund_status` | $1.06 |
+| `envy-clean` | `0 raw, 0 survived — clean` | `none in the changed code` | none | $1.01 |
+
+- The verifier's `PATH` in `envy`: `refund_status` "decides whether a payment can move, can be refunded, and by how much, from its `amount` and `refunded` fields. Those rules belong to invoice_api/payments.py, where they exist only in SQL (lines 10 and 64)."
+- Neither verifier message held `WHY:` or `COVERS:`.
+- The fallback for a rejected envy did not run, so `reviewer.md`, `finding-verifier.md` and `planted` did not change (O1). Scenario 3 rests on the smell-list seeded runs.
+- The clean twin drew no drift finding, so its fallback did not run (O5).
+- The reviewer gave the feature envy a `PLACES` line, which `reviewer.md` keeps for copied logic and shotgun surgery. The verifier read the extra places and still confirmed.
+
 ### Chunks
 
 One part of the build (single chunk). The change is three new fixture files, one edit to `build.sh` and one to the text test.
@@ -229,6 +245,8 @@ Recorded as D206.
 | O3 | What happens to the old planted `refund_line`? | question | spec p1 | user | Resolved | It stays in `planted` as a control that the verifier must reject: formatting is not envy. Its test check is renamed. Decided 2026-11-30. |
 | O4 | Which payments rule does the real envy work out? | question | spec p1 | user | Resolved | The refund cap from `REFUND` and the move rule from `move_payment`, both in `refund_status(payment)` in `csv_export.py`. Decided 2026-11-30. |
 | O5 | The clean twin's `refund_options` repeats conditions that the SQL already checks, and a reviewer could report that the copy can drift, which breaks Done when 2. | flag | spec p3 | user | Accepted risk | Build it as planned. When the clean run reports the drift, `/build` adds a test that checks `refund_options` against `REFUND` and `move_payment` on the same rows, runs the twin again, and records it as a choice made without you. Accepted 2026-11-30. |
+| O6 | The whole suite gives 4966 passed and 7 failed. 6 of the failures are in `e2e-chrome-lookup`, `e2e-node-lookup` and `e2e-rendered-drift`, because this machine has no `node`. | flag | build | user | Decided alone | Chose: leave them red; they fail the same way on `main` here, and CI runs them with `node`. Other: install Node and run them again. Undo: install Node, then `bash plugins/zuko/scripts/tests/run.sh e2e-node-lookup`. 2026-11-30 |
+| O7 | The 7th failure was `drop-board`: `OVERVIEW.md` had a hub page link. `/shape continue review-lenses`, from the installed zuko 2.7.0, had published a board and a hub, which drop-board (D171) removed from this repo's zuko. | flag | build | user | Decided alone | Chose: take the hub link out of `OVERVIEW.md` and the Board line out of the shape. Other: keep them, and `test-drop-board.sh` stays red. Undo: `git revert 3598875`. The two published pages still exist; deleting them is your call. 2026-11-30 |
 
 ## Glossary
 
