@@ -28,6 +28,9 @@ for row in '`/shape`, at its end' '`/spec` pause 1' '`/spec` pause 2' '`/spec` p
 done
 expect_match 'A small fix on the short route uses the same four parts\.' "$brief" "brief.md: the short route uses the four parts"
 expect_match 'Progress notes stay as they are\.' "$brief" "brief.md: progress notes stay as they are"
+goal_stop=$(section "$zuko/references/goal.md" "The opening of each stop")
+expect_match 'A stop is each one that `brief\.md` › "The brief" lists\.' "$goal_stop" "goal.md opening: the stops are the ones brief.md lists"
+expect_no_match 'A stop is each `/spec` pause' "$goal_stop" "goal.md opening: no second copy of the stop list"
 
 spec_md="$zuko/skills/spec/SKILL.md"
 expect_match 'references/brief\.md' "$(squeezed "$spec_md")" "spec: reads brief.md"
