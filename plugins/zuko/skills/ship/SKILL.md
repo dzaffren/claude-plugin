@@ -100,6 +100,11 @@ and the slices. The script works out the state, so do not work it out again.
 | `met` | The point has a Met line. | Nothing. |
 | `owed` | A slice that lists the point has not shipped. | Ask nothing. Write the Owed line. |
 | `ask` | Every slice that lists the point has shipped, or ships now. | Ask the tick. |
+| `judge` | The point says "You judge this point", and slices are left. | Ask nothing. Write the judge line. |
+
+A point that says "You judge this point" turns `ask` when the last slice in
+the table ships. Its tick has no test for proof. The proof is what the user
+saw.
 
 Ask each `ask` point in the stop before the push, as a question in the
 question prompt. Put the push question last:
@@ -131,6 +136,10 @@ is there. The goal line and the point text stay as they were locked.
 | `Met {date} by {slice}: {proof}.` | The user confirmed the tick. |
 | `Owed by {slice}, {slice}.` | The state is `owed`. The slices are the ones that the script printed. |
 | `Owed by {slice}. Not met at {slice} on {date}: {the user's reason}.` | The user said no, and named the slice that owes the point now. Keep this line until a Met line takes its place. |
+| `Yours to judge, after the last slice.` | The state is `judge`. |
+
+When every point has a Met line after the answers, set the shape's Status line
+to `**Status:** Done`.
 
 Commit the shape as `docs(spec): tick the {idea} goal at {slice}`.
 
@@ -300,6 +309,11 @@ the base branch is closed to a commit.
 Open this last reply with the goal, as `goal.md` › "The opening of each stop" says.
 Print it in the four parts of `brief.md` › "A stop in the terminal", with the details that
 its table gives for the end of `/ship`.
+
+When this ship set the shape to `Done`, Where we are says
+`{idea} is done: all {n} points are met.` Otherwise it says which points are
+met, and which slice owes each of the rest. A shape with no goal gets
+`Goal: none, older shape.` and no points.
 
 - **Graduation:** a component from this slice that is now used in two or more
   slices, or that the user promotes, moves into the design system. Ask first,

@@ -35,8 +35,11 @@ Usage: goal.py check <project dir> <path>...
          point is owed while a slice that lists it in its Completes cell is
          not Shipped, with those slices. Then it is ask, with every slice
          that lists it. The user's no ("Owed by <slice>. Not met at ...")
-         adds the slices that it names. --shipping counts that slice as
-         Shipped. A slice
+         adds the slices that it names. A point that no slice lists waits
+         for every slice in the table. A point that says "You judge this
+         point" is judge while any slice in the table is not Shipped, with
+         those slices, then ask. --shipping counts that slice as Shipped.
+         A slice
          with no spec at docs/specs/<slice>.md is not Shipped, and a slice
          name with "/", "\\" or ".." is skipped.
 
@@ -72,6 +75,7 @@ STORIES = ("## Interface", "### Approach")
 NAME = re.compile(r"^[0-9]+\. \*\*(.+?)\*\*")
 STATUS = re.compile(r"\s*([A-Za-z]+)")
 MET = re.compile(r"^Met [0-9]{4}-[0-9]{2}-[0-9]{2} by ([^:]+):")
+JUDGE = "You judge this point"
 NOT_MET = re.compile(r"^Owed by (.+?)\. Not met at ")
 COMPLETES = re.compile(r"^(none|[0-9]+(\s*,\s*[0-9]+)*)$")
 PARTS = ("Where we are", "Your call", "Next")
@@ -243,15 +247,16 @@ def check(path):
 
 
 def goal_points(lines):
-    """[number, name, [lines under it]] for each Done when point. A line
-    under a point is indented."""
+    """[number, name, judged by the user, [lines under it]] for each Done
+    when point. A line under a point is indented."""
     found = []
     for line in lines:
         if POINT.match(line):
             name = NAME.match(line)
-            found.append([int(POINT.match(line).group(1)), name.group(1).rstrip(".") if name else "", []])
+            found.append([int(POINT.match(line).group(1)), name.group(1).rstrip(".") if name else "",
+                          JUDGE in line, []])
         elif found and line[:1].isspace() and line.strip():
-            found[-1][2].append(line.strip())
+            found[-1][3].append(line.strip())
     return found
 
 
@@ -305,12 +310,17 @@ def points(shape, shipping):
         return slice_name == shipping or shipped(specs, slice_name)
 
     found = []
-    for number, name, under in goal_points(sections["Goal"]):
+    every = [slice_name for slice_name, _ in table]
+    for number, name, judged, under in goal_points(sections["Goal"]):
         met = [MET.match(line).group(1).strip() for line in under if MET.match(line)]
         if met:
             found.append((number, name, "met", met[:1]))
             continue
-        listers = [slice_name for slice_name, numbers in table if number in numbers]
+        if judged:
+            left = [slice_name for slice_name in every if not done(slice_name)]
+            found.append((number, name, "judge", left) if left else (number, name, "ask", []))
+            continue
+        listers = [slice_name for slice_name, numbers in table if number in numbers] or list(every)
         for line in under:
             if NOT_MET.match(line):
                 listers += [named for named in NOT_MET.match(line).group(1).split(", ")

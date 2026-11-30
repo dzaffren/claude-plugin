@@ -15,6 +15,7 @@ shape="$specs/refund-export/shape.md"
 mkdir -p "$specs/refund-export"
 
 # write_shape [lines under point 1] [lines under point 2] [lines under point 3]
+# Point 3 says "You judge this point" unless judge is set to "".
 write_shape() {
   {
     printf '# Refund export\n\n**Project type:** CLI/Library · **Status:** Shaped\n\n'
@@ -24,7 +25,7 @@ write_shape() {
     [ -n "${1:-}" ] && printf '   %s\n' "$1"
     printf '2. **Opens in a spreadsheet.** The file opens in Excel and Google Sheets with no fix-up.\n'
     [ -n "${2:-}" ] && printf '   %s\n' "$2"
-    printf '3. **No engineer.** Finance does it alone, with no ticket. You judge this point.\n'
+    printf '3. **No engineer.** Finance does it alone, with no ticket.%s\n' "${judge- You judge this point.}"
     [ -n "${3:-}" ] && printf '   %s\n' "$3"
     printf '\n## Slices\n\n| # | Slice | Completes | What ships | Why this order |\n|---|-------|-----------|------------|----------------|\n'
     printf '| 1 | refund-csv | 1, 2 | a CSV | first |\n| 2 | vat-columns | 2 | VAT | last |\n'
@@ -145,3 +146,46 @@ expect_match "sed -n '/\\^## Review\\\$/,\\\$p' \\{git-dir\\}/zuko-pr-body\\.md 
   "ship pr: the word count leaves out the table rows"
 expect_match '\| Scenario \| Test \| Command \| Point \|' "$(squeezed "$zuko/skills/spec/references/spec-template.md")" \
   "spec template: the Test plan has a Point column"
+
+# --- Scenario 5: the last slice ships, and the idea is done ---
+judge_line='Yours to judge, after the last slice.'
+write_shape "$met1" "Owed by vat-columns." "$judge_line"; write_spec refund-csv Shipped; write_spec vat-columns Refined
+points
+expect_match '^3	No engineer	judge	vat-columns$' "$points_out" "a point the user judges: judge while a slice is left"
+points --shipping vat-columns
+expect_match '^3	No engineer	ask	$' "$points_out" "the last slice ships: the judge point is ask"
+write_shape "$met1" "Met 2026-12-20 by vat-columns: test-e2e-vat-columns opens the file in Excel." \
+  "Met 2026-12-20 by vat-columns: Aisha exported November alone."
+points
+expect_exit 3 "$(grep -c '	met	' <<<"$points_out")" "every point has a Met line: 3 of 3 met"
+judge="" write_shape
+points --shipping refund-csv
+expect_match '^3	No engineer	owed	vat-columns$' "$points_out" "a point that no slice lists: owed by every slice left"
+printf '# Old idea\n\n**Status:** Shaped\n\n## Problem\n\nOld.\n\n## Open items\n' >"$shape"
+points
+expect_exit 0 "$points_status" "an old shape with no Goal: exits 0"
+expect_match '^note	Goal: none, older shape\.$' "$points_out" "an old shape with no Goal: one note"
+
+write_shape "$met1" "Owed by vat-columns." "$judge_line"
+goal_check=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import goal
+print(goal.goal_findings(goal.pr_body.sections(open(sys.argv[2], encoding="utf-8").read())["Goal"]))' "$scripts/lib" "$shape")
+expect_match '^\(\[\], \{1, 2, 3\}\)$' "$goal_check" "the Goal check skips the lines under each point"
+
+done_repo=$(mktemp -d -p "$work")
+mkdir -p "$done_repo/docs/specs/refund-export"
+printf '# Refund export\n\n**Status:** Done\n\n## Open items\n\n| ID | What | Type | Raised at | Owner | Status | Answer |\n| -- | -- | -- | -- | -- | -- | -- |\n| O4 | Who can refund? | question | shape | user | Open | — |\n' \
+  >"$done_repo/docs/specs/refund-export/shape.md"
+gate_out=$(echo '{}' | CLAUDE_PROJECT_DIR="$done_repo" bash "$scripts/check-open-items.sh" 2>&1)
+expect_exit 2 "$?" "a Done shape with an Open row fails the gate"
+expect_match 'refund-export/shape\.md is .Done.' "$gate_out" "the gate names the Done shape"
+
+ship_refresh=$(section "$ship_md" "Refresh the overview")
+expect_match '`judge` .* Write the judge line\.' "$ship_refresh" "ship refresh: a judge point waits for the last slice"
+expect_match '`Yours to judge, after the last slice\.`' "$ship_refresh" "ship refresh: the judge line format"
+expect_match 'set the shape.s Status line to `\*\*Status:\*\* Done`' "$ship_refresh" "ship refresh: every point met sets the shape to Done"
+expect_match '`\{idea\} is done: all \{n\} points are met\.`' "$(section "$ship_md" "Close out")" "ship close out: says the idea is done"
+status_md=$(squeezed "$zuko/skills/status/SKILL.md")
+expect_match 'python3 "\$\{CLAUDE_PLUGIN_ROOT\}/scripts/lib/goal\.py" points docs/specs/\{idea\}/shape\.md' "$status_md" "status: runs goal.py points"
+expect_match 'goal: 1 of 3 points met' "$status_md" "status: the goal count line"
+expect_match 'goal: 3 of 3 points met, done' "$status_md" "status: a done idea"
+expect_match 'goal: none, older shape' "$status_md" "status: an old shape"
