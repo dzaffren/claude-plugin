@@ -137,3 +137,30 @@ expect_match '^Spec gate check failed:$' "$stop_out" "Stop hook, prose Approach:
 expect_match "^- .*/docs/specs/refund-csv\\.md ${steps_line}" "$stop_out" "Stop hook, prose Approach: the missing steps line"
 write_spec "prose steps like stops"; stop
 expect_no_match 'Approach has no' "$stop_out" "Stop hook, full story: no story line"
+
+# --- Scenario 4: a stop that explains a flow tells it as a story ---
+zuko=$(dirname "$scripts")
+section() { [ -f "$1" ] && awk -v h="## $2" '$0==h{f=1;next} /^## /{f=0} f' "$1" | tr '\n' ' ' | tr -s ' ' || echo "(missing: $1)"; }
+stories=$(section "$zuko/references/voice.md" "Stories")
+expect_match 'Tell how parts fit together, a flow or a sequence of steps as a story' "$stories" "voice.md: when a story is used"
+expect_match '1\. \*\*One real example:\*\* real names, real dates, real numbers' "$stories" "voice.md: part 1, one real example"
+expect_match '2\. \*\*Numbered steps:\*\* a numbered list of two or more steps, outside code\. Each step matches a box or an arrow in the diagram\.' \
+  "$stories" "voice.md: part 2, numbered steps that match the diagram"
+expect_match '3\. `\*\*Like:\*\*` one analogy from ordinary life, on one line\.' "$stories" "voice.md: part 3, the Like label"
+expect_match '4\. `\*\*Where it stops:\*\*` one line on where the analogy stops working\.' "$stories" "voice.md: part 4, the Where it stops label"
+expect_match 'A one-line answer, or a yes or no, gets no story and no analogy\.' "$stories" "voice.md: a one-line answer gets no story"
+expect_match 'A small fix gets a small story: two steps and one short analogy\.' "$stories" "voice.md: a small fix gets a small story"
+expect_match 'At a stop, the labels are `Like:` and `Where it stops:`' "$stories" "voice.md: the labels at a stop"
+expect_match '^1$' "$(grep -c '^## Stories$' "$zuko/references/voice.md")" "voice.md: one ## Stories section"
+expect_match '\|## Visuals over prose\|## Stories\|## Before you send\|' "$(grep '^## ' "$zuko/references/voice.md" | tr '\n' '|')" \
+  "voice.md: ## Stories comes right after Visuals over prose"
+expect_match 'A stop that explains a flow ends its details with a story, as `voice\.md` › "Stories" says\.' \
+  "$(tr '\n' ' ' <"$zuko/references/brief.md" | tr -s ' ')" "brief.md: Where we are points to the story rule"
+
+template=$(tr '\n' ' ' <"$zuko/skills/spec/references/spec-template.md" | tr -s ' ')
+expect_match '## Interface .*\{a story, as voice\.md › "Stories" says: 1\. 2\. 3\. steps, then \*\*Like:\*\* and \*\*Where it stops:\*\*\} .*## Technical plan' \
+  "$template" "spec template: the Interface asks for a story"
+expect_match '### Approach .*\{a story, as voice\.md › "Stories" says: 1\. 2\. 3\. steps, then \*\*Like:\*\* and \*\*Where it stops:\*\*\} .*### Changes' \
+  "$template" "spec template: the Approach asks for a story"
+expect_match '## Today \{context diagram, then a story, as voice\.md › "Stories" says\}' \
+  "$(tr '\n' ' ' <"$zuko/skills/shape/SKILL.md" | tr -s ' ')" "shape template: Today asks for a story with the diagram"

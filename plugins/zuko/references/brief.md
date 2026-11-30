@@ -43,6 +43,8 @@ Next
 - **Goal:** as `goal.md` › "The opening of each stop" says.
 - **Where we are:** one line for each change since the last stop, then the
   details for this stop, from the table below. A diagram is in ASCII (D23).
+  A stop that explains a flow ends its details with a story, as `voice.md` ›
+  "Stories" says.
 - **Your call:** each thing that waits for the user, one numbered line each,
   with its tag, as "The tags under Your call" says. The question prompt then
   asks each one. Nothing waits → `Your call: none`.

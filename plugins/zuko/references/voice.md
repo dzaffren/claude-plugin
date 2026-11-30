@@ -175,6 +175,44 @@ characters, in a code block. The terminal shows Mermaid as source. Mermaid stays
 the source of truth in specs and shapes, and the ASCII in the reply draws the
 same diagram.
 
+## Stories
+
+Tell how parts fit together, a flow or a sequence of steps as a story. Use
+it in a spec's Interface and Approach, in a shape's Today, in the Where we
+are part of a stop, and in any reply from `/shape` to `/ship` (D188).
+
+A story has four parts, in this order:
+
+1. **One real example:** real names, real dates, real numbers, as the
+   scenarios use them.
+2. **Numbered steps:** a numbered list of two or more steps, outside code.
+   Each step matches a box or an arrow in the diagram.
+3. `**Like:**` one analogy from ordinary life, on one line.
+4. `**Where it stops:**` one line on where the analogy stops working.
+
+```markdown
+The export reads one month of refunds and writes one CSV file.
+
+1. Aisha picks November 2026.
+2. The export reads the 41 refunds.
+3. It writes refunds-2026-11.csv.
+4. Aisha opens it in Excel.
+
+**Like:** a bank statement for one month, printed when you ask for it.
+
+**Where it stops:** a statement is fixed once printed. This file is made fresh each time, so a late refund shows up.
+```
+
+At a stop, the labels are `Like:` and `Where it stops:`, in the code block
+under Where we are, after the ASCII diagram. A small fix gets a small story:
+two steps and one short analogy. A one-line answer, or a yes or no, gets no
+story and no analogy.
+
+In a new shape or spec, `scripts/check-words.sh` checks each `## Interface`
+and `### Approach` right after the save, and the Stop hook checks them again
+(D189). The check sees that the steps and both labels are there. It cannot
+see whether they are good.
+
 ## Before you send
 
 Reread the draft once against this file. The three most common failures:

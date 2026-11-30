@@ -264,7 +264,7 @@ sequenceDiagram
 
 | File | What changes | Why |
 | ---- | ------------ | --- |
-| `plugins/zuko/references/voice.md:132` | A new `## Stories` section before `## Tone`: the four parts, the labels, when a story is used and when it is not, word for word from the Interface section. | Scenarios 1 to 4 |
+| `plugins/zuko/references/voice.md:178` | A new `## Stories` section after `## Visuals over prose`: the four parts, the labels, when a story is used and when it is not, word for word from the Interface section. | Scenarios 1 to 4 |
 | `plugins/zuko/references/brief.md` (cto-brief) | Where we are: a stop that explains a flow ends its details with a story, as `voice.md` says. | Scenario 4 |
 | `plugins/zuko/skills/spec/references/spec-template.md` | The `## Interface` and `### Approach` examples show numbered steps and the two labels. | Scenarios 1 to 3 |
 | `plugins/zuko/skills/shape/SKILL.md:131` | The `## Today` part of the template asks for a story with the context diagram. It stays a prompt rule (shape O35). | Scenario 4 |
@@ -339,6 +339,8 @@ Recorded as D188 and D189.
 | O2  | Which docs does the check read? | question | spec p1 | user | Resolved | Only docs that are new on this branch, as the goal and brief checks do. 2026-11-28 |
 | O3  | Does a bug fix on the short route (light path) need a story in its Approach? | question | spec p1 | user | Resolved | Yes. Every new Interface and Approach gets steps and an analogy. A small fix gets a small story. 2026-11-28 |
 | O4  | How is the analogy marked, so that the check can find it? | question | spec p2 | user | Resolved | Two bold labels, `**Like:**` and `**Where it stops:**`, in docs and at stops. 2026-11-28 |
+| O5  | The Changes table put `## Stories` in `voice.md` right before `## Tone`. `test-ste-voice.sh` needs the Keep list right before `## Tone`. | flag | build | user | Decided alone | Chose: put `## Stories` right after `## Visuals over prose`, which is about diagrams too. Other: put it before `## Tone`, and change the order test in `test-ste-voice.sh`. Undo: move the section, and change both order tests. 2026-11-30 |
+| O6  | `idea-goal.md` and `cto-brief.md` are not on main yet, so the story check reads them as new, and the Stop hook failed on this branch. The plan did not name them. | flag | build | user | Decided alone | Chose: add a story to the Interface of each, and turn each "Think of" paragraph in the Approach into a Like line and a Where it stops line. Other: leave the Stop hook red on this branch until both slices merge to main. Undo: revert the commit that adds the stories. 2026-11-30 |
 
 ## Glossary
 

@@ -139,7 +139,7 @@ Write `docs/specs/{idea}/shape.md`:
 {two sentences}
 
 ## Today
-{context diagram + one sentence}
+{context diagram, then a story, as voice.md › "Stories" says}
 
 ## Slices
 {slice map diagram}
