@@ -25,6 +25,17 @@ zuko_spec() {  # zuko_spec <path under docs/specs> <status> <row id> <row status
 
 **Version:** v1 · **Status:** $2 · **Type:** Feature · **Project type:** Web UI
 
+## Goal
+
+**Locked:** 2026-12-02, by the user at pause 1.
+
+A visitor reaches the firm from the contact form.
+
+Done when:
+
+1. **Sent.** The form sends the message.
+2. **Seen.** The firm reads it the same day.
+
 ## Open items
 
 | ID | What | Type | Raised at | Owner | Status | Answer |

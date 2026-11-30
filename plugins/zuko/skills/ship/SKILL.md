@@ -14,8 +14,9 @@ Get the slice from a green branch to merged and confirmed working. Nothing
 here is guessed — every gate is checked, not assumed.
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md`,
-`${CLAUDE_PLUGIN_ROOT}/references/git-naming.md` and
-`${CLAUDE_PLUGIN_ROOT}/references/ledger.md`.
+`${CLAUDE_PLUGIN_ROOT}/references/git-naming.md`,
+`${CLAUDE_PLUGIN_ROOT}/references/ledger.md` and
+`${CLAUDE_PLUGIN_ROOT}/references/goal.md`.
 
 If `OVERVIEW.md` is missing at the repo root, or still says Draft, follow
 `${CLAUDE_PLUGIN_ROOT}/references/onboard.md` first, then continue.
@@ -233,6 +234,8 @@ saying out loud.
 Write no file, and make no commit and no branch. The refresh put the row,
 the spec, the README and the lessons in the slice's own PR, and
 the base branch is closed to a commit.
+
+Open this last reply with the goal, as `goal.md` › "The opening of each stop" says.
 
 - **Graduation:** a component from this slice that is now used in two or more
   slices, or that the user promotes, moves into the design system. Ask first,

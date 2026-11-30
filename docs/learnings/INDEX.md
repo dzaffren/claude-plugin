@@ -298,3 +298,6 @@ One line per lesson. Loaded into every session in this repo.
 - Compile a pattern once for each row when a user can grow the list — past
   about 512 rows, Python's cache recompiles them on every line.
   ([detail](compile-a-pattern-once-per-row.md))
+- To ask whether a path is on a commit, use `git ls-tree`, not
+  `git cat-file -e` — cat-file exits 128 for a missing path and a git failure.
+  ([detail](cat-file-cannot-tell-missing-from-broken.md))

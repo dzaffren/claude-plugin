@@ -8,6 +8,17 @@
 
 {Two sentences: what ships and why now.}
 
+## Goal
+
+**Locked:** {YYYY-MM-DD}, by the user after the read-back. Copied from the shape.
+
+{The goal line, copied from the shape.}
+
+Done when:
+
+1. **{Point name}.** {The point, copied from the shape.} _This slice completes it._
+2. **{Point name}.** {The point, copied from the shape.}
+
 ## Problem
 
 {What is wrong or missing. Who feels it, how often. Real numbers where known.}

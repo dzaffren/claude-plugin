@@ -18,7 +18,8 @@ Read these before starting:
 `${CLAUDE_PLUGIN_ROOT}/references/voice.md`,
 `${CLAUDE_PLUGIN_ROOT}/references/slicing.md`,
 `${CLAUDE_PLUGIN_ROOT}/references/diagram-set.md`,
-`${CLAUDE_PLUGIN_ROOT}/references/ledger.md`.
+`${CLAUDE_PLUGIN_ROOT}/references/ledger.md`,
+`${CLAUDE_PLUGIN_ROOT}/references/goal.md`.
 
 If `OVERVIEW.md` is missing at the repo root, or still says Draft, follow
 `${CLAUDE_PLUGIN_ROOT}/references/onboard.md` first, then continue.
@@ -34,6 +35,14 @@ written down without asking.
   `Handed to {slice}` for this slice becomes a new `Open` row in the spec,
   its What ending "(from shape O4)" with the shape row's ID. List these first
   when you print the open items.
+- Copy the shape's `## Goal` into the spec: the Locked line, the goal line
+  and every point. Mark the points that this slice completes, from its
+  Completes cell in the shape's slice table, as `goal.md` › "The Goal section
+  in a spec" says. With no shape, or a shape with no `## Goal`, pause 1 asks
+  for a goal line and its Done when points, and the spec gets a `## Goal`.
+  This holds on the short route (light path) too. No answer at a pause
+  changes the goal. An answer that would change the goal gets the "does not
+  fit the goal" line, as `goal.md` says.
 - Read `CLAUDE.md`, `docs/learnings/`, and the related code.
 - Check for an existing spec of this name and apply the versioning rules
   (bottom of this file).
@@ -74,7 +83,8 @@ to make it pass.
 
 **Then stop.** Show the diagram, the scenarios, the slice test result, and any
 open items. Ask the open items, then the approval, as `ledger.md` › "Asking at a pause" says.
-Do not continue until the user approves.
+Do not continue until the user approves. Open the stop with the goal, as `goal.md` › "The opening of each stop" says,
+before anything else.
 
 ## Pause 2 — the interface
 
@@ -165,7 +175,7 @@ the project type — see the table in `slicing.md`:
 Write the Interface section: what was designed, the components used (names
 from the system only), the motion tier, and the preview path.
 
-**Then stop.** Show the Interface map, in ASCII. Give the preview link, when
+**Then stop.** Open the stop with the goal, as `goal.md` › "The opening of each stop" says. Show the Interface map, in ASCII. Give the preview link, when
 the slice has a preview, and name which design system the tokens came from.
 
 Ask the open items, then the approval, as `ledger.md` › "Asking at a pause" says.
@@ -231,7 +241,8 @@ gets none.
 date. A row that stays Open → Status stays `Draft`; say which rows block it
 and stop there. The Stop hook fails a `Refined` spec with an Open row.
 
-**Then stop.** Set Status to `Refined`. Show the Approach architecture
+**Then stop.** Set Status to `Refined`. Open the stop with the goal, as `goal.md` › "The opening of each stop" says.
+Show the Approach architecture
 diagram, in ASCII. Give the spec path and the plan's riskiest choice in one
 line. Print the ledger, then the drafted entries as "Decisions to record
 (approve with this pause)". Say `/build` is next.

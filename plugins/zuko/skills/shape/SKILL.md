@@ -15,7 +15,8 @@ Take something half-formed and turn it into work that can be started. The
 output is a problem worth solving plus an ordered list of slices, each one
 shippable on its own.
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md` before writing anything.
+Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md` and
+`${CLAUDE_PLUGIN_ROOT}/references/goal.md` before writing anything.
 
 If `OVERVIEW.md` is missing at the repo root, or still says Draft, follow
 `${CLAUDE_PLUGIN_ROOT}/references/onboard.md` first, then continue.
@@ -53,7 +54,7 @@ Any other argument is the idea itself: ask the questions below, and do not
 mention Jira.
 
 Ask, one question at a time, until you can state the problem in two sentences
-without hedging:
+without hedging, and until the three lock tests in `goal.md` pass:
 
 - What made you think of this? What happened?
 - Who has this problem, and how often?
@@ -61,8 +62,10 @@ without hedging:
 - What does it cost them — time, money, mistakes, frustration?
 - How would you know this worked?
 
-Stop asking when you can write the problem down and the user would recognise
-it. Usually three to five questions. Do not run a workshop.
+There is no question limit. Stop asking when you can write the problem down
+and the user would recognise it. Then print the read-back and ask "Is that the
+goal?", as `goal.md` › "Locking the goal at /shape" says. Write the goal only
+after "Yes, that's it". Do not run a workshop.
 
 ### 2. Read the ground
 
@@ -125,6 +128,9 @@ Write `docs/specs/{idea}/shape.md`:
 
 **Project type:** {…} · **Status:** Shaped
 
+## Goal
+{the Locked line, the goal line and its points, as goal.md says}
+
 ## Problem
 {two sentences}
 
@@ -134,9 +140,9 @@ Write `docs/specs/{idea}/shape.md`:
 ## Slices
 {slice map diagram}
 
-| # | Slice | What ships | Why this order |
-|---|-------|-----------|----------------|
-| 1 | … | … | … |
+| # | Slice | Completes | What ships | Why this order |
+|---|-------|-----------|------------|----------------|
+| 1 | … | … | … | … |
 
 ## Not doing
 {what was considered and rejected, with the reason}
@@ -148,7 +154,9 @@ Write `docs/specs/{idea}/shape.md`:
 {each term a reader may not know, as `- **Term** — meaning`}
 ```
 
-Write the `**Source:**` line only when step 1 read a Jira ticket.
+Write the `**Source:**` line only when step 1 read a Jira ticket. Fill each
+Completes cell with the points that the slice completes, as `goal.md` › "The
+Completes column" says.
 
 `Shaped` needs zero `Open` rows. Before writing it, ask each Open row,
 as `ledger.md` › "Asking at a pause" says: answer it (`Resolved`), accept it with a reason and a date
@@ -157,7 +165,8 @@ as `ledger.md` › "Asking at a pause" says: answer it (`Resolved`), accept it w
 write Status `Draft` instead and name the rows that block it. The Stop hook
 fails a `Shaped` shape with an Open row.
 
-Then, in the terminal, print the problem in two sentences, the slice list
+Then, in the terminal, open with the goal, as `goal.md` › "The opening of each stop" says. Then
+print the problem in two sentences, the slice list
 with the diagram, and any open items. Draw the slice map in ASCII. Then:
 
 - **If the project type is web UI and no design system exists** — say so:
@@ -174,4 +183,5 @@ STOP. Do not write a spec. Do not write code.
 
 `/shape continue {idea}` — read the existing doc, print what is settled and
 what is open in a few lines, ask which open items now have answers, then edit
-the file. Settled sections stay settled.
+the file. Settled sections stay settled. A request to change the goal runs
+the read-back again, as `goal.md` › "Changing the goal" says.
