@@ -1258,6 +1258,11 @@ rm_blocked 'a protected path' 'rm -rf "$HOME"' 'rm -rf $HOME' 'rm -rf ${HOME}/' 
 rm_blocked 'a ${HOME...} form' 'rm -rf ${HOME:-x}' 'rm -rf ${HOME:?}' 'rm -rf ${HOME%/}' \
   'rm -rf "${HOME:-/tmp}"/'
 
+# A default inside a ${HOME...} form can hold its own braces (review of
+# rm-home-forms).
+rm_blocked 'a nested ${HOME...} default' 'rm -rf ${HOME:-${TMPDIR}}' \
+  'rm -rf ${HOME:=${TMPDIR:-/tmp}}/' 'rm -rf "${HOME:-${PWD}}"/*'
+
 # A brace is judged as the words bash makes of it, nested too (D196).
 rm_blocked 'a brace that makes a protected path' 'rm -rf {/,}' 'rm -rf $HOME/{.,}*' \
   'rm -rf {/usr,/tmp/x}' 'rm -rf /tmp/x{,/../..}' 'rm -rf {/tmp/a,{/,/b}}'

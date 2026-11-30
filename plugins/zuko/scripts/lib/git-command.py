@@ -1083,6 +1083,23 @@ def invocations(tokens, program="git", walk=subcommand_args):
     return found
 
 
+def home_start(word):
+    """The length of the home-dir start of word, or 0: `~`, `~NAME`, `$HOME`,
+    or `${HOME` then `}` or an operator, up to its own `}`, so that a default
+    with braces, as in `${HOME:-${TMPDIR}}`, stays inside (D195). The start
+    must end the word or come before a `/`."""
+    match = re.match(r"~[^/]*|\$HOME", word)
+    end = match.end() if match else 0
+    if word.startswith("${HOME") and word[6:7] and word[6] in "}:#%/^,@+=?-":
+        depth = 0
+        for at, char in enumerate(word):
+            depth += (char == "{") - (char == "}")
+            if char == "}" and depth == 0:
+                end = at + 1
+                break
+    return end if end and word[end:end + 1] in ("", "/") else 0
+
+
 def protected_path(word):
     """True when a recursive rm of `word` deletes /, a path one level under /,
     or a home dir (D158). `~`, `~NAME`, `$HOME`, and `${HOME` then `}` or an
@@ -1090,9 +1107,9 @@ def protected_path(word):
     `//`, `.` and `..` fold as the kernel reads them. A last part that is all
     glob after its leading dots, as in `*` or `.*`, can match every name, so
     its parent is judged. A relative path or another variable is not judged."""
-    home = re.match(r"(~[^/]*|\$HOME|\$\{HOME(?:[:#%/^,@+=?-][^}]*)?\})(/|$)", word)
+    home = home_start(word)
     if home:
-        rest = word[home.end(1):]
+        rest = word[home:]
     elif word.startswith("/"):
         rest = word
     else:
