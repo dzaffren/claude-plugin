@@ -113,7 +113,14 @@ Your call
 
 Proof: is the test of each Test plan row with that point in its Point column,
 and what the test shows. The answers are "Yes, met (Recommended)" and "No, not
-met". Never write a tick that the user did not confirm.
+met". A typed reply is the reason that the point is not met. Never write a
+tick that the user did not confirm.
+
+After a no, ask "Which slice owes point 1 now?". The answers are each slice in
+the shape's table that is not `Shipped`, then "A new slice, through /shape
+continue". For a new slice, ask its name as plain text, and write that name in
+the line. The user adds the slice to the shape with `/shape continue {idea}`
+after this ship. A no does not stop the push.
 
 After the answers, and before the push, write one line right under each
 point in the shape's `## Goal`, indented three spaces. Rewrite the line that
@@ -123,6 +130,7 @@ is there. The goal line and the point text stay as they were locked.
 | ---- | ---- |
 | `Met {date} by {slice}: {proof}.` | The user confirmed the tick. |
 | `Owed by {slice}, {slice}.` | The state is `owed`. The slices are the ones that the script printed. |
+| `Owed by {slice}. Not met at {slice} on {date}: {the user's reason}.` | The user said no, and named the slice that owes the point now. Keep this line until a Met line takes its place. |
 
 Commit the shape as `docs(spec): tick the {idea} goal at {slice}`.
 

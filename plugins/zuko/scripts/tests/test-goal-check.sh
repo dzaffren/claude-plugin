@@ -72,3 +72,17 @@ rm "$specs/vat-columns.md"
 points
 expect_match '^2	Opens in a spreadsheet	owed	vat-columns$' "$points_out" "a slice with no spec: owed by the name it could not find"
 expect_match '`Owed by \{slice\}, \{slice\}\.`' "$(section "$ship_md" "Refresh the overview")" "ship refresh: the Owed line format"
+
+# --- Scenario 3: the user says a point is not met ---
+notmet='Owed by vat-columns. Not met at refund-csv on 2026-12-10: a March file with 3 refunds is missing.'
+write_shape "$notmet" "Owed by vat-columns."; write_spec refund-csv Shipped; write_spec vat-columns Refined
+points
+expect_match '^1	Any month	owed	vat-columns$' "$points_out" "a no: point 1 stays owed by the slice the user named"
+points --shipping vat-columns
+expect_match '^1	Any month	ask	refund-csv, vat-columns$' "$points_out" "the named slice ships: point 1 is ask again"
+ship_refresh=$(section "$ship_md" "Refresh the overview")
+expect_match '"Which slice owes point 1 now\?"' "$ship_refresh" "ship refresh: a no asks which slice owes the point"
+expect_match '"A new slice, through /shape continue"' "$ship_refresh" "ship refresh: a new slice is one answer"
+expect_match 'A no does not stop the push\.' "$ship_refresh" "ship refresh: the push still goes ahead"
+expect_match '`Owed by \{slice\}\. Not met at \{slice\} on \{date\}: \{the user.s reason\}\.`' "$ship_refresh" \
+  "ship refresh: the not-met line format"

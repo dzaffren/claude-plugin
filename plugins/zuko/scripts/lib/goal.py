@@ -34,7 +34,9 @@ Usage: goal.py check <project dir> <path>...
          "Met <date> by <slice>:" line under it is met by that slice. A
          point is owed while a slice that lists it in its Completes cell is
          not Shipped, with those slices. Then it is ask, with every slice
-         that lists it. --shipping counts that slice as Shipped. A slice
+         that lists it. The user's no ("Owed by <slice>. Not met at ...")
+         adds the slices that it names. --shipping counts that slice as
+         Shipped. A slice
          with no spec at docs/specs/<slice>.md is not Shipped, and a slice
          name with "/", "\\" or ".." is skipped.
 
@@ -70,6 +72,7 @@ STORIES = ("## Interface", "### Approach")
 NAME = re.compile(r"^[0-9]+\. \*\*(.+?)\*\*")
 STATUS = re.compile(r"\s*([A-Za-z]+)")
 MET = re.compile(r"^Met [0-9]{4}-[0-9]{2}-[0-9]{2} by ([^:]+):")
+NOT_MET = re.compile(r"^Owed by (.+?)\. Not met at ")
 COMPLETES = re.compile(r"^(none|[0-9]+(\s*,\s*[0-9]+)*)$")
 PARTS = ("Where we are", "Your call", "Next")
 
@@ -271,6 +274,11 @@ def completes(lines):
     return found
 
 
+def safe(name):
+    """A slice name that stays inside docs/specs/."""
+    return bool(name) and "/" not in name and "\\" not in name and ".." not in name
+
+
 def shipped(specs, name):
     """True when docs/specs/<name>.md is at Status Shipped."""
     try:
@@ -291,8 +299,11 @@ def points(shape, shipping):
         return None
     specs = os.path.dirname(os.path.dirname(os.path.abspath(shape)))
     table = [(slice_name, numbers) for slice_name, numbers in completes(sections.get("Slices", []))
-             if slice_name and "/" not in slice_name and "\\" not in slice_name and ".." not in slice_name]
-    done = {slice_name: slice_name == shipping or shipped(specs, slice_name) for slice_name, _ in table}
+             if safe(slice_name)]
+
+    def done(slice_name):
+        return slice_name == shipping or shipped(specs, slice_name)
+
     found = []
     for number, name, under in goal_points(sections["Goal"]):
         met = [MET.match(line).group(1).strip() for line in under if MET.match(line)]
@@ -300,7 +311,11 @@ def points(shape, shipping):
             found.append((number, name, "met", met[:1]))
             continue
         listers = [slice_name for slice_name, numbers in table if number in numbers]
-        left = [slice_name for slice_name in listers if not done[slice_name]]
+        for line in under:
+            if NOT_MET.match(line):
+                listers += [named for named in NOT_MET.match(line).group(1).split(", ")
+                            if safe(named) and named not in listers]
+        left = [slice_name for slice_name in listers if not done(slice_name)]
         found.append((number, name, "owed", left) if left else (number, name, "ask", listers))
     return found
 
