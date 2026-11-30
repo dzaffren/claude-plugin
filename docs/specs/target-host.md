@@ -15,6 +15,7 @@ _Updated 2026-11-30 by /spec target-host._
 
 - Built: each of the 5 scenarios has a test that runs the real hook, and each passes.
 - Each S2, S3 and S4 form of the report now exits 2 from the hook.
+- /review: 13 more bypasses, each run through the real hook and the tool, and each fixed (O15).
 - The whole suite gives 5,212 passed and 6 failed. The 6 need Node, and fail the same way on `main` (O11).
 
 **Your call:** none.
@@ -120,11 +121,11 @@ Scenario: every form that passed or failed before still does
 
 - curl's host part ends at the first `/`, `?` or `#`, and the host is after the last `@` before that. A `\` in the host part is refused, because curl versions read it in different ways.
 - Each word that looks like a host is checked, also next to a URL, except the value of a curl or wget option such as `-o out.json` or `-H 'Accept: x'`. The value of `--url` is checked.
-- `-L`, `--location` and `--location-trusted` are refused, and so are `-K`, `--config`, wget's `-e` and `--execute`, and `--proxy1.0` next to today's override list.
+- `-L`, `--location` and `--location-trusted` are refused, and so are `-K`, `--config`, wget's `-e`, `--execute`, `-i` and `--config`, and `--proxy1.0` and `--doh-url` next to today's override list. A `-x` counts with its value attached or in a short group. A wget needs `--max-redirect=0`, because it follows redirects by default (O12).
 - A proxy variable (`http_proxy`, `https_proxy`, `all_proxy`, `ftp_proxy`, in either case) blocks curl and wget when the command sets it, as `VAR=`, `export` or `env`, or when the session's environment has it (O2). It passes when `--noproxy` or `NO_PROXY` names the target host or `*`.
 - A curl with no `-q` as its first option is refused when `$CURL_HOME/.curlrc`, `$XDG_CONFIG_HOME/.curlrc`, `~/.curlrc`, or on Windows `%APPDATA%\_curlrc` or `%USERPROFILE%\_curlrc`, exists. A wget with no `--no-config` is refused when `$WGETRC` or `~/.wgetrc` exists (O3).
 - An interpreter (python, node, perl, ruby, php) that reads its code from stdin is refused, as a shell is (D194): no script file, `-` as the script, or a script path that names an fd. An inline-code flag with its value attached, such as `-e1` or `-cprint(1)`, counts as an inline flag.
-- Any word that names `/dev/tcp/` or `/dev/udp/` is refused. The release step sends its requests with curl only (D193).
+- Any word that holds `/tcp/` or `/udp/` is refused, and so is a redirection to a path built from `$` or a backtick (O13). The release step sends its requests with curl only (D193).
 - The block list adds lynx, w3m, links, elinks, pwsh, powershell, deno, bun, websocat and grpcurl (O4).
 
 **Out:**
@@ -248,6 +249,24 @@ No new file, option or dependency.
 
 Recorded as D210, D211, D212, D213.
 
+## Review
+
+2026-11-30 · 13 raw findings, 13 survived, 13 fixed.
+
+- A01 Broken Access Control · `plugins/zuko/scripts/block-pentest-target.sh:501` · read curl's `-x` with its value attached or in a short group · `df445d3`
+- A01 Broken Access Control · `plugins/zuko/scripts/block-pentest-target.sh:246` · see a proxy variable set as `+=`, inside another word, or named for export · `8ede8ce`
+- A01 Broken Access Control · `plugins/zuko/scripts/block-pentest-target.sh:278` · see an rc home set as `+=` or inside another word · `8ede8ce`
+- A01 Broken Access Control · `plugins/zuko/scripts/block-pentest-target.sh:236` · count a NO_PROXY only as a prefix of the call or an export · `8ede8ce`
+- A01 Broken Access Control · `plugins/zuko/scripts/block-pentest-target.sh:228` · a star in NO_PROXY covers the target for curl only · `dba648e`
+- A01 Broken Access Control · `plugins/zuko/scripts/block-pentest-target.sh:197` · refuse wget's `--config` · `dba648e`
+- A01 Broken Access Control · `plugins/zuko/scripts/block-pentest-target.sh:200` · refuse a SYSTEM_WGETRC the command sets · `dba648e`
+- A01 Broken Access Control · `plugins/zuko/scripts/block-pentest-target.sh:197` · a wget needs `--max-redirect=0` · `dba648e`
+- A01 Broken Access Control · `plugins/zuko/scripts/block-pentest-target.sh:504` · read a bracketed IPv6 word as a host · `fde332a`
+- A01 Broken Access Control · `plugins/zuko/scripts/block-pentest-target.sh:521` · refuse any tcp or udp device word, and a redirection to a path built from a variable · `8c0dd97`
+- A01 Broken Access Control · `plugins/zuko/scripts/block-pentest-target.sh:316` · a script word needs a slash or a dot · `819d609`
+- A01 Broken Access Control · `plugins/zuko/scripts/block-pentest-target.sh:314` · python's `-m` and php's `-f` only give a module or a file · `819d609`
+- A01 Broken Access Control · `plugins/zuko/scripts/block-pentest-target.sh:296` · an inline letter counts in a short group · `819d609`
+
 ## Open items
 
 | ID | What | Type | Raised at | Owner | Status | Answer |
@@ -263,6 +282,10 @@ Recorded as D210, D211, D212, D213.
 | O9 | The plan did not name wget's `-i` and `--input-file`, which read the URLs from a file, or curl's `--doh-url`, which sends each DNS query to another host. Both take a request off the target. | flag | build | user | Decided alone | Chose: refuse `-i` and `--input-file` with the other off-host flags, and add `--doh-url` to the override list, each with a test. Other: leave them for a later slice. Undo: drop them from `OFF_HOST` and `OVERRIDE` in `block-pentest-target.sh`. 2026-11-30 |
 | O10 | The final probe found that `CURL_HOME=/tmp/e curl http://127.0.0.1:5000/` passed. The rc-file check read only the session's environment, and the same command can write `/tmp/e/.curlrc` first. | flag | build | user | Decided alone | Chose: a command that sets `CURL_HOME`, `XDG_CONFIG_HOME`, `HOME`, `USERPROFILE` or `APPDATA` for curl, or `WGETRC` or `HOME` for wget, needs `-q` or `--no-config`. Other: check only whether the moved file exists when the hook runs, which misses a file the command writes. Undo: `git revert e0f7e00`. 2026-11-30 |
 | O11 | The whole suite gives 6 failures: `test-e2e-chrome-lookup.sh` (3), `test-e2e-node-lookup.sh` (2) and `test-e2e-rendered-drift.sh` (1). Each says "node: command not found". | flag | build | user | Decided alone | Chose: leave them. Node is not installed on this machine, and `main` at `3acdb32` fails the same 6 in the same way. Other: install Node and run them again. Undo: none needed. 2026-11-30 |
+| O12 | The review showed that wget follows a redirect off the target by default, which is the case for which `curl -L` is refused. Scenario 2 did not name a plain wget. | flag | review | user | Decided alone | Chose: a wget needs `--max-redirect=0` during a live pentest, and the block says to add it. Other: let a plain wget pass. Undo: drop `stops_redirects` from `check_net` in `dba648e`. 2026-11-30 |
+| O13 | The review showed that `d=/dev; echo hi > $d/tcp/127.0.0.2/8082` opens a connection. The plan refused only a literal `/dev/tcp/` word. | flag | review | user | Decided alone | Chose: refuse any word with `/tcp/` or `/udp/`, and any redirection to a path built from `$` or a backtick during a live pentest, so `> "$OUT"` is refused too. Other: the literal path only. Undo: drop the redirection check in `simple_commands` in `8c0dd97`. 2026-11-30 |
+| O14 | The review showed that `python3 --check-hash-based-pycs default` read `default` as a script and passed its stdin. | flag | review | user | Decided alone | Chose: a script word needs a `/` or a `.`, so `node index` is refused during a live pentest. Other: a longer list of interpreter options that take a value. Undo: drop the `/` and `.` test in `interpreter_reads_stdin` in `819d609`. 2026-11-30 |
+| O15 | The review shape for a diff of 7 files asks for three verifier agents for each finding. Each of the 13 findings turns on what curl, wget, bash, perl or python does, and a verifier cannot run code. | flag | review | user | Decided alone | Chose: run each finding myself through this branch's hook and the hook on `3acdb32`, and check the tool on loopback, as stdin-git did (its O12). All 13 held. Other: 39 verifier agents. Undo: run `/review target-host` again with the verifiers. 2026-11-30 |
 
 ## Glossary
 
