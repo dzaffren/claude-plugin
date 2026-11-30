@@ -15,9 +15,13 @@ You keep each idea's goal in sight from `/shape` to `/ship`, and you understand 
 Done when:
 
 1. **Goal shown everywhere.** Each reply from `/shape` to `/ship`, and the top of each shape and spec, shows the goal line and its points.
+   Met 2026-11-30 by goal-check: test-e2e-idea-goal and test-e2e-cto-brief fail a new shape or spec with no Goal or no Brief, and each stop opens with the goal.
 2. **Goal checked at ship.** `/ship` and `/status` say which points are met, and which slice still owes each one.
+   Met 2026-11-30 by goal-check: test-e2e-goal-check works out each point's state, and /ship asks each tick.
 3. **Plain words in files.** The word check passes on each shape and spec: no zuko label used alone, no listed metaphor and no listed hard word.
+   Met 2026-11-30 by goal-check: test-e2e-plain-words and test-e2e-ste-dictionary flag each listed word right after the save.
 4. **You follow a real idea.** On the next real idea, you read each reply to the end and can say what it decided, with no re-explaining. You judge this point.
+   Yours to judge. Not met at goal-check on 2026-11-30: not tried on a real idea yet, as these slices ship in the next zuko release.
 
 ## Today
 

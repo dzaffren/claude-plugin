@@ -524,7 +524,7 @@ Your call under the template's best heading (it can end up last, O5), 200 words 
 no number (O3), a PR comment for a late row (O12), Review cut to its counts line
 (O13).
 Source: specs/decision-pr.md
-Status: active
+Status: superseded by D191
 
 ## D47 · 2026-10-13 · /review writes its result into the spec, and the ship gate fails a spec without it
 
@@ -1689,4 +1689,19 @@ Status: active
 Why: the shape asks for the check right after the save (shape O35). A new doc is what the other new checks judge, so old specs are never pulled in (O2). Bug fixes get a story too, so the rule has no exception to remember (O3).
 Rejected: a check that each step number is on a diagram arrow (every diagram would need number labels, O1), any section that this work added to an old doc (a second rule for what is new, O2), no check on the short route (O3), a check on terminal replies (a script cannot see a reply, shape "Not doing").
 Source: specs/story-flow.md
+Status: active
+
+## D190 · 2026-11-28 · /ship proposes each Done when tick with its proof, the user confirms it, and a script works out which points are owed
+
+Why: the user lost track of whether a slice met the goal (goal-thread shape O28). The user confirms each tick, so no point is marked met by Claude alone (shape O10). A point stays owed until every slice that lists it has shipped (O2), and a no names the slice that owes it now (O3). A script gives `/ship` and `/status` the same answer.
+Rejected: a tick written without the user (shape O10), a point met when its first slice ships (O2), a no that stops the push (O3), the owed rule as prompt text only (two stages would drift apart), a separate Goal check table (a second place to look, O1).
+Source: specs/goal-check.md
+Status: active
+
+## D191 · 2026-11-28 · /ship builds the PR body from the spec: Your call, then Review, then a Scenarios table, then what ships; the 300-word count leaves the table out
+
+Why: the board used to show each scenario next to its test, and the user asked for that table in the PR body (shape O20, D169). A table reads at a glance, so the word count stays on the prose (O6). The rest is kept from the earlier rule: Your call and Review come word for word from the spec, so the body is the same after a new session, and the prose from Review down stays at 300 words or fewer.
+Rejected: no table, as the earlier PR body rule said (shape O20 asks for it, O6), the table inside the 300 words (What ships and Verify by hand get cut, O6), the table in the spec's Review section only (the PR's reader does not see it, O6).
+Supersedes: D46
+Source: specs/goal-check.md
 Status: active

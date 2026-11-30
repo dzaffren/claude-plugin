@@ -44,7 +44,7 @@ pr_spec="$scripts/tests/fixtures/utf8-stdio/lf-checkout.md"
 PYTHONIOENCODING=cp1252 python3 "$lib/pr_body.py" render "$pr_spec" >"$dir/pr.txt" 2>"$dir/pr.err"
 expect_exit 0 $? "pr body: render exits 0 with cp1252 stdio"
 has_bytes " c2 b7 " "$dir/pr.txt" "pr body: · is the bytes C2 B7"
-same 13 "$(wc -l <"$dir/pr.txt" | tr -d ' ')" "pr body: the output has 13 lines"
+same 21 "$(wc -l <"$dir/pr.txt" | tr -d ' ')" "pr body: the output has 21 lines"
 no_cr "$dir/pr.txt" "pr body: the output has no CR byte"
 
 # --- Scenario 4: the release guard reads a non-ASCII file name from git ---
@@ -79,7 +79,8 @@ expect_no_match 'which cut did not write' "$release_err" "release: no staged fil
 # Linux and macOS start with UTF-8 stdio. The loop must change nothing there.
 # session-main.txt and pr-body-main.txt are what main at cce247e wrote for these
 # fixtures with UTF-8 stdio, made on Windows with PYTHONUTF8=1 and CRLF turned
-# into LF: the bytes a Linux run of main writes.
+# into LF: the bytes a Linux run of main writes. pr-body-main.txt also has
+# the Scenarios part that goal-check added to render (D191).
 golden="$scripts/tests/fixtures/utf8-stdio"
 cmp -s "$golden/session-main.txt" "$dir/session.txt"
 expect_exit 0 $? "same bytes as main: the session-start decisions"

@@ -282,6 +282,7 @@ projects.
 - /shape locks each idea's goal and its Done when points after a read-back, every spec copies them, and every stop opens with them. A check fails a new shape or spec with no goal
 - Each stop from /shape to /ship prints the same four parts: Goal, Where we are, Your call, Next. Each shape and spec opens with a brief that each stage keeps current
 - A hard idea is told as one real example in numbered steps, then an analogy and where it stops working. A check after each save fails a new Interface or Approach with no story
+- /ship asks you to tick each Done when point with its proof, and writes which slice still owes the rest. The PR body shows each scenario with its test, and /status counts the points met
 
 ## Docs
 

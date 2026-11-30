@@ -1,6 +1,6 @@
 # scripts/lib/pr_body.py -- check reads the Decided alone rows and the Review
-# section for the ship gate; render prints the PR body's Your call and Review
-# parts from the same parse.
+# section for the ship gate; render prints the PR body's Your call, Review
+# and Scenarios parts from the same parse.
 # Sourced by run.sh, which provides $scripts, $work and the expect_* helpers.
 
 pr_body="$scripts/lib/pr_body.py"
@@ -215,6 +215,10 @@ expected_two=$(cat <<'BODY'
 
 2026-10-13 · 7 raw findings, 4 survived, 4 fixed.
 - A01 Broken Access Control · `routes/export.py:14` · put back `@login_required` on `export_ledger` · `9c1d2e3`
+
+## Scenarios
+
+The spec has no Test plan table.
 BODY
 )
 run render two
@@ -226,7 +230,7 @@ run render one
 expect_match '^1 thing was decided without you\. It can be undone\.$' "$out" "render: one row reads as one thing"
 
 run render none
-expected_none=$(printf '## Your call\n\nNothing was decided without you.\n\n## Review\n\n%s' "$run1")
+expected_none=$(printf '## Your call\n\nNothing was decided without you.\n\n## Review\n\n%s\n\n## Scenarios\n\nThe spec has no Test plan table.' "$run1")
 if [ "$out" = "$expected_none" ]; then record PASS "render: no row gives the one line and no table"
 else record FAIL "render: no row gives the one line and no table" "$(diff <(printf '%s\n' "$expected_none") <(printf '%s\n' "$out") | head -10)"; fi
 

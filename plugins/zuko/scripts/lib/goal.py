@@ -3,6 +3,7 @@
 
 Usage: goal.py check <project dir> <path>...
        goal.py story <project dir> <path>...
+       goal.py points <shape> [--shipping <slice>]
 
   check  one "<path>\t<message>" line for each finding, in the order of the
          paths given. A path that is not a zuko doc in docs/specs/
@@ -27,6 +28,20 @@ Usage: goal.py check <project dir> <path>...
          steps, no line that starts **Like:**, or no line that starts
          **Where it stops:** after it. Code blocks are not read. The format is in
          references/voice.md › "Stories".
+
+  points one "<point>\t<name>\t<state>\t<slices>" line for each Done when
+         point of the shape, slices joined with ", " (D190). A point with a
+         "Met <date> by <slice>:" line under it is met by that slice. A
+         point is owed while a slice that lists it in its Completes cell is
+         not Shipped, with those slices. Then it is ask, with every slice
+         that lists it. The user's no ("Owed by <slice>. Not met at ...")
+         adds the slices that it names. A point that no slice lists waits
+         for every slice in the table. A point that says "You judge this
+         point" is judge while any slice in the table is not Shipped, with
+         those slices, then ask. --shipping counts that slice as Shipped.
+         A slice
+         with no spec at docs/specs/<slice>.md is not Shipped, and a slice
+         name with "/", "\\" or ".." is skipped.
 
 Exit 0 printed (nothing when every doc passes). Exit 2 bad usage, git failed,
 or a doc cannot be read.
@@ -53,9 +68,15 @@ pr_body = _load("pr_body", "pr_body.py")
 fence = _load("fence", "fence.py")
 stop_scope = _load("stop_scope", "stop_scope.py")
 
-USAGE = "usage: goal.py check <project dir> <path>...\n       goal.py story <project dir> <path>..."
+USAGE = ("usage: goal.py check <project dir> <path>...\n       goal.py story <project dir> <path>...\n"
+         "       goal.py points <shape> [--shipping <slice>]")
 POINT = re.compile(r"^([0-9]+)\. ")
 STORIES = ("## Interface", "### Approach")
+NAME = re.compile(r"^[0-9]+\. \*\*(.+?)\*\*")
+STATUS = re.compile(r"\s*([A-Za-z]+)")
+MET = re.compile(r"^Met [0-9]{4}-[0-9]{2}-[0-9]{2} by ([^:]+):")
+JUDGE = "You judge this point"
+NOT_MET = re.compile(r"^Owed by (.+?)\. Not met at ")
 COMPLETES = re.compile(r"^(none|[0-9]+(\s*,\s*[0-9]+)*)$")
 PARTS = ("Where we are", "Your call", "Next")
 
@@ -107,14 +128,20 @@ def brief_findings(sections):
     return found
 
 
-def slice_findings(lines, points):
-    """Messages for the first table under ## Slices."""
+def slice_table(lines):
+    """The rows of the first table under ## Slices, its header first."""
     rows = []
     for line in lines:
         if line.lstrip().startswith("|"):
             rows.append(cells(line))
         elif rows:
             break
+    return rows
+
+
+def slice_findings(lines, points):
+    """Messages for the first table under ## Slices."""
+    rows = slice_table(lines)
     if not rows:
         return []
     header = [cell.lower() for cell in rows[0]]
@@ -219,7 +246,110 @@ def check(path):
     return found + story_findings(text)
 
 
+def goal_points(lines):
+    """[number, name, judged by the user, [lines under it]] for each Done
+    when point. A line under a point is indented."""
+    found = []
+    for line in lines:
+        if POINT.match(line):
+            name = NAME.match(line)
+            found.append([int(POINT.match(line).group(1)), name.group(1).rstrip(".") if name else "",
+                          JUDGE in line, []])
+        elif found and line[:1].isspace() and line.strip():
+            found[-1][3].append(line.strip())
+    return found
+
+
+def completes(lines):
+    """[(slice, {point numbers})] from the Completes column of the slice table."""
+    rows = slice_table(lines)
+    if not rows:
+        return []
+    header = [cell.lower() for cell in rows[0]]
+    if "completes" not in header:
+        return []
+    at, name = header.index("completes"), header.index("slice") if "slice" in header else 0
+    found = []
+    for row in rows[1:]:
+        if set("".join(row)) <= set("-: ") or len(row) <= max(at, name):
+            continue
+        cell = row[at]
+        numbers = {int(n) for n in re.findall(r"[0-9]+", cell)} if COMPLETES.match(cell) else set()
+        found.append((row[name], numbers))
+    return found
+
+
+def safe(name):
+    """A slice name that stays inside docs/specs/."""
+    return bool(name) and "/" not in name and "\\" not in name and ".." not in name
+
+
+def shipped(specs, name):
+    """True when docs/specs/<name>.md is at Status Shipped."""
+    try:
+        with open(os.path.join(specs, name + ".md"), encoding="utf-8") as handle:
+            text = handle.read()
+    except FileNotFoundError:
+        return False
+    marker = stop_scope.MARKER.search(text)
+    status = STATUS.match(text, marker.end()) if marker else None
+    return bool(status) and status.group(1) == "Shipped"
+
+
+def points(shape, shipping):
+    """[(number, name, state, [slices])] for the shape's Done when points."""
+    with open(shape, encoding="utf-8") as handle:
+        sections = pr_body.sections(handle.read())
+    if "Goal" not in sections:
+        return None
+    specs = os.path.dirname(os.path.dirname(os.path.abspath(shape)))
+    table = [(slice_name, numbers) for slice_name, numbers in completes(sections.get("Slices", []))
+             if safe(slice_name)]
+
+    def done(slice_name):
+        return slice_name == shipping or shipped(specs, slice_name)
+
+    found = []
+    every = [slice_name for slice_name, _ in table]
+    for number, name, judged, under in goal_points(sections["Goal"]):
+        met = [MET.match(line).group(1).strip() for line in under if MET.match(line)]
+        if met:
+            found.append((number, name, "met", met[:1]))
+            continue
+        if judged:
+            left = [slice_name for slice_name in every if not done(slice_name)]
+            found.append((number, name, "judge", left) if left else (number, name, "ask", []))
+            continue
+        listers = [slice_name for slice_name, numbers in table if number in numbers] or list(every)
+        for line in under:
+            if NOT_MET.match(line):
+                listers += [named for named in NOT_MET.match(line).group(1).split(", ")
+                            if safe(named) and named not in listers]
+        left = [slice_name for slice_name in listers if not done(slice_name)]
+        found.append((number, name, "owed", left) if left else (number, name, "ask", listers))
+    return found
+
+
+def print_points(argv):
+    if len(argv) not in (1, 3) or (len(argv) == 3 and argv[1] != "--shipping"):
+        print(USAGE, file=sys.stderr)
+        return 2
+    try:
+        found = points(argv[0], argv[2] if len(argv) == 3 else None)
+    except (OSError, UnicodeDecodeError) as error:
+        print("goal.py: cannot read %s: %s" % (argv[0], getattr(error, "strerror", None) or error), file=sys.stderr)
+        return 2
+    if found is None:
+        print("note\tGoal: none, older shape.")
+        return 0
+    for number, name, state, slices in found:
+        print("%d\t%s\t%s\t%s" % (number, name, state, ", ".join(slices)))
+    return 0
+
+
 def main(argv):
+    if argv[:1] == ["points"]:
+        return print_points(argv[1:])
     if len(argv) < 3 or argv[0] not in ("check", "story"):
         print(USAGE, file=sys.stderr)
         return 2

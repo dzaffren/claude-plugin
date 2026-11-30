@@ -304,3 +304,6 @@ One line per lesson. Loaded into every session in this repo.
 - A new-doc check on a branch stacked on unmerged slices also judges their
   specs — run it over every doc that `stop_scope.py` lists before finishing.
   ([detail](a-stacked-branch-judges-its-parents-docs.md))
+- A change to `pr_body.py render` or to skill text breaks the tests that pin
+  them word for word — grep the tests for the script and the old sentences.
+  ([detail](render-output-is-pinned-in-other-tests.md))

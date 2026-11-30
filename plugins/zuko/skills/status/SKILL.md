@@ -46,6 +46,26 @@ IDEA: share reports publicly              docs/specs/share-reports/shape.md
   stale:     spike/webhook-idempotency — spike branches should be deleted
 ```
 
+Under each idea's header, print the goal count, then one line for each
+point. Take them from this, and do not work out a state yourself:
+
+```
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/lib/goal.py" points docs/specs/{idea}/shape.md
+```
+
+```
+IDEA: refund export                       docs/specs/refund-export/shape.md
+  goal: 1 of 3 points met
+    1  Any month               met by refund-csv
+    2  Opens in a spreadsheet  owed by vat-columns
+    3  No engineer             yours to judge
+```
+
+A point at `ask` reads `waits for your tick`: its slices have shipped, and no
+tick is written yet. When every point is met, the count line says
+`goal: 3 of 3 points met, done`. A shape with no goal says
+`goal: none, older shape`.
+
 Then, only when true:
 
 - **Blocked** — specs with open ledger rows, listing them. This is the first
