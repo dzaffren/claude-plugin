@@ -1315,7 +1315,7 @@ for form in 'rm -rf /tmp/zuko-x' 'rm -rf build' 'rm -rf "$work"' 'rm -rf "$HOME/
 done
 
 # stdin-git: the text that a heredoc or here-string feeds a shell is judged as
-# commands (D206). Each form passed the guard on 2026-11-30 (v2.8.0 N7).
+# commands (D207). Each form passed the guard on 2026-11-30 (v2.8.0 N7).
 onmain="$work/onmain"
 git init -q -b main "$onmain"
 git -C "$onmain" commit -q --allow-empty --no-verify -m "chore(repo): first commit"
@@ -1349,7 +1349,7 @@ stdin_blocked '^Blocked: recursive delete of a top-level or home path' 'an rm a 
   "bash <<<'rm -rf ~'"
 
 # A shell whose stdin is another program's output runs text the guard cannot
-# read, so the command is refused (D206).
+# read, so the command is refused (D207).
 stdin_blocked "could not be checked: (bash|sh|source) reads its commands from another program's output; write the commands out, or put them in a file\\." \
   "a shell that runs another program's output" \
   "echo 'git push --force origin main' | bash" \
@@ -1444,7 +1444,7 @@ for form in "bash /dev/fd/3 3<<<'ls docs'" "bash 3<<<'ls docs' <&3"; do
   expect_exit 0 "$hook_status" "stdin-git: a safe fd form passes, $(printf '%q' "$form")"
 done
 
-# A $'...' word is read with bash's escapes, and $"..." as "..." (D208). Each
+# A $'...' word is read with bash's escapes, and $"..." as "..." (D209). Each
 # form passed the guard on 2026-11-30 (v2.8.0 N4).
 stdin_blocked '^Blocked: force push rewrites shared history' "a \$'...' force push" \
   "git \$'\\x70ush' --force origin main" "git push \$'--force' origin main" \

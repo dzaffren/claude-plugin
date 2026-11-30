@@ -186,7 +186,7 @@ sequenceDiagram
     H->>H: push_re matches, exit 2
 ```
 
-Relies on: block-dangerous blocks a command the parser cannot read (D52); the parser reads nested commands to a depth of 3 (D138); the pentest guard judges each tool word, not only the program word (D192); a heredoc or here-string is judged and other stdin is refused (D206); each shell word is judged (D207); and `$'...'` is read as bash reads it (D208).
+Relies on: block-dangerous blocks a command the parser cannot read (D52); the parser reads nested commands to a depth of 3 (D138); the pentest guard judges each tool word, not only the program word (D192); a heredoc or here-string is judged and other stdin is refused (D207); each shell word is judged (D208); and `$'...'` is read as bash reads it (D209).
 
 ### Changes
 
@@ -253,7 +253,7 @@ No new file, option or dependency. The move of `reads_stdin` makes one copy wher
 
 ### Decisions to record
 
-Recorded as D206, D207, D208.
+Recorded as D207, D208, D209.
 
 ## Review
 
@@ -275,7 +275,7 @@ Recorded as D206, D207, D208.
 | O3 | `bash <(echo ...)`, `source <(...)` and `bash /dev/stdin` are the same hole, and the report did not list them. Close them in this slice? | question | spec p1 | user | Resolved | Yes, with the pipe rule. 2026-11-30 |
 | O4 | Which shell words does the stdin rule judge? Each word whose name is a shell, as the pentest guard does for curl (D192), blocks 10 of 36,268 logged calls, such as `file ./bash`. The program word past a wrapper list blocks fewer, but `stdbuf -o0 bash` passes. | question | spec p3 | user | Resolved | Each shell word, as the pentest guard judges each curl word (D192). The 10 false blocks cost less than a pass for each missing wrapper. 2026-11-30 |
 | O5 | bash fills in `$VAR` and `\` escapes in an unquoted heredoc body before the shell reads it. The guard reads the body as written, so `git push $F origin main` there passes, as it does at the top level today. | flag | spec p3 | user | Accepted risk | The top-level rule has the same gap today, so the body form gives an attacker nothing new. A later slice can read `$VAR` for every form at once. 2026-11-30 |
-| O6 | The plan drafted its three decision entries with the next three numbers. Open PR #165 (smell-list) already takes those numbers (D203 to D205). | flag | build | user | Decided alone | Chose: record the three entries with the three numbers after it (D206 to D208). Other: keep the first numbers, and renumber at merge. Undo: renumber the three entries and the Relies on line. 2026-11-30 |
+| O6 | The plan drafted its three decision entries with the next three numbers. Open PR #165 (smell-list) already takes those numbers (D203 to D205). | flag | build | user | Decided alone | Chose: record the three entries with the three numbers after it (D207 to D209). Other: keep the first numbers, and renumber at merge. Undo: renumber the three entries and the Relies on line. 2026-11-30 |
 | O7 | Scenario 3 said the block reads "a shell reads its commands from another program's output". The fence tests check that its block names the program it saw, such as `bash` or `zsh`, and the general words failed 4 of them. | flag | build | user | Decided alone | Chose: the reason names the shell or `source`, such as "bash reads its commands". Other: keep "a shell", and change the four fence tests. Undo: drop `% name` from the three `UNREADABLE_SCRIPT` uses in `git-command.py`. 2026-11-30 |
 | O8 | The plan did not name `test-scope-pentester-bash.sh` or `test-block-pentest-target.sh`. The parser now refuses `printf x \| xargs sh`, `tar --to-command sh` and `echo curl ... \| sh` before the fence's own check and the target guard's host check see them. Each is still blocked. | flag | build | user | Decided alone | Chose: the two fence tests use `id` in place of `sh`, so they still test the xargs and tar checks, and the target test moves to the cannot-check group. Other: leave the tests on `sh`, and let them test the parser's refusal. Undo: `git revert 8c7b86e` for the test lines. 2026-11-30 |
 | O9 | The whole suite gives 6 failures: `test-e2e-chrome-lookup.sh` (3), `test-e2e-node-lookup.sh` (2) and `test-e2e-rendered-drift.sh` (1). Each says "node: command not found". | flag | build | user | Decided alone | Chose: leave them. Node is not installed on this machine, and `origin/main` at `087833f` fails the same 6 in the same way. Other: install Node and run them again. Undo: none needed. 2026-11-30 |
@@ -283,6 +283,7 @@ Recorded as D206, D207, D208.
 | O11 | The review also found that `ash`, `mksh`, `yash` and other shells are not in `SHELLS`, which is older than this slice, and that the cannot-check block ends with advice about a broken quote. | flag | review | user | Accepted risk | Left for a later slice, at the user's word. `ash <<<'git push --force origin main'` still passes, as it did before this slice. 2026-11-30 |
 | O12 | The review shape for a diff of 10 files asks for three verifier agents for each finding. Each of the 6 findings turns on what bash runs, and a verifier cannot run code. | flag | review | user | Decided alone | Chose: run each finding myself through this branch's hook, the hook on `087833f` and real bash with `echo RAN-INNER`, and keep each one that bash ran and the hook passed. All 6 held. Other: 18 verifier agents. Undo: run `/review stdin-git` again with the verifiers. 2026-11-30 |
 | O13 | The first finding's misread of `$$'` is also in `quoted_substitutions` and `substitution_end`, which are older than this slice. On `087833f`, `echo $$'\' ; echo "$(git push --force origin main)" ; echo '\'` passes the guard. | flag | review | user | Decided alone | Chose: fix all three scanners in the same commit, with a test. Other: fix only `bash_quotes`, and leave the older form for a later slice. Undo: drop the two `$$` branches in those functions in `09f106e`. 2026-11-30 |
+| O14 | Open PR #166 (envy-proof) merged while this PR's CI ran, and took the number D206. | flag | ship | user | Decided alone | Chose: keep main's entry, and renumber this slice's three entries and each citation of them to D207, D208 and D209. Other: none, because two entries cannot share a number. Undo: none needed. 2026-11-30 |
 
 ## Glossary
 

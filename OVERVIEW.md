@@ -118,8 +118,9 @@ projects.
 | scale-lens | Shipped | /review flags code that breaks at the size the spec names: one query for each item, a race between two runs, and state that only grows |
 | claim-tags | Shipped | Each step of a /review finding's failing case says whether the reviewer read it or guessed it, so you know which steps to check |
 | smell-list | Shipped | /review lists up to five verified code smells under Worth a look; they never block /ship and are never fixed |
-| rm-home-forms | Shipped | The rm guard blocks a recursive delete of the home folder or / written as `${HOME:?}`, a brace such as `{/,}`, or a middle glob such as `/h*/someuser` |
+| envy-proof | Shipped | A seeded repo pair proves that /review confirms a real feature envy and stays quiet on its clean twin |
 | stdin-git | Shipped | The git and rm guards read a command that a shell gets on stdin, refuse a shell that runs another program's output, and read `$'...'` words as bash does |
+| rm-home-forms | Shipped | The rm guard blocks a recursive delete of the home folder or / written as `${HOME:?}`, a brace such as `{/,}`, or a middle glob such as `/h*/someuser` |
 
 ## More
 

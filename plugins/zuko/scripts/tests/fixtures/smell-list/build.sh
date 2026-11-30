@@ -8,6 +8,12 @@
 #            keep its own formatting code
 #   clean    clean.patch: only the refund_invoice growth, with the spec on
 #            main cut down to it (clean-spec.md)
+#   envy     envy.patch: a CSV refund column, whose refund_status works out
+#            the payments rules in the exporter, which is feature envy
+#   envy-clean
+#            envy-clean.patch: the same column, with the rules in
+#            payments.refund_options, which is not a smell
+# The envy twins have their own spec on main (envy-spec.md).
 # Usage: build.sh <dir>   -- dir must not exist yet
 set -euo pipefail
 
@@ -38,9 +44,10 @@ seed() {     # seed <repo> <patch>...
   mkdir "$repo"
   cp -R "$base/." "$repo/"
   cp -R "$here/layer/." "$repo/"
-  if [ "$1" = clean.patch ]; then
-    cp "$here/clean-spec.md" "$repo/docs/specs/exporter-totals.md"
-  fi
+  case $1 in
+    clean.patch) cp "$here/clean-spec.md" "$repo/docs/specs/exporter-totals.md" ;;
+    envy.patch | envy-clean.patch) cp "$here/envy-spec.md" "$repo/docs/specs/exporter-totals.md" ;;
+  esac
   g init -q -b main --template=
   layer "feat: invoice api with payments, statuses and exporters"
   g switch -q -c feat/exporter-totals
@@ -50,6 +57,7 @@ seed() {     # seed <repo> <patch>...
       smells.patch) layer "feat: exporter totals, disputed invoices and payment details" ;;
       rule.patch) layer "docs: each exporter keeps its own formatting code" ;;
       clean.patch) layer "feat: say how much is left when a refund is too large" ;;
+      envy.patch | envy-clean.patch) layer "feat: say what finance can still do with each payment in the CSV" ;;
     esac
   done
 }
@@ -57,3 +65,5 @@ seed() {     # seed <repo> <patch>...
 seed planted smells.patch
 seed ruled smells.patch rule.patch
 seed clean clean.patch
+seed envy envy.patch
+seed envy-clean envy-clean.patch

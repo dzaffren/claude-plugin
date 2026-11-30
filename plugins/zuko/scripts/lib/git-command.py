@@ -20,10 +20,10 @@ the start dir that `--base <dir>`, `--dir` or `--candidate-dirs` names, or
 else this process's working directory. A key whose value the text does not
 show is refused.
 
-So is the script a shell, `source` or `.` runs from stdin (D206): a heredoc
+So is the script a shell, `source` or `.` runs from stdin (D207): a heredoc
 body or a here-string. A shell that runs any other stdin, such as a pipe or
 a `<( )`, is refused. A `$'...'` word is read with bash's escapes, and
-`$"..."` as `"..."` (D208).
+`$"..."` as `"..."` (D209).
 
 With `--dir <base>`, each line is prefixed with the directory that invocation
 runs in and a tab: `<base>` moved by a `cd` or `pushd` earlier in a plain `&&`
@@ -706,7 +706,7 @@ def quoted_substitutions(text):
 
 def bash_quotes(command):
     """`command` with each `$'...'` written as a plain quoted word of its value,
-    and the `$` of each `$"` dropped, outside other quotes (D208). shlex reads
+    and the `$` of each `$"` dropped, outside other quotes (D209). shlex reads
     `$'\\x70ush'` as `$\\x70ush`, where bash runs `push`."""
     out = []
     index = 0
@@ -856,7 +856,7 @@ def prints_and_exits(args):
 
 def stdin_shell(words):
     """The name of the shell in this command that runs its commands from an
-    fd (D207), or of `source` or `.` at its start that does, with that fd.
+    fd (D208), or of `source` or `.` at its start that does, with that fd.
     None when there is none. A `<( )` as the script is another program's
     output, and is refused."""
     for at, word in enumerate(words):
@@ -879,7 +879,7 @@ def stdin_shell(words):
 
 def stdin_scripts(tokens):
     """The text that each shell runs from its stdin, or from the fd its script
-    path names, as a command (D206): a heredoc body or a here-string. A script
+    path names, as a command (D207): a heredoc body or a here-string. A script
     file after `<` is not read, as `bash script.sh` is not. Any other input,
     such as a pipe, `< <( )`, or a here-string or unquoted heredoc that holds
     a `$( )` or backtick, is another program's output, and is refused. Each
@@ -1083,7 +1083,7 @@ def tokenise(command, depth=0):
     """The words of `command`, then, after a newline token, the words of each
     command nested in it: a `$( )` or backtick in double quotes, the string of
     a `bash -c`, the words after `eval` (D138), a shell's script on stdin
-    (D206), and each git call as its config makes git run it. A newline is a
+    (D207), and each git call as its config makes git run it. A newline is a
     separator, so each caller judges a nested command as one of its own."""
     command = CONTINUATION.sub("", command)
     if len(command) > MAX_COMMAND_CHARS:
