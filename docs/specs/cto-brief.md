@@ -1,6 +1,6 @@
 # cto-brief
 
-**Version:** v1 · **Status:** Built · **Type:** Enhancement · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Shipped · **Type:** Enhancement · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/goal-thread/shape.md
 **Depends on:** `idea-goal` — the Goal part of each stop, and the `## Goal` section that the file brief sits on
@@ -9,19 +9,18 @@ Each stop from `/shape` to `/ship` prints the same four parts: Goal, Where we ar
 
 ## Brief
 
-_Updated 2026-11-30 by /review cto-brief._
+_Updated 2026-11-30 by /ship cto-brief._
 
 **Where we are**
 
-- Reviewed: 2 raw findings, 2 survived, 2 fixed.
-- `goal.md` now takes its list of stops from `brief.md`, so the `/ship` asks open with the Goal too.
-- The spec's test commands now run: `run.sh brief` and `run.sh e2e-cto-brief`.
+- Shipped: each stop from `/shape` to `/ship` prints Goal, Where we are, Your call and Next.
+- Each new shape and spec opens with a `## Brief`, and the Stop hook fails one that has none.
 
 **Your call**
 
-- None. This review made no choice alone.
+- None.
 
-**Next:** `/ship cto-brief`
+**Next:** `/ship story-flow`. It is built and reviewed on `feat/story-flow`.
 
 ## Goal
 

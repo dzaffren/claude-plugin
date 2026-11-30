@@ -280,6 +280,7 @@ projects.
 - `voice.md` gets a zuko word list, and a check reads each shape and spec right after Claude saves it. Claude then fixes a hard word before the user reads it
 - The word check also reads the user's own STE words file, kept outside the repo, and flags each word that STE does not approve. A keep list in `voice.md` lets software words such as "commit" through
 - /shape locks each idea's goal and its Done when points after a read-back, every spec copies them, and every stop opens with them. A check fails a new shape or spec with no goal
+- Each stop from /shape to /ship prints the same four parts: Goal, Where we are, Your call, Next. Each shape and spec opens with a brief that each stage keeps current
 
 ## Docs
 
