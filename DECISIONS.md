@@ -1782,3 +1782,24 @@ Why: rows P2 and S5. `rm -rf {/,}`, `$HOME/{.,}*` and `/h*/someuser` passed on 2
 Rejected: block each rm path with a brace (`./build/{1,2}` is blocked), block each glob before the last part (`/tmp*/build` is blocked), keep the quotes in the parser (a larger change for a rare false block).
 Source: specs/rm-home-forms.md
 Status: active
+
+## D203 · 2026-11-30 · Code smells are a non-blocking Worth a look list from five fixed smells, each confirmed by one verifier, and never fixed
+
+Why: a smell has no failing case, so it cannot block the way a finding does; a short fixed list can be planted and tested, and a verifier for each keeps a clean PR free of weak ones.
+Rejected: smells that block /ship (no failing case to fix against), Fowler's full list (more noise and overlap with the Quality lens), the reviewer's own judgement (no seeded run can test it), smells shown raw (weak ones reach the user), smells in the PR body (the user chose the terminal report only).
+Source: specs/smell-list.md
+Status: active
+
+## D204 · 2026-11-30 · A long function or parameter list is more than twice its file's median, shotgun surgery starts at 4 files, and CLAUDE.md or an active decision that allows a pattern wins
+
+Why: a fixed limit such as 60 lines is a guess that fits one repo and not another; the file's own median sets the norm the diff is judged against, and a written rule of the repo is the user's own call. One new status value in a model, its route and its test is normal work, and a fourth file with the same edit starts to point at a missing single place.
+Rejected: fixed numbers (60 lines, 5 parameters), shotgun surgery at 3 files (it flags ordinary feature work), shotgun surgery against the repo's history (it needs git history for each kind of change), any style doc such as CONTRIBUTING.md or a linter config (more files to find and read, and a linter already reports its own rules).
+Source: specs/smell-list.md
+Status: active
+
+## D205 · 2026-11-30 · A review verifies smells largest first, stops at five confirmed, and counts the rest as not checked
+
+Why: a long list on a big diff is not read, and each raw smell costs one verifier run; the five that cover the most changed lines are the ones most worth the user's time, and a 30-smell refactor then costs a few runs more than five, not 30.
+Rejected: no cap (a big diff gives a list nobody finishes), verifying every raw smell before the cap (30 runs on a big refactor for a list that shows 5).
+Source: specs/smell-list.md
+Status: active

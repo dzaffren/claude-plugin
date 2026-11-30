@@ -1,0 +1,12 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+new file mode 100644
+--- /dev/null
++++ b/CLAUDE.md
+@@ -0,0 +1,7 @@
++# invoice-api
++
++## Exporters
++
++Each exporter keeps its own formatting code, even when two look alike.
++The CSV and the PDF change for different readers. This covers how each one
++rounds and prints its totals, so a change to one does not reach the other.

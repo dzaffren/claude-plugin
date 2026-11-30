@@ -14,3 +14,10 @@ Resolve a `DECISIONS.md` conflict by rebuilding it: the base branch's file,
 then this branch's new entries appended whole
 (`git show origin/main:DECISIONS.md`, then the entries from `HEAD`). Then
 run `decisions.py check . --base origin/main` before committing the merge.
+
+When main took the same numbers while the branch was open, renumber this
+work's entries to follow main's highest, in one pass over the branch's own
+specs, prompts and tests, so that no number moves twice. On a stack, do it on
+each branch from its own old numbers before merging the parent in: the
+identical edits then merge cleanly (review-lenses, 2026-11-30, when goal-check
+took D190 and D191).

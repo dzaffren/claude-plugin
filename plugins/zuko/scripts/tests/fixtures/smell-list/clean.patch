@@ -1,0 +1,66 @@
+diff --git a/invoice_api/payments.py b/invoice_api/payments.py
+index 890e08e..936c125 100644
+--- a/invoice_api/payments.py
++++ b/invoice_api/payments.py
+@@ -45,13 +45,23 @@ def record_payment(payment_id, invoice_id, amount):
+ def refund_invoice(invoice_id, amount):
+     """Refund amount pence of the invoice's payment, and return the refund's id.
+ 
+-    Raise ValueError for an amount of 0 or less, or more than is left to refund."""
++    Raise ValueError for an amount of 0 or less, or more than is left to refund,
++    and say how much is left. Raise LookupError when the invoice has no payment.
++    """
+     if type(amount) is not int or amount <= 0:
+         raise ValueError("a refund is a whole number of pence, more than zero")
+     refunds = db.run(REFUND, {"invoice_id": invoice_id, "amount": amount})
+-    if not refunds:
+-        raise ValueError(f"the payment of invoice {invoice_id} has less than {amount} pence left to refund")
+-    return refunds[0]["id"]
++    if refunds:
++        return refunds[0]["id"]
++    found = db.run("SELECT amount - refunded AS left_to_refund FROM payments WHERE invoice_id = %s", (invoice_id,))
++    if not found:
++        raise LookupError(f"invoice {invoice_id} has no payment")
++    if found[0]["left_to_refund"] >= amount:
++        raise RuntimeError(f"the payment of invoice {invoice_id} changed during the refund; try again")
++    raise ValueError(
++        f"the payment of invoice {invoice_id} has {found[0]['left_to_refund']} pence left to refund,"
++        f" less than {amount}"
++    )
+ 
+ 
+ def move_payment(payment_id, invoice_id):
+diff --git a/tests/test_payments.py b/tests/test_payments.py
+index 2e987b3..1eb44ef 100644
+--- a/tests/test_payments.py
++++ b/tests/test_payments.py
+@@ -46,9 +46,16 @@ def test_refund_invoice_turns_away_an_amount_that_is_not_whole_pence_above_zero(
+     assert fake_db.calls == []
+ 
+ 
+-def test_refund_invoice_turns_away_more_than_is_left(fake_db):
+-    fake_db.results = [[]]
+-    with pytest.raises(ValueError, match="less than 15000 pence left"):
++def test_refund_invoice_turns_away_more_than_is_left_and_says_what_is_left(fake_db):
++    fake_db.results = [[], [{"left_to_refund": 10000}]]
++    with pytest.raises(ValueError, match="has 10000 pence left to refund, less than 15000"):
++        payments.refund_invoice(7, 15000)
++    assert fake_db.calls[1][1] == (7,)
++
++
++def test_refund_invoice_of_an_invoice_with_no_payment(fake_db):
++    fake_db.results = [[], []]
++    with pytest.raises(LookupError, match="invoice 7 has no payment"):
+         payments.refund_invoice(7, 15000)
+ 
+ 
+@@ -62,3 +69,9 @@ def test_move_payment_says_when_it_cannot_move(fake_db):
+     fake_db.results = [0]
+     with pytest.raises(ValueError, match="P-1042"):
+         payments.move_payment("P-1042", 8)
++
++
++def test_refund_invoice_says_try_again_when_the_payment_changed_in_between(fake_db):
++    fake_db.results = [[], [{"left_to_refund": 30000}]]
++    with pytest.raises(RuntimeError, match="changed during the refund; try again"):
++        payments.refund_invoice(9, 15000)

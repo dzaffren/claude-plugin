@@ -166,6 +166,13 @@ one fact that no command in the review can show. Send each lead to its own
 `UNKNOWN` and `BASE`. Never send `CHECK`. A lead holds when the vote that
 keeps a finding keeps it. Drop each other lead.
 
+Send each SMELL block from a reviewer to its own `finding-verifier`, with
+`KIND: smell` first: `KIND: smell`, `SMELL`, `FILE`, `SYMBOL`, `CHANGE`,
+`PLACES` and `BASE`. Never send `WHY` or `COVERS`. A smell gets one verifier,
+also on a large diff (D203). With several reviewers, two smells with the same
+`SMELL` and `FILE` are one. Verify the smells largest `COVERS` first. When
+five are confirmed, stop: the rest are not checked (D205).
+
 A verifier that hits its turn limit is recorded as not confirmed. It is never
 resumed with added context — no hint about callers, no description of the
 change, nothing the finder knew. A message like that is the finder's reasoning
@@ -193,6 +200,7 @@ Security   checked A01 Broken Access Control, A05 Injection,
            not checked: 7 categories, listed at the end
 Scale      checked against docs/specs/ledger-export.md:146
 Findings   8 raw, 5 survived · 1 lead needs validation
+Smells     4 raw, 3 confirmed
 
 critical · A01:2025 Broken Access Control · routes/export.py:14 in export_ledger (deleted)
   The diff removes @login_required from export_ledger.
@@ -244,6 +252,14 @@ coverage · invoice_api/auth.py:22 in is_admin
     3. no test calls is_admin with "Admin"      read grep -rn is_admin tests/
   Fix: a test for the new roles-lookup-fails path.
 
+Worth a look   3 smells, not fixed, does not block /ship
+  possible long function · routes/export.py:9 in export_ledger
+    70 lines; the other 4 functions in this file have a median of 12     read routes/export.py:1
+  possible copied logic · exporters/csv_export.py:14 in format_total
+    the same three GBP rounding steps as exporters/pdf_export.py:22      read exporters/pdf_export.py:22
+  possible long parameter list · invoice_api/payments.py:31 in refund_invoice
+    7 parameters; the other functions in this file have a median of 2    read invoice_api/payments.py:31
+
 Needs validation   1 lead, not fixed, does not block /ship
   correctness · plugins/zuko/scripts/lib/program.py:41 in argv
     Lead: On Windows, argv finds no git.exe when PATHEXT lists its extensions in lower case.
@@ -260,6 +276,13 @@ hold, such as `Findings   5 raw, 2 survived · 1 lead needs validation`, and
 the Needs validation part lists them after the findings. With no lead that
 holds, both stay out. The Needs validation part has the `LEAD` claim, the
 `UNKNOWN` and the `CHECK`, never the `TRACE`.
+
+The `Smells` line reads `Smells     N raw, M confirmed`. With no confirmed
+smell, it reads `Smells     none in the changed code`, and the Worth a look
+part stays out. The Worth a look part lists the confirmed smells, largest
+`COVERS` first. Each smell gives its `WHY`, with the read mark in the column
+that the steps use. When `/review` stops at five confirmed, the part ends
+`N more not checked`, such as `2 more not checked`.
 
 Each finding gives what is wrong in one sentence, the concrete failing case
 followed by its numbered steps, `file:line` with its symbol, and the fix.
@@ -310,6 +333,9 @@ it with the fixes.
 
 Never fix a lead. Its `UNKNOWN` decides whether there is a defect, and only
 the user can settle it. A lead never blocks `/ship` (D136).
+
+Never fix a smell. A smell never blocks `/ship`. The spec's `## Review` lines
+and the PR body never name a smell (D203).
 
 A Decisions finding is fixed by changing the code to obey the entry. Add a
 row, as `ledger.md` › "Deciding alone" says, with "supersede the entry

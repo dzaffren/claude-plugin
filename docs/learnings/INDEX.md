@@ -313,3 +313,9 @@ One line per lesson. Loaded into every session in this repo.
 - Read a file into a name before you open it for writing — `open(p, "w")`
   in the same line as the read empties the file first.
   ([detail](open-for-write-empties-before-read.md))
+- A seeded clean twin must be shippable code, with tests and an in-scope spec
+  — otherwise the review is right to report it, and the goal fails.
+  ([detail](a-clean-twin-must-be-reviewed-clean.md))
+- A judgement-call claim needs the same test in the reviewer and the verifier
+  — the verifier never sees the reviewer's text.
+  ([detail](finder-and-verifier-share-one-test.md))
