@@ -35,8 +35,8 @@ One line per lesson. Loaded into every session in this repo.
 - The test harness is the first chunk, never the last — a fixture written
   after the code it covers never failed for the right reason.
   ([detail](harness-before-the-chunks-it-proves.md))
-- A guard misbehaving like an older version of itself is the installed plugin
-  cache, not the repo — diff the two before debugging the source.
+- A guard or a stage step that acts like an older version of itself is the
+  installed plugin cache, not the repo — diff the two before trusting it.
   ([detail](installed-plugin-lags-the-repo.md))
 - Write a guard's pattern from the artifact it must catch, pasted verbatim —
   not from the spec's prose description of it.
