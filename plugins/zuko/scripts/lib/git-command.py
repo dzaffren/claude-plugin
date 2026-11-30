@@ -132,8 +132,10 @@ SHELL_C = re.compile(r"^-[A-Za-z]*c[A-Za-z]*$")
 EVAL_LEADS = {"command", "builtin", "time", "!", "if", "then", "else", "elif",
               "do", "while", "until", "{"}
 
-# Shell options that take the next word as their value.
-SHELL_OPTIONS_WITH_VALUE = {"-o", "+o", "-O", "+O", "--rcfile", "--init-file"}
+# Shell options that take the next word as their value: --rcfile, and any
+# group with an o or O in it, as bash reads `-euo pipefail` and `-oe pipefail`.
+SHELL_OPTIONS_WITH_VALUE = {"--rcfile", "--init-file"}
+SHELL_O_GROUP = re.compile(r"^[-+][A-Za-z]*[oO][A-Za-z]*$")
 
 # Where bash starts a new word, so that a `#` after one starts a comment. Not
 # `)`: after `$(date)` bash keeps `#x` in the word, and after a subshell's `)`
@@ -209,9 +211,12 @@ ANSI_C_ESCAPES = {"a": "\a", "b": "\b", "e": "\x1b", "E": "\x1b", "f": "\f", "n"
 # a Unicode code point, and a control character.
 ANSI_C_NUMBER = re.compile(r"[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{1,4}|U[0-9A-Fa-f]{1,8}|c.", re.S)
 
-# The body of each heredoc that strip_heredocs dropped, under the mark that
-# takes the place of its delimiter.
+# The body of each heredoc that strip_heredocs dropped, and whether its
+# delimiter is quoted, under the mark that takes the place of its delimiter.
 heredoc_bodies = {}
+
+# A `$( )` or backtick: bash runs it and puts what it prints in the text.
+SUBSTITUTION = re.compile(r"\$\(|`")
 
 # A script path that is stdin itself.
 STDIN_PATHS = {"/dev/stdin", "/proc/self/fd/0", "/dev/fd/0"}
@@ -392,8 +397,8 @@ def strip_heredocs(command):
             if not quoted:
                 found.extend(within_recursion(body_commands, "\n".join(lines[start:index])))
             mark = "ZUKO_HEREDOC_%d" % len(heredoc_bodies)
-            heredoc_bodies[mark] = "\n".join(body.lstrip("\t") if dash else body
-                                             for body in lines[start:index])
+            heredoc_bodies[mark] = ("\n".join(body.lstrip("\t") if dash else body
+                                              for body in lines[start:index]), quoted)
             marks.append((opens, ends, mark))
             index += 1
         for opens, ends, mark in reversed(marks):
@@ -637,7 +642,8 @@ def ansi_c_value(body):
             if code[0] == "c":
                 out.append(chr(ord(code[1]) & 0x1f))
             elif code[0] in "xuU":
-                out.append(chr(min(int(code[1:], 16), 0x10FFFF)))
+                point = min(int(code[1:], 16), 0x10FFFF)
+                out.append("\ufffd" if 0xD800 <= point <= 0xDFFF else chr(point))
             else:
                 out.append(chr(int(code, 8) & 0xff))
             index = match.end()
@@ -761,7 +767,7 @@ def shell_string(args):
             break
         if word.startswith(("-", "+")):
             has_c = has_c or bool(SHELL_C.match(word))
-            if word in SHELL_OPTIONS_WITH_VALUE and rest:
+            if takes_shell_value(word) and rest:
                 rest.pop(0)
             continue
         return word if has_c else None
@@ -782,9 +788,28 @@ def reads_stdin(args):
             return word in STDIN_PATHS
         if re.match(r"^-[A-Za-z]*s[A-Za-z]*$", word):
             return True
-        if word in SHELL_OPTIONS_WITH_VALUE and rest:
+        if takes_shell_value(word) and rest:
             rest.pop(0)
     return not rest or rest[0] in STDIN_PATHS
+
+
+def takes_shell_value(option):
+    return option in SHELL_OPTIONS_WITH_VALUE or bool(SHELL_O_GROUP.match(option))
+
+
+def script_word(args):
+    """The script a shell runs: its first word that is not an option or an
+    option's value, or None. `--` and `-` end the options."""
+    rest = list(args)
+    while rest:
+        word = rest.pop(0)
+        if word in ("--", "-"):
+            return rest[0] if rest else None
+        if not word.startswith(("-", "+")):
+            return word
+        if takes_shell_value(word) and rest:
+            rest.pop(0)
+    return None
 
 
 def stdin_shell(words):
@@ -795,7 +820,7 @@ def stdin_shell(words):
         args = words[at + 1:]
         name = os.path.basename(word)
         if name in SHELLS and shell_string(args) is None:
-            if "<(" in args:
+            if script_word(args) == "<(":
                 raise ValueError(UNREADABLE_SCRIPT % name)
             if reads_stdin(args) and not {"--version", "--help"} & set(args):
                 return name
@@ -810,22 +835,32 @@ def stdin_shell(words):
 def stdin_scripts(tokens):
     """The text that each shell runs from its stdin, as a command (D206): a
     heredoc body or a here-string. A script file after `<` is not read, as
-    `bash script.sh` is not. Any other stdin, such as a pipe or `< <( )`, is
-    another program's output, and is refused."""
+    `bash script.sh` is not. Any other stdin, such as a pipe, `< <( )`, `<&3`,
+    or a here-string or unquoted heredoc that holds a `$( )` or backtick, is
+    another program's output, and is refused. A redirection with an fd number
+    other than 0, as in `2>&1` or `3<<<x`, is not stdin."""
     found = []
     command = []
     for token in tokens + ["\n"]:
         if not is_separator(token):
             command.append(token)
             continue
-        words, stdin = [], (None, None)
-        rest = iter(command)
-        for word in rest:
+        words, stdin, at = [], (None, None), 0
+        while at < len(command):
+            fd = None
+            if command[at].isdigit() and is_redirection(command[at + 1] if at + 1 < len(command) else ""):
+                fd, at = command[at], at + 1
+            word = command[at]
+            if word.startswith("<") and word != "<(" and not is_redirection(word):
+                stdin = ("<(", word)    # a `<<<` that shlex glued to a backtick
+                break
             if not is_redirection(word):
                 words.append(word)
+                at += 1
                 continue
-            target = next(rest, "")
-            if word in ("<<", "<<<", "<"):
+            target = command[at + 1] if at + 1 < len(command) else ""
+            at += 2
+            if fd in (None, "0") and word.startswith("<"):
                 stdin = (word, target)
             if target == "<(":
                 break                   # the words after it are the substitution's
@@ -834,10 +869,13 @@ def stdin_scripts(tokens):
         if name is None:
             continue
         kind, target = stdin
-        if kind == "<<<":
+        if kind == "<<<" and target and not target.endswith("$") and not SUBSTITUTION.search(target):
             found.append(target)
         elif kind == "<<" and target in heredoc_bodies:
-            found.append(heredoc_bodies[target])
+            body, quoted = heredoc_bodies[target]
+            if not quoted and SUBSTITUTION.search(body):
+                raise ValueError(UNREADABLE_SCRIPT % name)
+            found.append(body)
         elif kind != "<" or target == "<(":
             raise ValueError(UNREADABLE_SCRIPT % name)
     return found
