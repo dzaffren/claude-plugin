@@ -1803,3 +1803,24 @@ Why: a long list on a big diff is not read, and each raw smell costs one verifie
 Rejected: no cap (a big diff gives a list nobody finishes), verifying every raw smell before the cap (30 runs on a big refactor for a list that shows 5).
 Source: specs/smell-list.md
 Status: active
+
+## D206 · 2026-11-30 · The guards judge the text a heredoc or here-string feeds a shell, and refuse a shell that reads any other stdin
+
+Why: v2.8.0 N7. On 2026-11-30, `bash <<<'git push --force origin main'`, `echo 'git push --force origin main' | bash` and three more stdin forms exited 0 from block-dangerous.sh. The parser can read a heredoc body or a here-string. It cannot read another program's output, so a pipe or a `<( )` into a shell is a command it cannot check (D52).
+Rejected: block every shell that reads stdin (blocks a safe heredoc script), read the text of `echo`, `printf` and `cat` on a pipe (each `printf` or `echo -e` escape is a new spelling), pass a pipe unless the text shows the script (leaves N7 open).
+Source: specs/stdin-git.md
+Status: active
+
+## D207 · 2026-11-30 · The stdin rule judges each shell word in a command, not only the program word
+
+Why: a wrapper that a list does not name hides the program (D192). `stdbuf -o0 bash` and `setsid bash` run bash as surely as `sudo bash`. 10 of 36,268 logged Bash calls name a shell as an argument, such as `file ./bash`, and get the cannot-check block.
+Rejected: the program word past the wrapper list in block-pentest-target.sh (each wrapper missing from the list is a pass).
+Source: specs/stdin-git.md
+Status: active
+
+## D208 · 2026-11-30 · The shared parser reads `$'...'` and `$"..."` words as bash does
+
+Why: v2.8.0 N4. On 2026-11-30, `git $'\x70ush' --force origin main` and `rm -rf $'\x2f'` exited 0, because shlex reads `$'...'` as a `$` and a plain quote. `tokenise` rewrites each one to a plain quoted word, with bash's escapes decoded, so every guard reads the word that bash runs.
+Rejected: refuse each `$'` (613 of 46,435 logged Bash calls hold one), a bash parser library (the hooks use the standard library only, D138).
+Source: specs/stdin-git.md
+Status: active

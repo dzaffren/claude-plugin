@@ -181,7 +181,7 @@ sequenceDiagram
     H->>H: push_re matches, exit 2
 ```
 
-Relies on: block-dangerous blocks a command the parser cannot read (D52); the parser reads nested commands to a depth of 3 (D138); the pentest guard judges each tool word, not only the program word (D192); and the entries drafted below.
+Relies on: block-dangerous blocks a command the parser cannot read (D52); the parser reads nested commands to a depth of 3 (D138); the pentest guard judges each tool word, not only the program word (D192); and D206, D207, D208.
 
 ### Changes
 
@@ -247,26 +247,7 @@ No new file, option or dependency. The move of `reads_stdin` makes one copy wher
 
 ### Decisions to record
 
-#### D203 · 2026-11-30 · The guards judge the text a heredoc or here-string feeds a shell, and refuse a shell that reads any other stdin
-
-Why: v2.8.0 N7. On 2026-11-30, `bash <<<'git push --force origin main'`, `echo 'git push --force origin main' | bash` and three more stdin forms exited 0 from block-dangerous.sh. The parser can read a heredoc body or a here-string. It cannot read another program's output, so a pipe or a `<( )` into a shell is a command it cannot check (D52).
-Rejected: block every shell that reads stdin (blocks a safe heredoc script), read the text of `echo`, `printf` and `cat` on a pipe (each `printf` or `echo -e` escape is a new spelling), pass a pipe unless the text shows the script (leaves N7 open).
-Source: specs/stdin-git.md
-Status: active
-
-#### D204 · 2026-11-30 · The stdin rule judges each shell word in a command, not only the program word
-
-Why: a wrapper that a list does not name hides the program (D192). `stdbuf -o0 bash` and `setsid bash` run bash as surely as `sudo bash`. 10 of 36,268 logged Bash calls name a shell as an argument, such as `file ./bash`, and get the cannot-check block.
-Rejected: the program word past the wrapper list in block-pentest-target.sh (each wrapper missing from the list is a pass).
-Source: specs/stdin-git.md
-Status: active
-
-#### D205 · 2026-11-30 · The shared parser reads `$'...'` and `$"..."` words as bash does
-
-Why: v2.8.0 N4. On 2026-11-30, `git $'\x70ush' --force origin main` and `rm -rf $'\x2f'` exited 0, because shlex reads `$'...'` as a `$` and a plain quote. `tokenise` rewrites each one to a plain quoted word, with bash's escapes decoded, so every guard reads the word that bash runs.
-Rejected: refuse each `$'` (613 of 46,435 logged Bash calls hold one), a bash parser library (the hooks use the standard library only, D138).
-Source: specs/stdin-git.md
-Status: active
+Recorded as D206, D207, D208.
 
 ## Open items
 
@@ -277,6 +258,7 @@ Status: active
 | O3 | `bash <(echo ...)`, `source <(...)` and `bash /dev/stdin` are the same hole, and the report did not list them. Close them in this slice? | question | spec p1 | user | Resolved | Yes, with the pipe rule. 2026-11-30 |
 | O4 | Which shell words does the stdin rule judge? Each word whose name is a shell, as the pentest guard does for curl (D192), blocks 10 of 36,268 logged calls, such as `file ./bash`. The program word past a wrapper list blocks fewer, but `stdbuf -o0 bash` passes. | question | spec p3 | user | Resolved | Each shell word, as the pentest guard judges each curl word (D192). The 10 false blocks cost less than a pass for each missing wrapper. 2026-11-30 |
 | O5 | bash fills in `$VAR` and `\` escapes in an unquoted heredoc body before the shell reads it. The guard reads the body as written, so `git push $F origin main` there passes, as it does at the top level today. | flag | spec p3 | user | Accepted risk | The top-level rule has the same gap today, so the body form gives an attacker nothing new. A later slice can read `$VAR` for every form at once. 2026-11-30 |
+| O6 | The plan drafted D203 to D205. Open PR #165 (smell-list) already takes those numbers. | flag | build | user | Decided alone | Chose: record them as D206, D207 and D208. Other: keep D203 to D205 and renumber at merge. Undo: renumber the three entries and the Relies on line. 2026-11-30 |
 
 ## Glossary
 
