@@ -196,6 +196,18 @@ config_base = None
 # What read_config found in each directory, so each parse asks git once.
 config_cache = {}
 
+# The body of each heredoc that strip_heredocs dropped, under the mark that
+# takes the place of its delimiter.
+heredoc_bodies = {}
+
+# A script path that is stdin itself.
+STDIN_PATHS = {"/dev/stdin", "/proc/self/fd/0", "/dev/fd/0"}
+
+# Why a shell's script cannot be read, with the shell's name. It has no ": ",
+# because block-dangerous.sh prints only the part after the last one.
+UNREADABLE_SCRIPT = ("%s reads its commands from another program's output; "
+                     "write the commands out, or put them in a file")
+
 # What one parse found across each command nested in it: why the push config
 # can change before git reads it, and whether a push runs. A push that an
 # alias or a `bash -c` runs reads the config that the outer text sets.
@@ -203,8 +215,8 @@ parse_state = {"sets": [], "push": False}
 
 
 def openers_in(line, state):
-    """Heredoc delimiters opened by this line, and where its comment starts
-    (None for no comment). `state` carries the quote, whether the next
+    """Heredoc delimiters opened by this line, each with where its `<<` word
+    starts and ends, and where its comment starts (None for no comment). `state` carries the quote, whether the next
     character starts a word (None when unclear), and whether the walk is lost,
     from one line to the next.
 
@@ -299,7 +311,7 @@ def openers_in(line, state):
                                  % (word or "after <<"))
             if match:
                 delimiters.append((match.group(2), match.group(0).startswith("<<-"),
-                                   bool(match.group(1))))
+                                   bool(match.group(1)), match.start(), match.end()))
                 at = match.end() - 1
                 word_start = False
             else:
@@ -329,6 +341,9 @@ def strip_heredocs(command):
     delimiter is not quoted. The command in each one, with its own heredoc
     bodies and comments dropped, is added at the end as lines of their own,
     so tokenise reads it as a command.
+
+    Each body is kept in `heredoc_bodies` under a mark, and the mark takes the
+    place of its delimiter, so stdin_scripts can read the body a shell gets.
     """
     lines = command.split("\n")
     kept = []
@@ -351,7 +366,8 @@ def strip_heredocs(command):
                 raise ValueError('cannot tell where a heredoc inside "$( )" ends; put the command in a file')
             if body and (line.lstrip("\t") if dash else line) == delimiter:
                 state["inner"].pop(0)
-        for delimiter, dash, quoted in delimiters:
+        marks = []
+        for delimiter, dash, quoted, opens, ends in delimiters:
             # Bodies are never scanned for quotes: an apostrophe in prose is
             # an apostrophe, not the start of a string. The end is the line
             # bash compares: the delimiter alone, or after tabs for `<<-`.
@@ -362,7 +378,13 @@ def strip_heredocs(command):
                 raise ValueError("heredoc %s is never closed" % delimiter)
             if not quoted:
                 found.extend(within_recursion(body_commands, "\n".join(lines[start:index])))
+            mark = "ZUKO_HEREDOC_%d" % len(heredoc_bodies)
+            heredoc_bodies[mark] = "\n".join(body.lstrip("\t") if dash else body
+                                             for body in lines[start:index])
+            marks.append((opens, ends, mark))
             index += 1
+        for opens, ends, mark in reversed(marks):
+            kept[-1] = kept[-1][:opens] + "<< " + mark + kept[-1][ends:]
     if state["quote"]:
         raise ValueError("unbalanced %s quote" % state["quote"])
     return "\n".join(kept + found)
@@ -668,6 +690,79 @@ def shell_string(args):
     return rest[0] if has_c and rest else None
 
 
+def reads_stdin(args):
+    """True when a shell takes its commands from stdin: with -s, with no -c
+    string and no script file, or with /dev/stdin as the script."""
+    if shell_string(args) is not None:
+        return False
+    rest = list(args)
+    while rest:
+        word = rest.pop(0)
+        if word in ("--", "-"):
+            break
+        if not word.startswith(("-", "+")):
+            return word in STDIN_PATHS
+        if re.match(r"^-[A-Za-z]*s[A-Za-z]*$", word):
+            return True
+        if word in SHELL_OPTIONS_WITH_VALUE and rest:
+            rest.pop(0)
+    return not rest or rest[0] in STDIN_PATHS
+
+
+def stdin_shell(words):
+    """The name of the shell in this command that runs its stdin (D207), or
+    of `source` or `.` at its start that does, else None. A `<( )` as the
+    script is another program's output, and is refused."""
+    for at, word in enumerate(words):
+        args = words[at + 1:]
+        name = os.path.basename(word)
+        if name in SHELLS and shell_string(args) is None:
+            if "<(" in args:
+                raise ValueError(UNREADABLE_SCRIPT % name)
+            if reads_stdin(args) and not {"--version", "--help"} & set(args):
+                return name
+        elif (word in ("source", ".")
+              and all(lead in EVAL_LEADS or ASSIGNMENT.match(lead) for lead in words[:at])):
+            if args[:1] == ["<("]:
+                raise ValueError(UNREADABLE_SCRIPT % word)
+            return word if not args or args[0] in STDIN_PATHS else None
+    return None
+
+
+def stdin_scripts(tokens):
+    """The text that each shell runs from its stdin, as a command (D206): a
+    heredoc body or a here-string. A script file after `<` is not read, as
+    `bash script.sh` is not. Any other stdin, such as a pipe or `< <( )`, is
+    another program's output, and is refused."""
+    found = []
+    command = []
+    for token in tokens + ["\n"]:
+        if not is_separator(token):
+            command.append(token)
+            continue
+        words, stdin = [], (None, None)
+        rest = iter(command)
+        for word in rest:
+            if not is_redirection(word):
+                words.append(word)
+                continue
+            target = next(rest, "")
+            if word in ("<<", "<<<", "<"):
+                stdin = (word, target)
+        command = []
+        name = stdin_shell(words)
+        if name is None:
+            continue
+        kind, target = stdin
+        if kind == "<<<":
+            found.append(target)
+        elif kind == "<<" and target in heredoc_bodies:
+            found.append(heredoc_bodies[target])
+        elif kind != "<" or target == "<(":
+            raise ValueError(UNREADABLE_SCRIPT % name)
+    return found
+
+
 def read_config(directory):
     """The (key, value) pairs of CONFIG_KEYS that git reads in `directory`:
     the system, global and repo files, with their includes, in git's order.
@@ -833,7 +928,8 @@ def tokenise(command, depth=0):
     lex.commenters = ""                  # strip_heredocs drops comments, as bash reads them
     tokens = list(lex)
     expanded, pushed = config_strings(tokens)
-    nested = within_recursion(quoted_substitutions, command) + shell_strings(tokens) + expanded
+    nested = (within_recursion(quoted_substitutions, command) + shell_strings(tokens)
+              + stdin_scripts(tokens) + expanded)
     if nested and depth >= MAX_NESTING:
         raise ValueError("commands nested more than %d deep; put the inner command in a file" % MAX_NESTING)
     for inner in nested:

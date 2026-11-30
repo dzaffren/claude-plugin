@@ -1314,4 +1314,38 @@ for form in 'rm -rf /tmp/zuko-x' 'rm -rf build' 'rm -rf "$work"' 'rm -rf "$HOME/
   expect_exit 0 "$hook_status" "rm-forms: a delete under a protected path passes, $(printf '%q' "$form")"
 done
 
+# stdin-git: the text that a heredoc or here-string feeds a shell is judged as
+# commands (D206). Each form passed the guard on 2026-11-30 (v2.8.0 N7).
+onmain="$work/onmain"
+git init -q -b main "$onmain"
+git -C "$onmain" commit -q --allow-empty --no-verify -m "chore(repo): first commit"
+onfeat="$work/onfeat"
+git init -q -b feat/export "$onfeat"
+git -C "$onfeat" commit -q --allow-empty --no-verify -m "chore(repo): first commit"
+
+stdin_blocked() {   # stdin_blocked <message regex> <label> <form>...
+  local why=$1 label=$2 form
+  shift 2
+  for form in "$@"; do
+    run_hook "$form" "$onmain"
+    expect_exit 2 "$hook_status" "stdin-git: $label is blocked, $(printf '%q' "$form")"
+    expect_match "$why" "$hook_err" "stdin-git: the block says why, $(printf '%q' "$form")"
+  done
+}
+stdin_blocked '^Blocked: force push rewrites shared history' 'a force push a shell reads on stdin' \
+  "bash <<'EOF'
+git push --force origin main
+EOF" 'bash <<EOF
+git push --force origin main
+EOF' "bash <<<'git push --force origin main'" 'bash <<< "git push --force origin main"' \
+  "bash -s <<-'EOF'
+	git push --force origin main
+	EOF"
+stdin_blocked '^Blocked: committing directly on main' 'a commit on main a shell reads on stdin' \
+  "sudo sh -s <<EOF
+git commit -m 'fix the export'
+EOF" "bash /dev/stdin <<<'git commit -m x'" "source /dev/stdin <<<'git commit -m x'"
+stdin_blocked '^Blocked: recursive delete of a top-level or home path' 'an rm a shell reads on stdin' \
+  "bash <<<'rm -rf ~'"
+
 rm -rf "$work"
