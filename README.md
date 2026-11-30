@@ -289,6 +289,7 @@ projects.
 - /review lists up to five verified code smells under Worth a look; they never block /ship and are never fixed
 - A seeded repo pair proves that /review confirms a real feature envy and stays quiet on its clean twin
 - The git and rm guards read a command that a shell gets on stdin, refuse a shell that runs another program's output, and read `$'...'` words as bash does
+- During a live pentest, the target guard reads the host curl connects to, and blocks each way off it: a second host, a redirect, a proxy, an rc file, an interpreter on stdin and /dev/tcp
 - The rm guard blocks a recursive delete of the home folder or / written as `${HOME:?}`, a brace such as `{/,}`, or a middle glob such as `/h*/someuser`
 
 ## Docs

@@ -1,6 +1,6 @@
 # target-host
 
-**Version:** v1 · **Status:** Built · **Type:** Bug · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Shipped · **Type:** Bug · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/strix-findings/shape.md
 **Depends on:** None
@@ -9,18 +9,17 @@ During a live pentest, the one-host guard reads the host that curl really connec
 
 ## Brief
 
-_Updated 2026-11-30 by /spec target-host._
+_Updated 2026-11-30 by /ship target-host._
 
 **Where we are**
 
-- Built: each of the 5 scenarios has a test that runs the real hook, and each passes.
-- Each S2, S3 and S4 form of the report now exits 2 from the hook.
-- /review: 13 more bypasses, each run through the real hook and the tool, and each fixed (O15).
-- The whole suite gives 5,212 passed and 6 failed. The 6 need Node, and fail the same way on `main` (O11).
+- Shipped on this branch: every gate passes, and the PR waits for your yes to push and merge.
+- The review found 13 more ways off the host, and each one is fixed with a test (O15).
+- During a live pentest, a wget needs `--max-redirect=0`, and a redirection to a `$` path is refused (O12, O13).
 
 **Your call:** none.
 
-**Next:** `/review`
+**Next:** `/spec fence-git`
 
 ## Goal
 
@@ -194,6 +193,7 @@ Relies on: a hook, not the prompt, holds the pentest to one target (D28); the gu
 | `plugins/zuko/scripts/block-pentest-target.sh:300` | `check_net(program, args, tokens)`: refuse `-L`, `--location`, `--location-trusted`, `-K`, `--config` and wget's `-e` and `--execute`, as a short group too, such as `-sL`. Check each host-like word that is not the value of an option in a new `NET_VALUES` set, also next to a URL, and the value of `--url`. Then call `proxy_reason` and `rc_file_reason`. | Scenarios 1, 2 |
 | `plugins/zuko/scripts/block-pentest-target.sh` | New `proxy_reason(tokens, args)`: a proxy name set in a token as `NAME=value`, or in `os.environ`, unless `--noproxy` or `NO_PROXY` names the target or `*`. New `rc_file_reason(program, args)`: the curl or wget rc file that exists, unless the first option is `-q` or `--no-config`. | Scenario 2 |
 | `plugins/zuko/scripts/block-pentest-target.sh` | Added in the build: `NET_VALUES` is one exact set for curl and one for wget, and httpie keeps its old rule (O8). `off_host_flag` reads a flag in a short group or as a long prefix. `bypasses_proxy` reads `--noproxy`, wget's `--no-proxy` and `NO_PROXY`. `interpreter_reads_stdin` and `INTERPRETER_VALUES` find an interpreter with no script. `RC_HOMES` refuses a command that moves the rc file (O10). | Scenarios 1 to 3 |
+| `plugins/zuko/scripts/block-pentest-target.sh` | Added by the review: `flag_in` reads `-x` and the off-host flags in a short group; `set_names` sees a variable set as `+=` or inside another word; `bypasses_proxy` counts `NO_PROXY` only when it reaches the call; `stops_redirects` holds wget to `--max-redirect=0`; `simple_commands` refuses a redirection to a `$` path and reads a short fd number; `INLINE_LETTERS`, `VALUE_LETTERS` and `SCRIPT_OPTIONS` read an interpreter's flags (O12 to O14). | Scenarios 1 to 3 |
 | `plugins/zuko/scripts/block-pentest-target.sh:134` | `INTERPRETERS` gets a stdin check: no script word, `-`, or a script path for which `path_fd` gives an fd. `is_inline_flag` takes an attached value, such as `-e1`. | Scenario 3 |
 | `plugins/zuko/scripts/block-pentest-target.sh:321` | `scan`: refuse a token that holds `/dev/tcp/` or `/dev/udp/`. | Scenario 3 |
 | `plugins/zuko/scripts/block-pentest-target.sh:130` | `BLOCKED` adds the ten tools the user chose (O4). `OVERRIDE` adds `--proxy1.0`. | Scenarios 2, 3 |
