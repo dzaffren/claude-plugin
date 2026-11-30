@@ -1,6 +1,6 @@
 # story-flow
 
-**Version:** v1 · **Status:** Built · **Type:** Enhancement · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Shipped · **Type:** Enhancement · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/goal-thread/shape.md
 **Depends on:** `cto-brief` — the stops whose Where we are holds the story; `plain-words` — the after-save check that this slice extends
@@ -9,20 +9,20 @@ A hard idea is told as one real example, walked step by step, then one analogy a
 
 ## Brief
 
-_Updated 2026-11-30 by /build story-flow._
+_Updated 2026-11-30 by /ship story-flow._
 
 **Where we are**
 
-- Built on `feat/story-flow`: `goal.py story`, the Story check block in `check-words.sh`, the Stop hook findings, and `## Stories` in `voice.md`.
-- 52 unit checks and 10 end-to-end checks pass. The three Node tests fail, as on `main`.
+- Shipped: zuko tells a hard idea as one real example in numbered steps, then a Like line and a Where it stops line.
+- A check right after each save fails a new Interface or Approach that tells no story.
+- Review: 0 raw findings. Clean.
 
 **Your call**
 
-- `## Stories` sits after `## Visuals over prose`, not before `## Tone` (O5). Undo: move the section, and change both order tests.
-- `idea-goal.md` and `cto-brief.md` got stories, so the Stop hook passes on this branch (O6). Undo: revert the commit that adds the stories.
+- `## Stories` sits after `## Visuals over prose` in `voice.md`, not before `## Tone` (O5). Undo: move the section, and change both order tests.
 - The three Node tests stay red (O7). Undo: nothing to undo; run them on a computer with Node.
 
-**Next:** `/review story-flow`
+**Next:** `/ship goal-check`. It is built and reviewed on `feat/goal-check`.
 
 ## Goal
 

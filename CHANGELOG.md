@@ -12,6 +12,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - zuko's word check also reads your own STE words file at `~/.config/zuko/ste-words.tsv`, kept outside every repo, and gives the STE word for each word that STE does not approve. Software words on a keep list in `voice.md`, such as commit and merge, pass, and each session start says whether the file was read.
 - `/shape` now asks until each idea has a goal and a short list of Done when points, reads them back to you, and locks them. Each spec copies the goal, and each stop from `/shape` to `/ship` opens with it. A new shape or spec with no goal fails the check at the end of the turn.
 - Each stop from `/shape` to `/ship` now prints the same four parts: the goal, where the work is, what you need to decide, and the next command. Each shape and spec opens with the same brief, and each stage keeps it current. A new shape or spec with no brief fails the check at the end of the turn.
+- zuko now explains a hard idea as one real example, walked step by step, then one analogy and where the analogy stops working. A check right after each save fails a new Interface or Approach section that has no numbered steps or no analogy.
 
 ### Removed
 
