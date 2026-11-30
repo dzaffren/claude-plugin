@@ -1432,6 +1432,13 @@ for form in 'bash --version' 'bash --help' 'zsh --version | head -1'; do
   run_hook "$form" "$onfeat"
   expect_exit 0 "$hook_status" "stdin-git: a version or help call passes, $(printf '%q' "$form")"
 done
+# A named fd such as {x}> is a redirection that bash gives a new fd, not a
+# script word, and never stdin.
+stdin_blocked '^Blocked: force push rewrites shared history' 'a stdin form after a named fd' \
+  "bash {x}>/dev/null <<<'git push --force origin main'"
+stdin_blocked "could not be checked: bash reads its commands from another program's output" \
+  'a pipe into a shell with a named fd' "echo 'git push --force origin main' | bash {x}>/dev/null" \
+  "echo 'git push --force origin main' | bash {x}<<<'ls'"
 for form in "bash /dev/fd/3 3<<<'ls docs'" "bash 3<<<'ls docs' <&3"; do
   run_hook "$form" "$onfeat"
   expect_exit 0 "$hook_status" "stdin-git: a safe fd form passes, $(printf '%q' "$form")"

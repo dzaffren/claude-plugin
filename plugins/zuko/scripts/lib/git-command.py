@@ -224,6 +224,10 @@ SUBSTITUTION = re.compile(r"\$\(|`")
 FD_NAMES = {"/dev/stdin": 0, "/dev/stdout": 1, "/dev/stderr": 2}
 FD_PATH = re.compile(r"^/(?:dev/fd|proc/(?:self|\d+)/fd)/(\d+)$")
 
+# The fd before a redirection: a number, as in `2>`, or a name that bash gives
+# a new fd, as in `{x}>`.
+FD_WORD = re.compile(r"^(?:\d+|\{[A-Za-z_][A-Za-z0-9_]*\})$")
+
 # Why a shell's script cannot be read, with the shell's name. It has no ": ",
 # because block-dangerous.sh prints only the part after the last one.
 UNREADABLE_SCRIPT = ("%s reads its commands from another program's output; "
@@ -890,8 +894,8 @@ def stdin_scripts(tokens):
         words, fds, at = [], {}, 0
         while at < len(command):
             fd = 0
-            if command[at].isdigit() and is_redirection(command[at + 1] if at + 1 < len(command) else ""):
-                fd, at = int(command[at]), at + 1
+            if FD_WORD.match(command[at]) and is_redirection(command[at + 1] if at + 1 < len(command) else ""):
+                fd, at = int(command[at]) if command[at].isdigit() else command[at], at + 1
             word = command[at]
             if word.startswith("<") and word != "<(" and not is_redirection(word):
                 fds[fd] = ("<(", word)  # a `<<<` that shlex glued to a backtick
