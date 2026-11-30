@@ -1726,3 +1726,38 @@ Why: lead v2.7.0 N5. The guard cannot read the commands of `printf ... | sh`, or
 Rejected: block a stdin shell only after a pipe, and a `$` program only when its value names a net tool (`sh < cmds.txt` and `C=$(...)` still pass).
 Source: specs/target-wrappers.md
 Status: active
+
+## D195 · 2026-11-30 · With no Load row, the scale lens reports a lead, not a finding
+
+Why: a per-item query costs nothing on 30 rows and breaks on 30,000, and only the expected size tells them apart; a lead keeps the pattern in front of the user without a finding that a guess decides.
+Rejected: a finding at an assumed 10,000 items (noisy on small tools, and the size is invented), skipping the lens (a real per-item query goes unreported).
+Source: specs/scale-lens.md
+Status: active
+
+## D196 · 2026-11-30 · A scale finding is I/O or state whose cost grows with the Load row's data, stated at that size and at 10 times it
+
+Why: a fixed count limit, such as 1,000 queries, is a guess for each repo; the Load row is the size that the spec already agreed. I/O covers a database query, an HTTP request, a subprocess and a file open, because each one costs a round trip.
+Rejected: a fixed limit at 10 times the Load (the limit is a guess), database queries only (an HTTP call for each item breaks the same way).
+Source: specs/scale-lens.md
+Status: active
+
+## D197 · 2026-11-30 · A check-then-write is a race finding only when the repo shows two runs that overlap
+
+Why: a script that one person runs by hand never has a second run at the same moment, and a finding on it is noise; the finding names the overlap, such as 4 gunicorn workers, so the verifier can check it.
+Rejected: every check-then-write (noise on single-run scripts and CLIs).
+Source: specs/scale-lens.md
+Status: active
+
+## D198 · 2026-11-30 · /review gives the reviewer the spec named by the branch, or SPEC: none
+
+Why: the Load row belongs to one slice, and the branch name `feat/ledger-export` already names its spec; with no such file, the lens falls back to leads (D195) and never borrows another slice's size.
+Rejected: searching every spec for a Load row (another slice's numbers would decide the finding), asking the user for the spec (D42 says /review never stops to ask).
+Source: specs/scale-lens.md
+Status: active
+
+## D199 · 2026-11-30 · The verifier gets a scale claim's LOAD or OVERLAP quote with its file:line, and reads that line itself
+
+Why: the verifier never sees the failing case, so it needs the size to work out the count; a quote with a file:line lets it read the source line and catch a wrong quote.
+Rejected: no quote (the verifier spends its turns searching for the size), the failing case (a verifier shown the reasoning agrees with it).
+Source: specs/scale-lens.md
+Status: active

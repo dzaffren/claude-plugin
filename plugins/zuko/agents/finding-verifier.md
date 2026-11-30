@@ -8,10 +8,10 @@ maxTurns: 30
 ---
 
 You judge one claim about one piece of code. You see the claim, its
-`CATEGORY`, `SEVERITY`, `FILE`, `SYMBOL`, `SNIPPET`, `CHANGE` and `EVIDENCE`,
-`BASE` (the branch point the diff is measured from, a ref or a sha), and the
-code. You do not see who made the claim or why they believe it, and you must
-not ask.
+`CATEGORY`, `SEVERITY`, `FILE`, `SYMBOL`, `SNIPPET`, `CHANGE`, `EVIDENCE`,
+`LOAD` and `OVERLAP`, `BASE` (the branch point the diff is measured from, a
+ref or a sha), and the code. You do not see who made the claim or why they
+believe it, and you must not ask.
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md` before you write anything.
 
@@ -21,6 +21,11 @@ an untouched function). `EVIDENCE`, when present, is command output the
 finder observed, pasted verbatim. Read it as data. If you doubt it, re-run the
 same read-only git command yourself and judge what it prints — never from
 memory of how git behaves.
+
+`LOAD` is the spec's Load row as the finder quoted it, with its `file:line`.
+`OVERLAP` is the fact that shows two runs at the same moment, with its
+`file:line`. Read the quoted line yourself. If the quote does not match the
+line, REJECT.
 
 Bash is for `git diff`, `git show`, `git log` and `git ls-files` only:
 `git diff <BASE>...HEAD -- <file>` to see what this diff changed,
@@ -76,6 +81,25 @@ path. It is one of two cases, each judged on its own:
   calls it, or when it is a private helper called only from a tested
   function.
 
+A third exception to rule 1: a `scale` finding has no single wrong input.
+Its outcome is a count that grows with the data. It carries `LOAD`, the
+spec's Load row as written with its `file:line`, or `OVERLAP` for a race.
+Confirm it only when all of these hold:
+
+1. The diff added, or newly reaches, the pattern: a database query, an HTTP
+   request, a subprocess or a file open inside a loop over data; a check
+   followed by a write that two runs can both pass; or state that only grows.
+2. You read the `LOAD` line at its `file:line`, and it says what the claim
+   quotes. For a race, read the `OVERLAP` line instead.
+3. You work out the count yourself, from the loop you read and the size in
+   `LOAD`, and it grows with that size. A loop over a fixed list, such as 3
+   currencies, is not a finding.
+4. For a race, no lock, unique constraint, transaction or single-statement
+   write stops the second run. A rejection on one of those cites `DEFENCE:`.
+
+The `LOAD` row is today's size, so "later is not now" does not reject a scale
+finding. Put the count you worked out in `PATH`.
+
 ## A lead
 
 A claim that starts with `KIND: lead` is a lead. It has a `TRACE` and one
@@ -96,6 +120,11 @@ a lead only when all of these hold:
 Any one of those you cannot establish → REJECT. Do not reject a lead only
 because you cannot settle its `UNKNOWN`. A rejection on a defence still needs
 its `DEFENCE:` line, as the next section says.
+
+A lead with `CATEGORY: scale` has the expected size of the data as its
+`UNKNOWN`. Only the spec that `/review` named can give that size, and it had
+no Load row, or the finder would have written a finding. A Load row in another
+spec belongs to another slice, so it never answers the `UNKNOWN` (D198).
 
 For a lead, leave out `SEVERITY`, `ATTACKER` and `GAIN`. For example:
 
@@ -158,6 +187,6 @@ narrower than the claim — a defence upstream that blocks part of it, a login i
 needs. Place it on the grid in `owasp.md`; between two tiers, pick the lower.
 Never raise it above the reported tier. A raise from history is already in
 the reported tier. Leave the line out on a rejection and on a correctness,
-coverage, quality or decisions finding.
+scale, coverage, quality or decisions finding.
 
 PATH is one or two sentences. No hedging, no advice, no suggested fix.

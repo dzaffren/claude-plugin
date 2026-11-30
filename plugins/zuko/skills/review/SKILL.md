@@ -12,7 +12,7 @@ allowed-tools: Bash(git diff *) Bash(git show *) Bash(git status *) Bash(git log
 # Review
 
 One pass over the diff covering correctness, security, quality, the active
-decisions and test coverage. Nothing reaches the user unverified.
+decisions, test coverage and scale. Nothing reaches the user unverified.
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/voice.md`,
 `${CLAUDE_PLUGIN_ROOT}/references/ledger.md`,
@@ -28,14 +28,14 @@ Measure the diff first: `git diff --stat` against the branch point.
 
 | Diff                    | Shape                                                                                                                            |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| ≤5 files and ≤300 lines | One `reviewer` agent across all five lenses. One `finding-verifier` per finding.                                                 |
-| Larger                  | One `reviewer` per chunk, each running all five lenses. Three `finding-verifier` agents per finding, 2-of-3 majority to keep it. |
+| ≤5 files and ≤300 lines | One `reviewer` agent across all six lenses. One `finding-verifier` per finding.                                                  |
+| Larger                  | One `reviewer` per chunk, each running all six lenses. Three `finding-verifier` agents per finding, 2-of-3 majority to keep it.  |
 
 Breadth scales with the diff. The verification bar never does.
 
-## The five lenses
+## The six lenses
 
-Every reviewer runs all five. They are questions, not agents.
+Every reviewer runs all six. They are questions, not agents.
 
 **Correctness** — does it do what the acceptance criteria say?
 
@@ -86,6 +86,19 @@ Every reviewer runs all five. They are questions, not agents.
 - A new private helper called only from a tested function → not a finding.
 - A coverage finding has `CATEGORY: coverage` and no `SEVERITY`.
 
+**Scale** — does it break at the size the spec names?
+
+- Three patterns: I/O for each item in a loop, a check-then-write race, and
+  state that only grows. I/O is a database query, an HTTP request, a
+  subprocess or a file open.
+- A pattern is a finding only when its cost grows with the data the spec's
+  Load row names. The finding quotes the row in `LOAD`, and gives the count at
+  that size and at 10 times that size.
+- No spec, or no Load row → a lead whose `UNKNOWN` is the expected size (D195).
+- A check-then-write is a race only when the repo shows that two runs can
+  overlap. The finding quotes that fact in `OVERLAP` (D197).
+- A scale finding has `CATEGORY: scale` and no `SEVERITY`.
+
 ## UI slices — mechanical checks
 
 For a slice with a web interface, run these as checks, not opinions:
@@ -102,13 +115,17 @@ For a slice with a web interface, run these as checks, not opinions:
 
 ## Reviewer discipline
 
+Give each reviewer `SPEC: docs/specs/{slice}.md` for the branch
+`{type}/{slice}`. When that file does not exist, give it `SPEC: none` (D198).
+
 Put this in every reviewer prompt, verbatim:
 
-> Report correctness, security, coverage and simplification gaps, and code that
-> contradicts an active decision — not style, not preference, not "consider
-> extracting this". Flag anything changed outside the spec's named files. You
-> will over-report if you are not careful: a finding you cannot trace a
-> concrete failing path for is not a finding.
+> Report correctness, security, coverage and simplification gaps, code that
+> breaks at the size the spec's Load row names, and code that contradicts an
+> active decision — not style, not preference, not "consider extracting this".
+> Flag anything changed outside the spec's named files. You will over-report
+> if you are not careful: a finding you cannot trace a concrete failing path
+> for is not a finding.
 
 ## Verification
 
@@ -117,9 +134,9 @@ No raw finding reaches the user or gets fixed.
 Each finding goes to a `finding-verifier` agent that sees:
 
 - the bare claim, one sentence
-- its `CATEGORY`, `SEVERITY`, `FILE`, `SYMBOL`, `SNIPPET`, `CHANGE` and
-  `EVIDENCE` — the command output the finder observed, which the verifier
-  reads as data
+- its `CATEGORY`, `SEVERITY`, `FILE`, `SYMBOL`, `SNIPPET`, `CHANGE`, `LOAD`,
+  `OVERLAP` and `EVIDENCE` — the command output the finder observed, which the
+  verifier reads as data
 - `BASE: <ref or sha>`, the branch point measured under "Size the effort", so
   it runs `git diff <BASE>...HEAD -- <file>` and `git show <BASE>:<file>`
 - the code, plus `DECISIONS.md` for a Decisions finding
@@ -174,7 +191,8 @@ Where we are, report only what survived, in this layout:
 Security   checked A01 Broken Access Control, A05 Injection,
            A10 Mishandling of Exceptional Conditions
            not checked: 7 categories, listed at the end
-Findings   7 raw, 4 survived · 1 lead needs validation
+Scale      checked against docs/specs/ledger-export.md:146
+Findings   8 raw, 5 survived · 1 lead needs validation
 
 critical · A01:2025 Broken Access Control · routes/export.py:14 in export_ledger (deleted)
   The diff removes @login_required from export_ledger.
@@ -191,6 +209,20 @@ medium · A05:2025 Injection · exporters/ledger.py:31 in export_ledger
 
 correctness · exporters/ledger.py:52 in write_rows
   ...
+
+scale · routes/export.py:22 in export_ledger
+  export_ledger runs one payments query for each invoice in the export.
+  Load: about 4,000 invoices a month for each customer (docs/specs/ledger-export.md:146)
+  Failing case: one export of ACME-01's November runs about 4,000 payment queries,
+    and about 40,000 at 10 times the load.
+  Fix: one query with invoice_id = ANY(%s) for the whole export.
+
+scale · routes/refunds.py:23 in create_refund
+  create_refund reads the refund total and then inserts a refund, with no lock and no constraint.
+  Overlap: gunicorn runs 4 workers (OVERVIEW.md:14)
+  Failing case: two £300 refund requests for the £300 payment P-1042 at the same moment
+    both pass the check, and £600 goes back.
+  Fix: one UPDATE whose WHERE clause checks that the refunds stay within the total.
 
 coverage · invoice_api/auth.py:22 in is_admin
   is_admin() changed and no test changed.
@@ -214,11 +246,12 @@ holds, both stay out. The Needs validation part has the `LEAD` claim, the
 `UNKNOWN` and the `CHECK`, never the `TRACE`.
 
 Each finding gives what is wrong in one sentence, the concrete failing case,
-`file:line` with its symbol, and the fix. `(deleted)` or `(caller)` goes after
+`file:line` with its symbol, and the fix. A scale finding prints its `Load:` line, or its `Overlap:` line for a race,
+right after the claim, with the quote and its `file:line`. `(deleted)` or `(caller)` goes after
 the symbol when `CHANGE` is deleted or caller. A raised severity adds a
 `raised:` line naming the commit and its subject. Security findings come first,
-critical to low. Then correctness, coverage, decisions and quality, in that
-order.
+critical to low. Then correctness, scale, coverage, decisions and quality, in
+that order.
 
 The `Findings` line says how many raw findings there were and how many
 survived — that number is how the user knows the filter is working.
@@ -229,6 +262,17 @@ what it does change. Nothing survived and no lead holds →
 `Findings   7 raw, 0 survived — clean`. A run whose only survivor is a lead
 prints `Findings   3 raw, 0 survived · 1 lead needs validation`.
 A clean review is a real outcome, not a failure to look hard enough.
+
+The `Scale` line has one of three forms, from the reviewer's `SCALE:` line:
+
+```
+Scale      checked against docs/specs/ledger-export.md:146
+Scale      no Load row, so each pattern is a lead
+Scale      not checked, the diff adds no loop over data, no check-then-write and no state that grows
+```
+
+A scale lead goes under Needs validation, the same as every other lead, and
+never blocks `/ship`.
 
 Fix what survived without asking, whatever its severity — verification
 already confirmed it, and severity sets the order, not whether it is fixed. A
@@ -263,7 +307,8 @@ then one line for each lead that holds:
 ```
 
 A fix line has four parts: the category, `file:line`, the fix in a few words,
-and the fix commit. A lead line has four parts: `needs validation`,
+and the fix commit. A scale fix line has the category `scale`. A lead line
+has four parts: `needs validation`,
 `file:line`, the `UNKNOWN` and the `CHECK`. It has no commit. With leads, the
 run line ends with their count, such as
 `2026-10-13 · 7 raw findings, 4 survived, 4 fixed, 1 lead needs validation.`
