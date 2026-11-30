@@ -7,20 +7,6 @@
 
 `/shape` writes each idea's goal and its Done when points, and every doc and stop from `/shape` to `/ship` then shows them. A check fails a new shape or spec with no goal.
 
-## Brief
-
-_Updated 2026-11-30 by /build cto-brief, which checks a brief on each new doc._
-
-**Where we are**
-
-- Built and reviewed, on `feat/idea-goal`.
-
-**Your call**
-
-- None.
-
-**Next:** `/ship idea-goal`
-
 ## Goal
 
 **Locked:** 2026-11-26, by the user after the read-back. Copied from the shape.
