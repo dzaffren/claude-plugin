@@ -47,3 +47,15 @@ expect_match "Ask before merging\\. Print the ask $parts, with the details that 
   "$(section "$ship_md" "Merge")" "ship: the ask before the merge prints the four parts"
 expect_match "$parts, with the details that its table gives for the end of \`/ship\`\\." "$(section "$ship_md" "Close out")" \
   "ship close out: the last reply prints the four parts"
+
+# --- Scenario 2: each item under Your call says how it fits the goal ---
+tags=$(section "$brief_md" "The tags under Your call")
+expect_match '\| `fits Done when 2` \| The answer changes how point 2 is met\. Name each point that it touches: `fits Done when 1, 3`\. \|' \
+  "$tags" "brief.md tags: fits Done when names each point"
+expect_match '\| `detail only` \| The answer changes no point\. It is still asked \(D39\)\. \|' "$tags" \
+  "brief.md tags: detail only, and still asked"
+expect_match 'A doc with no goal \(`Goal: none, older shape\.`\) gets no tags\.' "$tags" "brief.md tags: an old doc gets no tags"
+expect_match 'An answer that would change the goal gets the "does not fit the goal" line from `goal\.md`\.' "$tags" \
+  "brief.md tags: an answer that changes the goal"
+expect_match 'with its tag, as "The tags under Your call" says\. The question prompt then asks each one\.' "$terminal" \
+  "brief.md: each Your call item has a tag, and the prompt still asks it"

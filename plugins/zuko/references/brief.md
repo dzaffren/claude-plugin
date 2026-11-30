@@ -44,9 +44,19 @@ Next
 - **Where we are:** one line for each change since the last stop, then the
   details for this stop, from the table below. A diagram is in ASCII (D23).
 - **Your call:** each thing that waits for the user, one numbered line each,
-  with its tag. The question prompt then asks each one. Nothing waits →
-  `Your call: none`.
+  with its tag, as "The tags under Your call" says. The question prompt then
+  asks each one. Nothing waits → `Your call: none`.
 - **Next:** one action or one command.
+
+## The tags under Your call
+
+| Tag | When |
+| --- | ---- |
+| `fits Done when 2` | The answer changes how point 2 is met. Name each point that it touches: `fits Done when 1, 3`. |
+| `detail only` | The answer changes no point. It is still asked (D39). |
+
+A doc with no goal (`Goal: none, older shape.`) gets no tags. An answer that
+would change the goal gets the "does not fit the goal" line from `goal.md`.
 
 ## What each stop puts in its parts
 
