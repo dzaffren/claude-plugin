@@ -237,7 +237,8 @@ message, the scope) is applied too. Edit the spec to match, and add a row, as
 `ledger.md` › "Deciding alone" says. Fix each finding test-first where a test
 can catch it, one commit per finding, then re-run the full suite and the e2e
 test, and confirm green. A coverage finding is fixed like any other: its fix
-is a test.
+is a test. Rewrite the spec's `## Brief` to match, as `brief.md` › "The brief at the top of a doc" says. Commit
+it with the fixes.
 
 Never fix a lead. Its `UNKNOWN` decides whether there is a defect, and only
 the user can settle it. A lead never blocks `/ship` (D136).

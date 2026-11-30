@@ -129,6 +129,9 @@ Write `docs/specs/{idea}/shape.md`:
 
 **Project type:** {…} · **Status:** Shaped
 
+## Brief
+{Where we are, Your call and Next, as brief.md says}
+
 ## Goal
 {the Locked line, the goal line and its points, as goal.md says}
 
@@ -170,7 +173,7 @@ Then, in the terminal, open with the goal, as `goal.md` › "The opening of each
 print the problem in two sentences, the slice list
 with the diagram, and any open items. Draw the slice map in ASCII. Print it
 in the four parts of `brief.md` › "A stop in the terminal", with the details that its table
-gives for `/shape`. Then:
+gives for `/shape`. Rewrite the shape's `## Brief` to match, as `brief.md` › "The brief at the top of a doc" says. Then:
 
 - **If the project type is web UI and no design system exists** — say so:
   `/design-system` should run once, before the first UI slice, and takes

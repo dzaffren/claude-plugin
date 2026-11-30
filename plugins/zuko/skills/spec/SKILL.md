@@ -86,7 +86,8 @@ to make it pass.
 open items. Ask the open items, then the approval, as `ledger.md` › "Asking at a pause" says.
 Do not continue until the user approves. Open the stop with the goal, as `goal.md` › "The opening of each stop" says,
 before anything else. Print the stop in the four parts of `brief.md` › "A stop in the terminal", with the
-details that its table gives for pause 1.
+details that its table gives for pause 1. Rewrite the spec's `## Brief` to
+match, as `brief.md` › "The brief at the top of a doc" says.
 
 ## Pause 2 — the interface
 
@@ -184,7 +185,8 @@ Ask the open items, then the approval, as `ledger.md` › "Asking at a pause" sa
 Design review is a loop — when the user wants changes, edit and
 stop again. Do not continue to pause 3 until approved. Print the stop in the
 four parts of `brief.md` › "A stop in the terminal", with the details that its
-table gives for pause 2.
+table gives for pause 2. Rewrite the spec's `## Brief` to match, as `brief.md`
+› "The brief at the top of a doc" says.
 
 ## Pause 3 — technical and ship plan
 
@@ -251,6 +253,7 @@ diagram, in ASCII. Give the spec path and the plan's riskiest choice in one
 line. Print the ledger, then the drafted entries as "Decisions to record
 (approve with this pause)". Say `/build` is next. Print the stop in the four
 parts of `brief.md` › "A stop in the terminal", with the details that its table gives for pause 3.
+Rewrite the spec's `## Brief` to match, as `brief.md` › "The brief at the top of a doc" says.
 
 Do not write code.
 

@@ -41,6 +41,9 @@ nothing. The gate below reads what this step writes, so it runs first.
   `docs/specs/export-csv.md` → `export-csv` — because that is what the gate
   matches. No row yet → add one, and drop a `none yet` row if there is one.
 - Spec Status → `Shipped`.
+- The spec's `## Brief`: rewrite it as it will read after the merge, as
+  `brief.md` › "The brief at the top of a doc" says. Where we are says the
+  slice is Shipped, and Next is the next slice's `/spec` command.
 - `docs/ARCHITECTURE.md`: when the spec's pause 3 added or changed a
   component, update the components diagram and add or edit its table row —
   folder and one line saying what it does.

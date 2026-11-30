@@ -71,3 +71,38 @@ would change the goal gets the "does not fit the goal" line from `goal.md`.
 | `/ship`, before the push | the commits and the files that go out | "Push feat/refund-csv?" | the push, then the PR |
 | `/ship`, before the merge | the PR link and the CI result | "Merge PR #160?" | the merge |
 | `/ship`, at its end | the PR body | the PR's own Your call rows | the next slice, and its `/spec` command |
+
+## The brief at the top of a doc
+
+Each new shape and spec has one `## Brief` section. It is the first `## `
+heading, and `## Goal` comes right after it. In a spec it goes after the
+two-sentence summary. In a shape it goes after the Project type line.
+
+```markdown
+## Brief
+
+_Updated 2026-12-03 by /spec refund-csv pause 3._
+
+**Where we are**
+
+- Pause 3 is written: the technical plan.
+- 12 questions answered, 0 open.
+
+**Your call**
+
+- None. Running `/build refund-csv` approves the plan.
+
+**Next:** `/build refund-csv`
+
+## Goal
+...
+```
+
+- **Where we are** holds the one-line changes from the last stop, with no
+  details. The details are in the doc's own sections.
+- **Your call** holds the same items as the last stop.
+- Each stop rewrites the whole section, and its Updated line names the stop.
+
+The Stop hook fails a new shape or spec with no `## Brief` at its top, with a
+part missing, or with a `## Brief` that is not right above `## Goal`. It
+cannot see whether the brief is up to date.

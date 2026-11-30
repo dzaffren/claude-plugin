@@ -146,7 +146,8 @@ Set spec Status to `Built`, unless a blocker set it to `Draft`.
 Print the report in the four parts of `brief.md` › "A stop in the terminal",
 with the details that its table gives for the end of `/build`. Your call lists
 each `Decided alone` row that this run added, with its Undo. No row →
-`Your call: none`.
+`Your call: none`. Rewrite the spec's `## Brief` to match, as `brief.md` ›
+"The brief at the top of a doc" says.
 
 Capture lessons silently to `docs/learnings/` — corrections the user made,
 things the plan got wrong, patterns worth remembering. Do not narrate this.

@@ -71,3 +71,25 @@ for stage in build:"7. Report" review:"Report and fix"; do
   expect_match 'Your call lists each `Decided alone` row that this run added, with its Undo\. No row → `Your call: none`\.' "$stop" \
     "${stage%%:*} ${stage#*:}: Your call lists the choices made alone"
 done
+
+# --- Scenario 4: each shape and spec opens with the brief, and each stage keeps it current ---
+expect_match '## The brief at the top of a doc Each new shape and spec has one `## Brief` section\. It is the first `## ` heading, and `## Goal` comes right after it' \
+  "$brief" "brief.md: one ## Brief, first, right above ## Goal"
+expect_match 'In a spec it goes after the two-sentence summary\. In a shape it goes after the Project type line\.' "$brief" \
+  "brief.md: where the brief goes in a spec and in a shape"
+expect_match '## Brief _Updated 2026-12-03 by /spec refund-csv pause 3\._ \*\*Where we are\*\* .* \*\*Your call\*\* .* \*\*Next:\*\* `/build refund-csv` ## Goal' \
+  "$brief" "brief.md: the example has Updated, Where we are, Your call and Next, right above ## Goal"
+expect_match 'Each stop rewrites the whole section, and its Updated line names the stop\.' "$brief" "brief.md: each stop rewrites it"
+expect_match '\*\*Status:\*\* Shaped ## Brief \{Where we are, Your call and Next, as brief\.md says\} ## Goal ' "$(squeezed "$shape_md")" \
+  "shape template: ## Brief after the Project type line, right above ## Goal"
+expect_match '\{Two sentences: what ships and why now\.\} ## Brief .* ## Goal ' "$(squeezed "$zuko/skills/spec/references/spec-template.md")" \
+  "spec template: ## Brief after the summary, right above ## Goal"
+rewrite='Rewrite the (spec|shape).s `## Brief` to match, as `brief\.md` › "The brief at the top of a doc" says\.'
+expect_match "$rewrite" "$(squeezed "$shape_md")" "shape: rewrites the brief at its end"
+for pause in "1:Pause 1 — scope and acceptance" "2:Pause 2 — the interface" "3:Pause 3 — technical and ship plan"; do
+  expect_match "$rewrite" "$(section "$spec_md" "${pause#*:}")" "spec pause ${pause%%:*}: rewrites the brief"
+done
+expect_match "$rewrite" "$(squeezed "$zuko/skills/build/SKILL.md")" "build: rewrites the brief"
+expect_match "$rewrite Commit it with the fixes\\." "$(section "$zuko/skills/review/SKILL.md" "Report and fix")" "review: rewrites the brief with the fixes"
+expect_match 'The spec.s `## Brief`: rewrite it as it will read after the merge, as `brief\.md` › "The brief at the top of a doc" says\. Where we are says the slice is Shipped, and Next is the next slice.s `/spec` command\.' \
+  "$(section "$ship_md" "Refresh the overview")" "ship refresh: rewrites the brief as it reads after the merge"

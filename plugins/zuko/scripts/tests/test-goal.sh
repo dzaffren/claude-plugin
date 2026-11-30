@@ -16,7 +16,7 @@ shape=$(squeezed "$zuko/skills/shape/SKILL.md")
 expect_match 'references/goal\.md' "$shape" "shape: names goal.md"
 expect_no_match 'three to five questions' "$shape" "shape: no question limit"
 expect_match 'until the three lock tests in `goal\.md` pass' "$shape" "shape step 1: asks until the lock tests pass"
-expect_match '\*\*Status:\*\* Shaped ## Goal .* ## Problem' "$shape" "shape template: ## Goal comes before ## Problem"
+expect_match '\*\*Status:\*\* Shaped ## Brief .* ## Goal .* ## Problem' "$shape" "shape template: ## Goal comes before ## Problem"
 expect_match '\| # \| Slice \| Completes \| What ships \| Why this order \|' "$shape" \
   "shape template: the slice table has a Completes column after Slice"
 expect_match 'Claude tells the idea back as a story, with a real example' "$goal" "goal.md: lock test 1, the story"
