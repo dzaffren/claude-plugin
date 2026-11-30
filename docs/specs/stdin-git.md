@@ -15,6 +15,7 @@ _Updated 2026-11-30 by /spec stdin-git._
 
 - Built: each of the 5 scenarios has a test that runs the real hook, and each passes.
 - Code review: 4 bypasses and 3 smaller problems found and fixed, test-first (O10).
+- /review: 6 more bypasses, each run through the real hook and bash, and each fixed (O12).
 - The whole suite gives 4,973 passed and 6 failed. The 6 need Node, and fail the same way on `main` (O9).
 - The refusal names the shell, so the fence tests still say what they saw (O7).
 
@@ -255,6 +256,17 @@ No new file, option or dependency. The move of `reads_stdin` makes one copy wher
 
 Recorded as D206, D207, D208.
 
+## Review
+
+2026-11-30 · 6 raw findings, 6 survived, 6 fixed.
+
+- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:707` · read a quote after `$$` as a plain quote in `bash_quotes`, and in the two older scanners · `13afb61`
+- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:788` · read the fd that a script path names in any spelling, such as `/dev//stdin` or `/dev/fd/3` · `f1038c5`
+- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:831` · read the fd that the path after `source` names · `f1038c5`
+- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:879` · a `<` from an fd path copies that fd, as `<&3` does · `f1038c5`
+- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:825` · skip the stdin check only for a leading `--version` or `--help` · `77af75e`
+- A01 Broken Access Control · `plugins/zuko/scripts/lib/git-command.py:851` · read a named fd before a redirection as its fd, not the script · `7582872`
+
 ## Open items
 
 | ID | What | Type | Raised at | Owner | Status | Answer |
@@ -270,6 +282,8 @@ Recorded as D206, D207, D208.
 | O9 | The whole suite gives 6 failures: `test-e2e-chrome-lookup.sh` (3), `test-e2e-node-lookup.sh` (2) and `test-e2e-rendered-drift.sh` (1). Each says "node: command not found". | flag | build | user | Decided alone | Chose: leave them. Node is not installed on this machine, and `origin/main` at `087833f` fails the same 6 in the same way. Other: install Node and run them again. Undo: none needed. 2026-11-30 |
 | O10 | The code review proved 4 bypasses: `bash -euo pipefail <<<'...'` and `bash 2>/dev/null <<<'...'` pass, a pipe into `bash -s 3<<<'ls'` passes, and `bash <<<"$(curl ...)"` passes. It also found a false block on `bash diff.sh <(sort a)`, a traceback on `$'\uD800'`, and a wrong mitigation in Risks. Fix them in this slice? | question | review | user | Resolved | Yes, test-first. An o group takes a value, only fd 0 is stdin, `<&N` and a substitution in a here-string or unquoted heredoc are refused, `<( )` counts only as the script, a lone surrogate reads as U+FFFD, and the Risks line is corrected. 2026-11-30 |
 | O11 | The review also found that `ash`, `mksh`, `yash` and other shells are not in `SHELLS`, which is older than this slice, and that the cannot-check block ends with advice about a broken quote. | flag | review | user | Accepted risk | Left for a later slice, at the user's word. `ash <<<'git push --force origin main'` still passes, as it did before this slice. 2026-11-30 |
+| O12 | The review shape for a diff of 10 files asks for three verifier agents for each finding. Each of the 6 findings turns on what bash runs, and a verifier cannot run code. | flag | review | user | Decided alone | Chose: run each finding myself through this branch's hook, the hook on `087833f` and real bash with `echo RAN-INNER`, and keep each one that bash ran and the hook passed. All 6 held. Other: 18 verifier agents. Undo: run `/review stdin-git` again with the verifiers. 2026-11-30 |
+| O13 | The first finding's misread of `$$'` is also in `quoted_substitutions` and `substitution_end`, which are older than this slice. On `087833f`, `echo $$'\' ; echo "$(git push --force origin main)" ; echo '\'` passes the guard. | flag | review | user | Decided alone | Chose: fix all three scanners in the same commit, with a test. Other: fix only `bash_quotes`, and leave the older form for a later slice. Undo: drop the two `$$` branches in those functions in `13afb61`. 2026-11-30 |
 
 ## Glossary
 
