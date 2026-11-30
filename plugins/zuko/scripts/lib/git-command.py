@@ -458,6 +458,8 @@ def substitution_end(text, at):
             index = close + 1
         elif char == '"':
             index = quoted_end(text, index + 1, [])
+        elif text.startswith("$$", index):
+            index += 2                  # the shell's PID: a quote after it is a plain quote
         elif text.startswith("$'", index):
             index = ansi_quoted_end(text, index + 2)
         elif text.startswith("${", index):
@@ -679,6 +681,8 @@ def quoted_substitutions(text):
         char = text[index]
         if char == "\\":
             index += 2
+        elif text.startswith("$$", index):
+            index += 2                  # the shell's PID: a quote after it is a plain quote
         elif text.startswith("$'", index):
             index = ansi_quoted_end(text, index + 2)
         elif char == "'":
@@ -703,6 +707,9 @@ def bash_quotes(command):
         char = command[index]
         if char == "\\":
             out.append(command[index:index + 2])
+            index += 2
+        elif command.startswith("$$", index):
+            out.append("$$")            # the shell's PID: a quote after it is a plain quote
             index += 2
         elif command.startswith("$'", index):
             end = ansi_quoted_end(command, index + 2)

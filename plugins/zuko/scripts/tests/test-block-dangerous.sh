@@ -1398,6 +1398,14 @@ EOF" "bash scripts/check.sh 2>&1 <<<'{}'" "bash -o pipefail scripts/check.sh <<<
   expect_exit 0 "$hook_status" "stdin-git: a safe stdin form passes, $(printf '%q' "$form")"
 done
 
+# /review of stdin-git: in $$'...', bash reads $$ and then a plain quote, not
+# a $'...' word.
+stdin_blocked '^Blocked: force push rewrites shared history' "a \$\$ before a quote" \
+  "echo \$\$'\\' ; git push --force origin main ; echo '\\'" \
+  "echo \$\$'\\' ; echo \"\$(git push --force origin main)\" ; echo '\\'"
+stdin_blocked '^Blocked: recursive delete of a top-level or home path' "a \$\$ before a quote" \
+  "echo \$\$'\\' ; rm -rf \"\$HOME\" ; echo '\\'"
+
 # A $'...' word is read with bash's escapes, and $"..." as "..." (D208). Each
 # form passed the guard on 2026-11-30 (v2.8.0 N4).
 stdin_blocked '^Blocked: force push rewrites shared history' "a \$'...' force push" \
