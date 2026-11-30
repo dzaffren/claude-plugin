@@ -245,5 +245,6 @@ Status: active
 - **Control** — a planted case that must not be reported, so that a test can catch a check that reports everything.
 - **Cap of five** — `/review` checks smells largest first and stops when five are confirmed (D205).
 - **Headless** — Claude Code run from a script, with no person typing.
+- **e2e** — an end-to-end test: it runs the whole slice the way a user does.
 - **Light path** — the short route for a small change: one stop instead of three.
 - **D203** — the decision that code smells are a non-blocking list of five fixed smells.
