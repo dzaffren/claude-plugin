@@ -1,6 +1,6 @@
 # fence-git
 
-**Version:** v1 · **Status:** Refined · **Type:** Bug · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Built · **Type:** Bug · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/strix-findings/shape.md
 **Depends on:** None
@@ -9,19 +9,20 @@ The pentester fence blocks a variable that makes an allowed command run a progra
 
 ## Brief
 
-_Updated 2026-12-01 by /spec fence-git pause 1 and 3._
+_Updated 2026-12-01 by /build fence-git._
 
 **Where we are**
 
-- Pause 1 and pause 3 are written as one stop, because this is the short route (light path).
-- 5 questions answered, 0 open: git in the copy is `git init` only, a block list of variables in the copy and none in the repo, an allow list of interpreter options, and no stub on PATH.
-- The tracked-file overwrite is out of this slice (O4).
+- Built in one part: the variable check, git in the copy only as `git init`, and the interpreter option list, each test-first.
+- `test-scope-pentester-bash.sh` has 463 passing checks, with a block for each form in Problem.
+- pentester.md drops the stub-on-PATH advice and names what the fence refuses.
+- 6 Node tests fail on this machine and on `main` the same way, because Node is not installed (O6).
 
 **Your call**
 
-- None. Running `/build fence-git` approves the plan.
+- The 6 Node tests stay red on this machine (O6). Undo: run the suite on a machine with Node.
 
-**Next:** `/build fence-git`
+**Next:** `/review fence-git`
 
 ## Goal
 
@@ -272,6 +273,7 @@ Recorded as D214, D215, D216.
 | O3 | How does the fence read an interpreter's options (N8)? | question | spec p1 | user | Resolved | An allow list: only `-u`, `-B`, `-O` and `-I` for python, none for the others, before the script or `-m`. Later words do not count. 2026-12-01 |
 | O4 | `printf x > invoice_cli/cli.py && python3 invoice_cli/cli.py` passes today: a tracked file's copy is overwritten, then run. It is not in the v2.8.0 report. | flag | spec p1 | user | Resolved | Out of fence-git, in Scope Out. `/shape continue strix-findings` places it in a later slice. 2026-12-01 |
 | O5 | The PATH rule blocks the stub-on-PATH advice in pentester.md. Block it, allow the copy after the system folders, or keep today's rule? | question | spec p3 | user | Resolved | Block it. PATH may name only system bin folders, and pentester.md drops the stub advice. 2026-12-01 |
+| O6 | 6 checks in `test-e2e-chrome-lookup.sh` and `test-e2e-node-lookup.sh` fail, because this machine has no `node`. | flag | build | user | Decided alone | Chose: leave them red, because `origin/main` fails the same 5 checks and skips 1 in the same two files. Other: install Node and run them here. Undo: run `bash plugins/zuko/scripts/tests/run.sh` on a machine with Node. 2026-12-01 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
