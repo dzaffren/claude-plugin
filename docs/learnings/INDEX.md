@@ -322,3 +322,6 @@ One line per lesson. Loaded into every session in this repo.
 - Work on a slice in its own worktree — another session can switch the main
   checkout to its branch, and your commit lands there.
   ([detail](shared-checkout-can-switch-under-you.md))
+- A crash in the target guard's checker exits 0 — test a new path with a
+  form that must be blocked, not one that must pass.
+  ([detail](target-guard-crash-passes.md))
