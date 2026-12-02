@@ -264,6 +264,13 @@ Reusing: `block()`, `check_word()`, `under()`, `absolute_paths()`, `SYSTEM_BIN`,
 
 Recorded as D214, D215, D216.
 
+## Review
+
+2026-12-02 · 3 raw findings, 2 survived, 2 fixed.
+
+- A01 Broken Access Control · `plugins/zuko/scripts/scope-pentester-bash.sh:449` · the copy now refuses any PATH set through `printf -v` · `8b0d909`
+- A01 Broken Access Control · `plugins/zuko/scripts/scope-pentester-bash.sh:433` · the repo now refuses `printf -v` · `8b0d909`
+
 ## Open items
 
 | ID | What | Type | Raised at | Owner | Status | Answer |
