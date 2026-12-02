@@ -1,6 +1,6 @@
 # secret-shapes
 
-**Version:** v1 · **Status:** Built · **Type:** Bug · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Shipped · **Type:** Bug · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/strix-findings/shape.md
 **Depends on:** None
@@ -9,19 +9,19 @@ The secret scan blocks an unquoted `key=value` secret, a live Stripe key, every 
 
 ## Brief
 
-_Updated 2026-12-02 by /review secret-shapes._
+_Updated 2026-12-02 by /ship secret-shapes._
 
 **Where we are**
 
-- Built in one part, test-first: the unquoted rule, the key prefixes, the URL password and the `ASIA` key. `/review` found one gap, a Redis URL with no user, and it is fixed.
-- `test-secret-scan.sh` has 109 passing checks, 14 of them new and each red before the code.
-- The whole suite gives 5304 passed, 6 failed, 2 skipped. The 6 failures are the Node tests, red on `main` too (O5).
+- Shipped: the secret scan blocks an unquoted `key=value` secret, a live Stripe key, every GitHub token kind, an AWS `ASIA` key and a password in a connection URL.
+- `/review` found one gap, a Redis URL with no user, and it is fixed. `test-secret-scan.sh` has 109 passing checks.
+- 6 Node tests fail on this machine and on `main` the same way, because Node is not installed (O5).
 
 **Your call**
 
 - The Redis fix was my call (O6), and the 6 Node tests stay red here (O5). Each has its undo in the open-items table (ledger).
 
-**Next:** `/ship`
+**Next:** `/spec decided-rows`
 
 ## Goal
 
