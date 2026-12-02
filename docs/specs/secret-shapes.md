@@ -224,7 +224,7 @@ Reusing: the test file's `scan` helper and its fixture repo setup (`:6-25`), and
 
 | Risk | Mitigation |
 | ---- | ---------- |
-| macOS `grep` reads a new pattern differently from GNU grep (O4). | The patterns use only POSIX classes, `{n,}` and alternation. CI runs Linux and Windows Git Bash, so a Mac run is by hand. |
+| macOS `grep` reads a new pattern differently from GNU grep (O4). | The patterns use only POSIX classes, a repeat count and alternation. CI runs Linux and Windows Git Bash, so a Mac run is by hand. |
 | A false positive blocks a commit that holds a code line with a digit, such as `token = abc123def456ghi`. | The message says to tell the user what matched, and the user decides. Each pass case in scenario 2 is a test. |
 | A real secret of letters only passes the unquoted rule. | Accepted (O3). The list grows by name. |
 
@@ -245,7 +245,7 @@ Recorded as D217, D218, D219.
 | O1 | Which values pass the unquoted `key=value` rule and the URL password rule? | question | spec p1 | user | Resolved | A reference passes: a value that starts with `$`, `{`, `<`, `%` or `(`. In a URL, a literal password of 8 or more characters blocks, and a shorter one passes. 2026-12-02 |
 | O2 | Which key prefixes does the scan add? | question | spec p1 | user | Resolved | `sk_live_`, `rk_live_`, `gho_`, `ghs_`, `ghu_`, `ghr_` and `ASIA`. Stripe test keys still pass. 2026-12-02 |
 | O3 | How does the unquoted rule tell a code line from a secret? | question | spec p1 | user | Resolved | A run of 12 or more token characters with a digit, not followed by `(`. A secret of letters only passes. 2026-12-02 |
-| O4 | I ran the new patterns with GNU grep only. Does macOS grep give the same answers? | unproven | spec p3 | Claude | Accepted risk | The patterns use only POSIX classes, `{n,}` and alternation, and CI covers Linux and Windows. A Mac user reports a wrong block or a missed key. Accepted by the user 2026-12-02. |
+| O4 | I ran the new patterns with GNU grep only. Does macOS grep give the same answers? | unproven | spec p3 | Claude | Accepted risk | The patterns use only POSIX classes, a repeat count and alternation, and CI covers Linux and Windows. A Mac user reports a wrong block or a missed key. Accepted by the user 2026-12-02. |
 | O5 | 6 checks in `test-e2e-chrome-lookup.sh` and `test-e2e-node-lookup.sh` fail, because this machine has no `node`. | flag | build | user | Decided alone | Chose: leave them red, because `origin/main` fails the same checks in the same two files. Other: install Node and run them here. Undo: run `bash plugins/zuko/scripts/tests/run.sh` on a machine with Node. 2026-12-02 |
 | O6 | The URL password rule needed a user, so `redis://:` and a password and `@host`, the usual Redis form, passed. | flag | review | user | Decided alone | Chose: the user part may be empty, so a Redis URL blocks like any other. Other: keep a user required, as the spec said. Undo: change `*` back to `+` in `url_login` in `secret-scan.sh`, and drop the test line for it. 2026-12-02 |
 
