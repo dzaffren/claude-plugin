@@ -1,6 +1,6 @@
 # secret-shapes
 
-**Version:** v1 · **Status:** Refined · **Type:** Bug · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Built · **Type:** Bug · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/strix-findings/shape.md
 **Depends on:** None
@@ -9,19 +9,19 @@ The secret scan blocks an unquoted `key=value` secret, a live Stripe key, every 
 
 ## Brief
 
-_Updated 2026-12-02 by /spec secret-shapes._
+_Updated 2026-12-02 by /build secret-shapes._
 
 **Where we are**
 
-- Spec is Refined: a bug fix in 2 files, written in one stop. Your 4 answers are in.
-- 4 scenarios, one area: the patterns in `secret-scan.sh`.
-- Slice test passes. I ran the new patterns on 27 sample lines with GNU grep, and each one gave the answer in this spec.
+- Built in one part, test-first: the unquoted rule, the key prefixes, the URL password and the `ASIA` key.
+- `test-secret-scan.sh` has 108 passing checks, 13 of them new and each red before the code.
+- The whole suite gives 5304 passed, 6 failed, 2 skipped. The 6 failures are the Node tests, red on `main` too (O5).
 
 **Your call**
 
-- None. You accepted that the new patterns were not run with macOS grep (O4).
+- The 6 Node tests stay red on this machine (O5). Undo: run the suite on a machine with Node.
 
-**Next:** `/build secret-shapes`
+**Next:** `/review secret-shapes`
 
 ## Goal
 
@@ -240,6 +240,7 @@ Recorded as D217, D218, D219.
 | O2 | Which key prefixes does the scan add? | question | spec p1 | user | Resolved | `sk_live_`, `rk_live_`, `gho_`, `ghs_`, `ghu_`, `ghr_` and `ASIA`. Stripe test keys still pass. 2026-12-02 |
 | O3 | How does the unquoted rule tell a code line from a secret? | question | spec p1 | user | Resolved | A run of 12 or more token characters with a digit, not followed by `(`. A secret of letters only passes. 2026-12-02 |
 | O4 | I ran the new patterns with GNU grep only. Does macOS grep give the same answers? | unproven | spec p3 | Claude | Accepted risk | The patterns use only POSIX classes, `{n,}` and alternation, and CI covers Linux and Windows. A Mac user reports a wrong block or a missed key. Accepted by the user 2026-12-02. |
+| O5 | 6 checks in `test-e2e-chrome-lookup.sh` and `test-e2e-node-lookup.sh` fail, because this machine has no `node`. | flag | build | user | Decided alone | Chose: leave them red, because `origin/main` fails the same checks in the same two files. Other: install Node and run them here. Undo: run `bash plugins/zuko/scripts/tests/run.sh` on a machine with Node. 2026-12-02 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
