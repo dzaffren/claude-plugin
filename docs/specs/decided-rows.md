@@ -15,7 +15,7 @@ _Updated 2026-12-02 by /build decided-rows._
 
 - Built: `pr_body.py check` and `render` fail a `Decided alone` row they cannot read, and name the row and the fix. The gate shows it.
 - `test-pr-body.sh` has 72 passing checks, and `test-e2e-decision-pr.sh` has 21. `check` gives the same result on all 103 other specs as before.
-- The decision to fail an unreadable row is recorded (D217). PR #170 uses the same number for its first entry, so whichever merges second renumbers.
+- The decision to fail an unreadable row is recorded (D220). PR #170 uses the same number for its first entry, so whichever merges second renumbers.
 
 **Your call**
 
@@ -143,7 +143,7 @@ Scenario: every spec that passed the gate still passes
 
 `decided()` in `pr_body.py` already walks the Open items lines. It now also decides, for each line that holds a cell equal to `decided alone` and is not a clean row, what is wrong with it. `read()` already turns problems into exit 1 for both `check` and `render`, and `verify-ship-gates.sh` already turns a `check` failure into a gate problem. So no caller changes.
 
-Relies on: the entry drafted below (D217). It follows the lesson that a gate must never pass what it did not read (`docs/learnings/gate-scanned-nothing-is-not-a-pass.md`).
+Relies on: the entry drafted below (D220). It follows the lesson that a gate must never pass what it did not read (`docs/learnings/gate-scanned-nothing-is-not-a-pass.md`).
 
 ```mermaid
 flowchart TB
@@ -242,7 +242,7 @@ No new function, file, flag or dependency.
 
 ### Decisions to record
 
-Recorded as D217.
+Recorded as D220.
 
 ## Review
 

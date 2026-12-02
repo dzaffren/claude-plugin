@@ -13,7 +13,7 @@ inside backticks or double quotes is part of the text, not a label. The
 rules live in references/ledger.md, the body layout in skills/ship/SKILL.md.
 A row with a cell that reads "decided alone" in any case must be a clean row:
 7 cells, an ID of O and a number, and the Status exactly "Decided alone". It
-is otherwise a problem line, never a skipped row (D217).
+is otherwise a problem line, never a skipped row (D220).
 
   check   each Decided alone row has all three parts, and the Review section
           has at least one run line ("<YYYY-MM-DD> · ..."). Passing, it prints
