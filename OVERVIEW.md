@@ -1,6 +1,6 @@
 # dzafran-claude-plugins
 
-**Status:** Active · **Release:** v2.8.0 · **Updated:** 2026-11-30 by /ship target-host
+**Status:** Active · **Release:** v2.8.0 · **Updated:** 2026-12-02 by /ship fence-git
 
 A personal Claude Code plugin marketplace with one plugin, zuko: a delivery workflow
 that takes a rough idea to a shipped vertical slice. Used by its author across personal
@@ -122,6 +122,7 @@ projects.
 | stdin-git | Shipped | The git and rm guards read a command that a shell gets on stdin, refuse a shell that runs another program's output, and read `$'...'` words as bash does |
 | target-host | Shipped | During a live pentest, the target guard reads the host curl connects to, and blocks each way off it: a second host, a redirect, a proxy, an rc file, an interpreter on stdin and /dev/tcp |
 | rm-home-forms | Shipped | The rm guard blocks a recursive delete of the home folder or / written as `${HOME:?}`, a brace such as `{/,}`, or a middle glob such as `/h*/someuser` |
+| fence-git | Shipped | The pentester fence refuses a variable that makes a command run a program, holds git in its scratch copy to `git init`, and reads an interpreter's options before its script |
 
 ## More
 

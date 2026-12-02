@@ -1,6 +1,6 @@
 # fence-git
 
-**Version:** v1 · **Status:** Built · **Type:** Bug · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Shipped · **Type:** Bug · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/strix-findings/shape.md
 **Depends on:** None
@@ -9,20 +9,19 @@ The pentester fence blocks a variable that makes an allowed command run a progra
 
 ## Brief
 
-_Updated 2026-12-01 by /build fence-git._
+_Updated 2026-12-02 by /ship fence-git._
 
 **Where we are**
 
-- Built in one part: the variable check, git in the copy only as `git init`, and the interpreter option list, each test-first.
-- `test-scope-pentester-bash.sh` has 463 passing checks, with a block for each form in Problem.
-- pentester.md drops the stub-on-PATH advice and names what the fence refuses.
+- Shipped: the fence refuses a variable that makes a command run a program, holds git in the copy to `git init`, and reads an interpreter's options before its script.
+- `/review` found 2 gaps in the variable check, both fixed. `test-scope-pentester-bash.sh` has 472 passing checks.
 - 6 Node tests fail on this machine and on `main` the same way, because Node is not installed (O6).
 
 **Your call**
 
 - The 6 Node tests stay red on this machine (O6). Undo: run the suite on a machine with Node.
 
-**Next:** `/review fence-git`
+**Next:** `/spec secret-shapes`
 
 ## Goal
 
