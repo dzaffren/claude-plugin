@@ -1900,6 +1900,7 @@ Status: active
 Why: v2.8.0 N3. A Stripe test key opens no live account, so `sk_test_` still passes (spec O2). With the scan's `-i` flag, `AsiaPacificRegionOffice` would match `ASIA` and 16 letters, so `ASIA` has its own grep that is case-sensitive and has a boundary.
 Rejected: also blocking `sk_test_` (a fixture with a test key then blocks), only the three prefixes in the report (`ghs_`, `ghu_`, `ghr_` and `rk_live_` still pass), `ASIA` in the `-i` pattern (blocks ordinary words).
 Source: specs/secret-shapes.md
+Status: active
 
 ## D220 · 2026-12-02 · The ship gate fails a Decided alone row it cannot read, and does not read it leniently
 
