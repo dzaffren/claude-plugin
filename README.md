@@ -293,6 +293,7 @@ projects.
 - The rm guard blocks a recursive delete of the home folder or / written as `${HOME:?}`, a brace such as `{/,}`, or a middle glob such as `/h*/someuser`
 - The pentester fence refuses a variable that makes a command run a program, holds git in its scratch copy to `git init`, and reads an interpreter's options before its script
 - The secret scan blocks an unquoted key=value secret, a live Stripe key, every GitHub token kind, an AWS ASIA session key and a password in a connection URL
+- The ship gate fails a choice made without you that it cannot read: a row with an unescaped pipe, a Status in another case or with marks around it, a missing cell, or an ID in lower case.
 
 ## Docs
 

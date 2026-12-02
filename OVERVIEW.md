@@ -1,6 +1,6 @@
 # dzafran-claude-plugins
 
-**Status:** Active · **Release:** v2.8.0 · **Updated:** 2026-12-02 by /ship secret-shapes
+**Status:** Active · **Release:** v2.8.0 · **Updated:** 2026-12-03 by /ship decided-rows
 
 A personal Claude Code plugin marketplace with one plugin, zuko: a delivery workflow
 that takes a rough idea to a shipped vertical slice. Used by its author across personal
@@ -124,6 +124,7 @@ projects.
 | rm-home-forms | Shipped | The rm guard blocks a recursive delete of the home folder or / written as `${HOME:?}`, a brace such as `{/,}`, or a middle glob such as `/h*/someuser` |
 | fence-git | Shipped | The pentester fence refuses a variable that makes a command run a program, holds git in its scratch copy to `git init`, and reads an interpreter's options before its script |
 | secret-shapes | Shipped | The secret scan blocks an unquoted key=value secret, a live Stripe key, every GitHub token kind, an AWS ASIA session key and a password in a connection URL |
+| decided-rows | Shipped | The ship gate fails a choice made without you that it cannot read: a row with an unescaped pipe, a Status in another case or with marks around it, a missing cell, or an ID in lower case. |
 
 ## More
 

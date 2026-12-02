@@ -1,6 +1,6 @@
 # decided-rows
 
-**Version:** v1 · **Status:** Built · **Type:** Bug · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Shipped · **Type:** Bug · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/strix-findings/shape.md
 **Depends on:** None
@@ -9,19 +9,19 @@ The ship gate fails a choice made without you (a `Decided alone` row) that it ca
 
 ## Brief
 
-_Updated 2026-12-02 by /build decided-rows._
+_Updated 2026-12-03 by /ship decided-rows._
 
 **Where we are**
 
-- Built: `pr_body.py check` and `render` fail a `Decided alone` row they cannot read, and name the row and the fix. The gate shows it.
-- `test-pr-body.sh` has 72 passing checks, and `test-e2e-decision-pr.sh` has 21. `check` gives the same result on all 103 other specs as before.
-- The decision to fail an unreadable row is recorded (D220). PR #170 uses the same number for its first entry, so whichever merges second renumbers.
+- Shipped: the ship gate fails a choice made without you that it cannot read, and names the row and the fix.
+- `/review` found 3 gaps, all fixed. `test-pr-body.sh` has 83 passing checks, and `test-e2e-decision-pr.sh` has 21.
+- The decision is recorded (D220). It was D217 until PR #170 took that number.
 
 **Your call**
 
 - Nothing waits for you. `check-open-items.sh` still ignores a lower-case `open` Status (O2, accepted risk).
 
-**Next:** `/review decided-rows`
+**Next:** none, this is the last slice of strix-findings. The tracked-file overwrite gap (fence-git O4) needs `/shape continue strix-findings`.
 
 ## Goal
 
@@ -258,6 +258,8 @@ Recorded as D220.
 | --- | ---- | ---- | --------- | ----- | ------ | ------ |
 | O1 | How wide is "a row the gate cannot read"? Only a row that says `decided alone` in a cell, or every row under Open items? | question | spec p1 | user | Resolved | Only a row with a cell that equals `decided alone` in any case. Other rows are not checked. 2026-12-02 |
 | O2 | `check-open-items.sh` ignores a Status of `open` in lower case, so `/build` starts with that row. Fix it in this slice? | flag | spec p1 | user | Accepted risk | Left out: it is not in the v2.8.0 report, and it is a second script. `/shape continue strix-findings` can place it. 2026-12-02 |
+| O3 | 6 checks in `test-e2e-chrome-lookup.sh` and `test-e2e-node-lookup.sh` fail on this machine, because it has no `node`. | flag | build | user | Decided alone | Chose: leave them red, because `origin/main` fails the same 6 checks. Other: install Node and run them here. Undo: run `bash plugins/zuko/scripts/tests/run.sh` on a machine with Node. 2026-12-02 |
+| O4 | `/review` sends each finding to a verifier agent. I reproduced the first two findings with my own commands and skipped the agent. | flag | review | user | Decided alone | Chose: trust my own reproduction of the marked Status rows and the backticked scenario rows. Other: send each finding to a `finding-verifier`. Undo: run `/review decided-rows` again. 2026-12-02 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
