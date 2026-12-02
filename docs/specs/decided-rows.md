@@ -5,7 +5,7 @@
 **Shape doc:** docs/specs/strix-findings/shape.md
 **Depends on:** None
 
-The ship gate fails a choice made without you (a Decided alone row) that it cannot read: a row with an unescaped pipe, a Status cell in another case, a short row or an ID in lower case. Today each of these exits 0, and the PR body leaves the choice out or cuts its Undo (report row N6).
+The ship gate fails a choice made without you (a `Decided alone` row) that it cannot read: a row with an unescaped pipe, a Status cell in another case, a short row or an ID in lower case. Today each of these exits 0, and the PR body leaves the choice out or cuts its Undo (report row N6).
 
 ## Brief
 
@@ -13,9 +13,9 @@ _Updated 2026-12-02 by /build decided-rows._
 
 **Where we are**
 
-- Built: `pr_body.py check` and `render` fail a Decided alone row they cannot read, and name the row and the fix. The gate shows it.
+- Built: `pr_body.py check` and `render` fail a `Decided alone` row they cannot read, and name the row and the fix. The gate shows it.
 - `test-pr-body.sh` has 72 passing checks, and `test-e2e-decision-pr.sh` has 21. `check` gives the same result on all 103 other specs as before.
-- D217 is recorded. It is the same number that PR #170 uses for its first entry, so whichever merges second renumbers.
+- The decision to fail an unreadable row is recorded (D217). PR #170 uses the same number for its first entry, so whichever merges second renumbers.
 
 **Your call**
 
@@ -37,13 +37,13 @@ Done when:
 
 ## Problem
 
-`/ship` builds the PR body's "Your call" part from the Decided alone rows in the spec's ledger, and `verify-ship-gates.sh` checks each row has Chose, Other and Undo. Both read the rows through `decided()` in `pr_body.py:75`. It splits a row on each `|` that has no `\` before it, and keeps a row only when it has 7 cells and `cells[5]` is exactly `Decided alone`. Any other row is skipped with no word.
+`/ship` builds the PR body's "Your call" part from the `Decided alone` rows in the spec's open-items table (ledger), and `verify-ship-gates.sh` checks each row has Chose, Other and Undo. Both read the rows through `decided()` in `pr_body.py:75`. It splits a row on each `|` that has no `\` before it, and keeps a row only when it has 7 cells and `cells[5]` is exactly `Decided alone`. Any other row is skipped with no word.
 
 On 2026-12-02 I ran each row below through `pr_body.py check` in a spec with a Review run line. Each exited 0:
 
 | Row | What the gate did |
 | --- | ----------------- |
-| `\| O1 \| use a \| b pipe \| flag \| build \| user \| Decided alone \| Chose: a. Other: b. Undo: c. 2026-12-02 \|` | Read 8 cells, took `user` as the Status, and said "Decided alone: no rows" |
+| `\| O1 \| use a \| b pipe \| flag \| build \| user \| Decided alone \| Chose: a. Other: b. Undo: c. 2026-12-02 \|` | Read 8 cells, took `user` as the Status, and said "`Decided alone`: no rows" |
 | `\| O1 \| x \| flag \| build \| user \| decided alone \| Chose: a. Other: b. Undo: c. 2026-12-02 \|` | Said "no rows" |
 | `\| O1 \| x \| flag \| build \| Decided alone \| Chose: a. Other: b. Undo: c. 2026-12-02 \|` (no Owner) | Said "no rows" |
 | `\| o1 \| x \| flag \| build \| user \| Decided alone \| Chose: a. Other: b. Undo: c. 2026-12-02 \|` | Said "no rows" |
@@ -55,9 +55,9 @@ So a choice that Claude made without the user can be left out of the PR body, wi
 
 | Check                         | Result |
 | ----------------------------- | ------ |
-| Cuts every layer it needs     | Yes. The row reader, the gate that calls it, and the ledger rule that tells the writer how to write a row. |
+| Cuts every layer it needs     | Yes. The row reader, the gate that calls it, and the rule in `ledger.md` that tells the writer how to write a row. |
 | One e2e test walks it         | Yes. `test-e2e-decision-pr.sh` runs the real gate on a spec with each unreadable row, and on one with an escaped pipe. |
-| Worth shipping alone          | Yes. A Decided alone row can no longer drop out of the PR body without a failed gate. |
+| Worth shipping alone          | Yes. A `Decided alone` row can no longer drop out of the PR body without a failed gate. |
 | Fits (≤5 scenarios, ≤2 areas) | Yes. 5 scenarios, one area: the ship gate's row reader. |
 
 **Path:** light. A bug fix in 3 files, with no new interface, data or dependency. Pause 2 is skipped, and pauses 1 and 3 are one stop.
@@ -67,9 +67,9 @@ So a choice that Claude made without the user can be left out of the PR body, wi
 ```mermaid
 flowchart LR
     S["spec: Open items table"] -- "table rows" --> D["decided() in pr_body.py"]
-    D -- "7 cells, Status exactly Decided alone" --> R["row read: Chose, Other, Undo"]
+    D -- "7 cells, Status exactly `Decided alone`" --> R["row read: Chose, Other, Undo"]
     D -- "a cell says decided alone, but the row is not that" --> U["unreadable: problem line"]
-    D -- "no cell says it" --> N["not a Decided alone row: skipped"]
+    D -- "no cell says it" --> N["not a `Decided alone` row: skipped"]
     R -- "check passes" --> V["verify-ship-gates.sh: exit 0"]
     R -- "render" --> P["PR body: Your call"]
     U -- "exit 1, the row and the fix" --> F["verify-ship-gates.sh: fails"]
@@ -88,9 +88,9 @@ The reader keeps a row it can read, fails a row that says `decided alone` in any
 ## Acceptance criteria
 
 ```gherkin
-Scenario: a pipe inside a Decided alone row fails the gate
+Scenario: a pipe inside a `Decided alone` row fails the gate
   Given a spec with a Review run line and the row
-    "| O4 | Chose a | b pipe | flag | review | user | Decided alone | Chose: keep the pipe. Other: drop the cell. Undo: git revert 4e1f9a2. 2026-12-02 |"
+    "| O4 | Chose a | b pipe | flag | review | user | `Decided alone` | Chose: keep the pipe. Other: drop the cell. Undo: git revert 4e1f9a2. 2026-12-02 |"
   When "pr_body.py check" and "pr_body.py render" read the spec
   Then each exits 1, and prints "O4  the row has 8 cells, a ledger row has 7. Write a pipe inside a cell as \|, and end the row with a pipe."
   And render prints nothing to stdout
@@ -100,20 +100,20 @@ Scenario: a Status in another case fails the gate
   Given a spec with a Review run line and the row
     "| O5 | Scenario 3 had no VAT field. | flag | build | user | decided alone | Chose: drop it. Other: add it. Undo: git revert 9c1d2e3. 2026-12-02 |"
   When "pr_body.py check" reads the spec
-  Then it exits 1, and prints "O5  the Status reads \"decided alone\". Write it as Decided alone."
+  Then it exits 1, and prints "O5  the Status reads \"decided alone\". Write it as `Decided alone`."
   And "Decided Alone" and " DECIDED ALONE " fail the same way
 
 Scenario: a short row or an ID in lower case fails the gate
   Given a spec with a Review run line
-  When its ledger has "| O6 | x | flag | build | Decided alone | Chose: a. Other: b. Undo: c. 2026-12-02 |" (6 cells, no Owner)
+  When its ledger has "| O6 | x | flag | build | `Decided alone` | Chose: a. Other: b. Undo: c. 2026-12-02 |" (6 cells, no Owner)
   Then "pr_body.py check" exits 1, and prints "O6  the row has 6 cells, a ledger row has 7. ..."
-  And a row "| o7 | x | flag | build | user | Decided alone | Chose: a. Other: b. Undo: c. 2026-12-02 |" prints "o7  the ID reads \"o7\". Write it as O7."
+  And a row "| o7 | x | flag | build | user | `Decided alone` | Chose: a. Other: b. Undo: c. 2026-12-02 |" prints "o7  the ID reads \"o7\". Write it as O7."
 
 Scenario: an escaped pipe, and a row that only mentions the words, pass
   Given a spec with a Review run line
-  When its ledger has "| O8 | x | flag | review | user | Decided alone | Chose: run a \| b. Other: c. Undo: d. 2026-12-02 |"
+  When its ledger has "| O8 | x | flag | review | user | `Decided alone` | Chose: run a \| b. Other: c. Undo: d. 2026-12-02 |"
   And "| O9 | The build decided alone to skip a test. | flag | build | user | Resolved | Yes, as chosen. 2026-12-02 |"
-  Then "pr_body.py check" exits 0 and says "Decided alone: 1 row, with Chose, Other and Undo"
+  Then "pr_body.py check" exits 0 and says "`Decided alone`: 1 row, with Chose, Other and Undo"
   And "pr_body.py render" prints O8's Chose as "run a \| b", and O9 is not in Your call
 
 Scenario: every spec that passed the gate still passes
@@ -133,7 +133,7 @@ Scenario: every spec that passed the gate still passes
 
 **Out:**
 
-- A row of another Status with the same fault, such as `| O3 | a | b pipe | ... | Resolved | ... |` (9 cells). Two shipped specs have such rows (`mermaid-placeholder.md`, `pentest.md`), and the gate does not read them. It reads only Decided alone rows (O1).
+- A row of another Status with the same fault, such as `| O3 | a | b pipe | ... | Resolved | ... |` (9 cells). Two shipped specs have such rows (`mermaid-placeholder.md`, `pentest.md`), and the gate does not read them. It reads only `Decided alone` rows (O1).
 - `check-open-items.sh` ignores a Status of `open` in lower case, so `/build` starts with that row. It is not in the v2.8.0 report (O2). `/shape continue strix-findings` can place it.
 - Reading the bad row leniently, in any case or by joining the cells that a pipe split. See the drafted entry.
 
@@ -182,7 +182,7 @@ The gate prints the problem and `/ship` stops, so the row is fixed before the pu
 
 **Like:** a sorting clerk with a desk for letters that do not fit the slots, so none goes in the bin.
 
-**Where it stops:** a letter with no name on it at all is not a Decided alone row. A row that never says `decided alone` in a cell is not found (O1).
+**Where it stops:** a letter with no name on it at all is not a `Decided alone` row. A row that never says `decided alone` in a cell is not found (O1).
 
 ### Changes
 
@@ -236,9 +236,9 @@ No new function, file, flag or dependency.
 
 | Risk | Mitigation |
 | ---- | ---------- |
-| A Shipped spec has a row that the new rule fails. | The test runs `check` on each Shipped spec in `docs/specs` before and after. A real failure is fixed in that spec, and added to the ledger as a row. |
+| A Shipped spec has a row that the new rule fails. | The test runs `check` on each Shipped spec in `docs/specs` before and after. A real failure is fixed in that spec, and added as a row. |
 | A row mentions `decided alone` as its whole cell by chance, such as an Answer of `Decided alone`. | The row then fails with its cell count or Status, and the user reads the line. A loud false failure is the safe side. |
-| The 8-cell rows in `mermaid-placeholder.md` and `pentest.md` stay unread. | They are Resolved rows, and the gate reads only Decided alone rows (O1). |
+| The 8-cell rows in `mermaid-placeholder.md` and `pentest.md` stay unread. | They are Resolved rows, and the gate reads only `Decided alone` rows (O1). |
 
 ### Decisions to record
 
