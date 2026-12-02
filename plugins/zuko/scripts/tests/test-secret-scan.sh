@@ -234,6 +234,65 @@ scan 'git commit -m x' "$sc"
 expect_exit 2 "$scan_status" "a staged file with NUL bytes does not hide a staged secret"
 git -C "$sc" reset -q
 
+# secret-shapes: the unquoted key=value, the key prefixes and the URL password
+# (v2.8.0 N3). Each value is joined from two strings, so this file never holds a
+# whole key. A block-case passed before with exit 0.
+ss="$work/secret-scan/shapes"
+mkdir -p "$ss"
+git -C "$ss" init -q -b feat/refund-cap
+git -C "$ss" config user.email t@example.com
+git -C "$ss" config user.name Tester
+echo one >"$ss/a.txt"
+git -C "$ss" add a.txt
+git -C "$ss" commit -q --no-verify -m "chore(repo): first commit"
+
+shape() {   # shape <exit> <line staged in .env> <label>
+  printf '%s\n' "$2" >"$ss/.env"
+  git -C "$ss" add -f .env
+  scan 'git commit -m x' "$ss"
+  shape_err=$scan_err
+  expect_exit "$1" "$scan_status" "$3"
+  git -C "$ss" reset -q
+}
+
+v18="Tr0ub4dor3""xyzabc99"
+hex32="9f8e7d6c5b4a39281706f5e4d3c2b1a0"
+shape 2 "password=$v18" "secret-shapes: an unquoted password blocks"
+shape 2 "API_KEY=$hex32" "secret-shapes: an unquoted hex API_KEY blocks"
+shape 2 "secret: s3cr3t""Value1234567890" "secret-shapes: an unquoted yaml secret blocks"
+shape 2 "password = $v18" "secret-shapes: an unquoted password with spaces around = blocks"
+shape 2 "password=$v18" "secret-shapes: an unquoted password blocks again, to read its message"
+expect_match "password=Tr0ub4dor3" "$shape_err" "secret-shapes: the block shows the line"
+
+shape 0 'password = get_password(user)' "secret-shapes: a call on the right passes"
+shape 0 'secret = new_secret_value' "secret-shapes: a name with no digit passes"
+shape 0 'password=${DB_PASSWORD}' "secret-shapes: a shell reference passes"
+shape 0 'secret: {{ vault.dbpass }}' "secret-shapes: a template reference passes"
+shape 0 'api_key = config.api_key' "secret-shapes: a dotted name passes"
+shape 0 'password=short1' "secret-shapes: a short value passes"
+shape 0 'password=' "secret-shapes: an empty value passes"
+
+shape 2 "STRIPE=sk_live_""aaaaaaaaaaaaaaaaaaaaaaaa" "secret-shapes: a live Stripe secret key blocks"
+shape 2 "rk_live_""bbbbbbbbbbbbbbbbbbbbbbbb" "secret-shapes: a live Stripe restricted key blocks"
+for kind in gho ghs ghu ghr; do
+  shape 2 "${kind}_""cccccccccccccccccccccccccccccccccccc" "secret-shapes: a GitHub $kind token blocks"
+done
+shape 2 "k=ASIA""EEEEEEEEEEEEEEEE" "secret-shapes: an AWS session key blocks"
+shape 0 "sk_test_""aaaaaaaaaaaaaaaaaaaaaaaa" "secret-shapes: a Stripe test key passes"
+shape 0 "AsiaPacificRegionOffice" "secret-shapes: a word that starts with Asia passes"
+shape 0 "ASIAPACIFICREGIONCONFIG" "secret-shapes: a capital word that starts with ASIA passes"
+
+p13="Tr0ub4dor3""xyz"
+shape 2 "DATABASE_URL=$(printf '%s://%s:%s@%s' postgres app "$p13" db.internal:5432/app)" "secret-shapes: a password in a connection URL blocks"
+shape 0 'postgres://app:${DB_PASSWORD}@db/app' "secret-shapes: a reference in a URL passes"
+shape 0 'https://user:pass@example.com/x' "secret-shapes: a short URL password passes"
+shape 0 'git clone https://github.com/org/repo.git' "secret-shapes: a URL with no password passes"
+
+# The forms that blocked before still do.
+shape 2 "$(printf 'password="%s"' "$v18")" "secret-shapes: a quoted password still blocks"
+shape 2 "aws=$key" "secret-shapes: an AKIA key still blocks"
+rm -rf "$ss"
+
 # Every script with pipefail, not only this one: piped text lets grep -q exit
 # at a match before printf writes its next line, printf dies of SIGPIPE, and
 # pipefail reads the match as a miss (pipefail-grep-race). Only strace can
