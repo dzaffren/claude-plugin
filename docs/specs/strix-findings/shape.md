@@ -26,11 +26,11 @@ zuko's guards stop every command that the v2.8.0 pentest showed slips past them.
 Done when:
 
 1. **Each bypass blocked.** Each command in the v2.8.0 report's Findings and Needs validation, except N1, has a test that runs the real hook and gets a block.
-   Owed by decided-rows.
+   Met 2026-12-03 by decided-rows: each report row except N1 has a test in its slice, and test-pr-body.sh and test-e2e-decision-pr.sh make the real gate fail an unreadable row (N6).
 2. **Safe commands still pass.** The release step's own commands and the whole suite pass on each slice's branch.
-   Owed by decided-rows.
+   Met 2026-12-03 by decided-rows: the suite gives 5436 passed, and the 6 failing Node tests fail the same way on main; CI on #169 and #170 passed on Ubuntu and Windows.
 3. **Next pentest clean.** The v2.9.0 report and its Strix run list none of these commands again.
-   Owed by decided-rows.
+   Owed by pentest-recheck. Not met at decided-rows on 2026-12-03: no v2.9.0 pentest report exists yet.
 
 ## Problem
 

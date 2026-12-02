@@ -153,6 +153,9 @@ parts and the date:
 
 When the choice changes a scenario, put its old text in the What column.
 
+Write the Status as `Decided alone`, a pipe inside a cell as `\|`, and end the row
+with a pipe. `/ship` fails a row that it cannot read.
+
 ```markdown
 | O7 | Scenario 3 said "Then the CSV has the columns number, date, total and VAT". The invoices table has no VAT field. | flag | build | user | Decided alone | Chose: drop the VAT column. Other: add a VAT field to invoices. Undo: put back the old scenario 3, and add the field. 2026-10-12 |
 ```
