@@ -1880,3 +1880,24 @@ Why: v2.8.0 N8. The fence found `-m` anywhere and took the first word with no da
 Rejected: a block list of options that load code, such as `--require`, `-M` and `-I` (each option the list misses passes, and it must know which options take a value).
 Source: specs/fence-git.md
 Status: active
+
+## D217 · 2026-12-02 · The secret scan's unquoted rule blocks a token run of 12 or more characters with a digit, and reads a reference as safe
+
+Why: v2.8.0 N3. The scan passes `password=` and an 18-character value with no quote, which is how `.env`, ini and yaml files hold a secret. A rule on every 12-character run would block `password = new_secret_value` in code. A digit and a following `(` tell code from a secret (spec O1, O3).
+Rejected: a rule on any run with no digit (blocks code that names a variable), a rule only for env and config file names (needs the file name from each diff header, and misses a key in code).
+Source: specs/secret-shapes.md
+Status: active
+
+## D218 · 2026-12-02 · The secret scan blocks a connection-URL password of 8 or more characters that is not a reference
+
+Why: v2.8.0 N3. `postgres://app:` and a literal password passes today. A docs placeholder such as `user:pass@host` is shorter than 8 characters, and a reference such as `:${DB_PASSWORD}@` starts with `$`, so each passes (spec O1).
+Rejected: any literal password (blocks `user:pass@` in docs), no URL rule (the password goes into history).
+Source: specs/secret-shapes.md
+Status: active
+
+## D219 · 2026-12-02 · The secret scan adds live Stripe keys and every GitHub token kind, and reads `ASIA` as typed
+
+Why: v2.8.0 N3. A Stripe test key opens no live account, so `sk_test_` still passes (spec O2). With the scan's `-i` flag, `AsiaPacificRegionOffice` would match `ASIA` and 16 letters, so `ASIA` has its own grep that is case-sensitive and has a boundary.
+Rejected: also blocking `sk_test_` (a fixture with a test key then blocks), only the three prefixes in the report (`ghs_`, `ghu_`, `ghr_` and `rk_live_` still pass), `ASIA` in the `-i` pattern (blocks ordinary words).
+Source: specs/secret-shapes.md
+Status: active

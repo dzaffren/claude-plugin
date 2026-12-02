@@ -162,9 +162,22 @@ if [ "$records" -eq 0 ]; then
 fi
 [ -z "${added//$'\n'/}" ] && exit 0
 
-pattern='AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|glpat-[A-Za-z0-9_-]{20}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{35}|(password|passwd|secret|api[_-]?key|access[_-]?token)["'"'"']?[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"'[:space:]]{12,}'
+pattern='AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{36}|(sk|rk)_live_[A-Za-z0-9]{24,}|github_pat_[A-Za-z0-9_]{22,}|glpat-[A-Za-z0-9_-]{20}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{35}|(password|passwd|secret|api[_-]?key|access[_-]?token)["'"'"']?[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"'[:space:]]{12,}'
 
-hits=$(printf '%s\n' "$added" | grep -aiEn "$pattern" | head -5 || true)
+# Each of these reads $added on its own. ASIA is read as typed, with no capital or
+# digit around it, because -i would match AsiaPacificRegionOffice. A URL password
+# is 8 or more characters and not a reference ($ { < % or ( first). An unquoted
+# value is 12 or more token characters, not followed by `(`, with a digit in it:
+# a reference cannot start a token run, and a digit tells a key from a name in code.
+asia='(^|[^A-Z0-9])ASIA[0-9A-Z]{16}([^A-Z0-9]|$)'
+url_login='://[^/?#[:space:]:@]*:[^$<{%(/?#[:space:]@][^/?#[:space:]@]{7,}@'
+unquoted='(password|passwd|secret|api[_-]?key|access[_-]?token)["'"'"']?[[:space:]]*[:=][[:space:]]*[A-Za-z0-9+/_=-]{12,}([^(A-Za-z0-9+/_=-]|$)'
+hits=$({
+  printf '%s\n' "$added" | grep -aiEn "$pattern"
+  printf '%s\n' "$added" | grep -aEn "$asia"
+  printf '%s\n' "$added" | grep -aiEn "$url_login"
+  printf '%s\n' "$added" | grep -aioEn "$unquoted" | grep -aE '^[0-9]+:[^:=]*[:=][[:space:]]*[A-Za-z+/_=-]*[0-9]'
+} | sort -t: -k1,1n -u | head -5 || true)
 if [ -n "$hits" ]; then
   {
     echo "Blocked: the changes this commit takes look like they contain secrets:"
