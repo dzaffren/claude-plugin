@@ -138,6 +138,21 @@ for status_text in 'decided alone' 'Decided Alone' ' DECIDED ALONE '; do
   expect_match '^O5  the Status reads "'"$(echo "$status_text" | sed 's/^ *//; s/ *$//')"'"\. Write it as Decided alone\.$' "$out" "check: the Status '$status_text' names the row and the fix"
 done
 
+# Markup or a stray mark around the words does not hide the row.
+for status_text in '**Decided alone**' '`Decided alone`' 'Decided alone.' '_decided alone_'; do
+  write_spec marked "$run1" "| O5 | x | flag | build | user | $status_text | Chose: a. Other: b. Undo: c. 2026-12-02 |"
+  run check marked
+  expect_exit 1 "$status" "check: the Status '$status_text' fails"
+  expect_match '^O5  the Status reads "' "$out" "check: the Status '$status_text' names the row"
+done
+
+# Spaces other than one plain space between the words do not hide the row.
+for gap in '  ' $'\t' $'\u00a0'; do
+  write_spec gap "$run1" "| O5 | x | flag | build | user | Decided${gap}alone | Chose: a. Other: b. Undo: c. 2026-12-02 |"
+  run check gap
+  expect_exit 1 "$status" "check: a gap of '$(printf %s "$gap" | od -An -c | tr -s ' ')' between the words fails"
+done
+
 write_spec short "$run1" '| O6 | x | flag | build | Decided alone | Chose: a. Other: b. Undo: c. 2026-12-02 |'
 run check short
 expect_exit 1 "$status" "check: a row with 6 cells fails"

@@ -39,7 +39,7 @@ USAGE = "Usage: pr_body.py check <spec>\n       pr_body.py render <spec> [--red 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 ROW = re.compile(r"^\s*\|")
 ID = re.compile(r"O[0-9]+$")
-MEANT = re.compile(r"decided\s+alone$")
+MARKS = re.compile(r"[\W_]+")
 CELL = re.compile(r"(?<!\\)\|")
 RUN = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2} · ")
 DATE = re.compile(r"\s*[0-9]{4}-[0-9]{2}-[0-9]{2}\s*$")
@@ -87,7 +87,7 @@ def decided(ledger):
         if not ROW.match(line):
             continue
         cells = [cell.strip() for cell in CELL.split(line.strip())[1:-1]]
-        if not any(MEANT.match(cell.casefold()) for cell in cells):
+        if not any(MARKS.sub(" ", cell.casefold()).strip() == "decided alone" for cell in cells):
             continue
         name = cells[0]
         if len(cells) != 7:
