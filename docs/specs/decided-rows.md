@@ -15,7 +15,7 @@ _Updated 2026-12-03 by /ship decided-rows._
 
 - Shipped: the ship gate fails a choice made without you that it cannot read, and names the row and the fix.
 - `/review` found 3 gaps, all fixed. `test-pr-body.sh` has 83 passing checks, and `test-e2e-decision-pr.sh` has 21.
-- The decision is recorded (D220). It was D217 until PR #170 took that number.
+- The decision is recorded (D220). PR #170 took the first number I had drafted, so this one moved.
 
 **Your call**
 
