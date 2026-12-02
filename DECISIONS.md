@@ -1860,6 +1860,26 @@ Rejected: follow curl 7.76.1 for `\` (another curl version connects to the other
 Source: specs/target-host.md
 Status: active
 
+## D214 · 2026-12-01 · Inside its scratch copy, the pentester fence allows git only as `git init`
+
+Why: v2.8.0 N5. The pentester can write `.git/config` with `printf >>`, so `diff.external`, `core.fsmonitor` or a hook makes the next `git diff` or `git status` run a program. A bare repo made with `--bare g` has no `.git` in its path. History is read with git in the real repo, where the fence refuses each write (spec O1).
+Rejected: read-only git plus a refusal of each write into a `.git` folder (a bare repo's config has no `.git` in its path), path checks and a block list of git options (a planted config still runs a program).
+Source: specs/fence-git.md
+Status: active
+
+## D215 · 2026-12-01 · The pentester fence refuses each `NAME=value` in the repo, and a block list of names and any non-system PATH folder in the copy
+
+Why: v2.8.0 N2. On 2026-12-01, `GIT_EXTERNAL_DIFF=id git diff HEAD~1` in the repo and `PATH=<copy>:/usr/bin cat x` with a planted `cat` each passed. No proof uses an assignment in the repo. In the copy, the code under test needs app variables such as `INVOICE_DB=x.db`, so only names that make a program run code or read config block. pentester.md drops its stub-on-PATH advice (spec O2, O5).
+Rejected: an allow list in both (blocks a proof that needs an app variable), the block list in both (keeps repo assignments that nobody uses), a copy folder after the system folders on PATH (git in `/opt/homebrew/bin` can still be shadowed), today's PATH rule (a planted `cat` runs).
+Source: specs/fence-git.md
+Status: active
+
+## D216 · 2026-12-01 · An interpreter in the pentester's copy takes only listed options before its script or module
+
+Why: v2.8.0 N8. The fence found `-m` anywhere and took the first word with no dash as the script, so `python3 e.py -m invoice_cli.cli` and `python3 -W invoice_cli/cli.py e.py` ran an untracked file. Python's list is `-u`, `-B`, `-O` and `-I`. Node, perl, ruby and php have none (spec O3).
+Rejected: a block list of options that load code, such as `--require`, `-M` and `-I` (each option the list misses passes, and it must know which options take a value).
+Source: specs/fence-git.md
+
 ## D217 · 2026-12-02 · The secret scan's unquoted rule blocks a token run of 12 or more characters with a digit, and reads a reference as safe
 
 Why: v2.8.0 N3. The scan passes `password=` and an 18-character value with no quote, which is how `.env`, ini and yaml files hold a secret. A rule on every 12-character run would block `password = new_secret_value` in code. A digit and a following `(` tell code from a secret (spec O1, O3).
