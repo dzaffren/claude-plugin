@@ -325,3 +325,6 @@ One line per lesson. Loaded into every session in this repo.
 - A crash in the target guard's checker exits 0 — test a new path with a
   form that must be blocked, not one that must pass.
   ([detail](target-guard-crash-passes.md))
+- A new secret pattern matches the code and tests that hold it — run the new
+  scan on its own staged diff before the commit.
+  ([detail](a-new-secret-pattern-matches-its-own-source.md))
