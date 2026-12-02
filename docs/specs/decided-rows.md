@@ -242,12 +242,7 @@ No new function, file, flag or dependency.
 
 ### Decisions to record
 
-#### D217 · 2026-12-02 · The ship gate fails a Decided alone row it cannot read, and does not read it leniently
-
-Why: v2.8.0 N6. A row with an unescaped pipe, a Status in lower case, a missing cell or an ID in lower case gives `decided()` no row, and `/ship` writes "Nothing was decided without you" over a choice Claude made alone. A row with a pipe in the Answer is cut at the pipe, so the Undo in the PR body is wrong (spec O1).
-Rejected: read the row leniently (a pipe cannot tell which cell the extra text belongs to, so the reader would guess the text of a choice that the PR body shows as fact), keep skipping it (the choice stays hidden from the user), fail every row under Open items (two shipped specs hold 9-cell Resolved rows, and a Resolved row cannot hide a choice).
-Source: specs/decided-rows.md
-Status: active
+Recorded as D217.
 
 ## Review
 
