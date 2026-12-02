@@ -139,6 +139,18 @@ expect_match '^- O7  Decided alone row has no "Undo:"$' "$gate_out" "e2e: the ga
 python3 "$scripts/lib/pr_body.py" render "$spec" >/dev/null 2>&1
 expect_exit 1 "$?" "e2e: render refuses the same spec, so no body is built from it"
 
+# 5b. A row the gate cannot read fails it, instead of dropping out (N6).
+sed -i.bak '/^| O7 /s/| Decided alone |/| decided alone |/' "$spec" && rm -f "$spec.bak"
+git -C "$repo" commit -q --no-verify -am "docs(spec): write the status in lower case"
+gate
+expect_exit 1 "$gate_status" "e2e: the gate fails a Status in lower case"
+expect_match '^- O7  the Status reads "decided alone"\. Write it as Decided alone\.$' "$gate_out" "e2e: the gate names O7 and the Status"
+sed -i.bak '/^| O7 /s/| decided alone |/| a | Decided alone |/' "$spec" && rm -f "$spec.bak"
+git -C "$repo" commit -q --no-verify -am "docs(spec): put a pipe in the row"
+gate
+expect_exit 1 "$gate_status" "e2e: the gate fails a row with an unescaped pipe"
+expect_match '^- O7  the row has 8 cells, a ledger row has 7\. ' "$gate_out" "e2e: the gate names O7 and the cell count"
+
 # 6. A spec with no Review section fails the gate, and says what to run.
 python3 - "$spec" <<'PY'
 import sys

@@ -11,6 +11,9 @@ exactly that, and its Answer then holds "Chose:", "Other:" and "Undo:",
 each with text after it, a date at the end of Undo not counted. A label
 inside backticks or double quotes is part of the text, not a label. The
 rules live in references/ledger.md, the body layout in skills/ship/SKILL.md.
+A row with a cell that reads "decided alone" in any case must be a clean row:
+7 cells, an ID of O and a number, and the Status exactly "Decided alone". It
+is otherwise a problem line, never a skipped row (D217).
 
   check   each Decided alone row has all three parts, and the Review section
           has at least one run line ("<YYYY-MM-DD> · ..."). Passing, it prints
@@ -34,7 +37,9 @@ import sys
 USAGE = "Usage: pr_body.py check <spec>\n       pr_body.py render <spec> [--red <test>]..."
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
-ROW = re.compile(r"^\s*\|\s*O[0-9]+\s*\|")
+ROW = re.compile(r"^\s*\|")
+ID = re.compile(r"O[0-9]+$")
+MEANT = re.compile(r"decided\s+alone$")
 CELL = re.compile(r"(?<!\\)\|")
 RUN = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2} · ")
 DATE = re.compile(r"\s*[0-9]{4}-[0-9]{2}-[0-9]{2}\s*$")
@@ -73,25 +78,41 @@ def masked(text):
 
 
 def decided(ledger):
-    """(id, what, {part: text}) for each Decided alone row, in order."""
-    rows = []
+    """(rows, problems). A row is (id, what, {part: text}) for each Decided
+    alone row, in order. A row with a cell that reads "decided alone" in any
+    case is meant as one: it must have 7 cells, an ID of O and a number, and
+    the Status exactly "Decided alone", or it is a problem line and no row."""
+    rows, problems = [], []
     for line in ledger:
         if not ROW.match(line):
             continue
         cells = [cell.strip() for cell in CELL.split(line.strip())[1:-1]]
-        if len(cells) < 7 or cells[5] != "Decided alone":
+        if not any(MEANT.match(cell.casefold()) for cell in cells):
             continue
-        answer = cells[6]
-        bare = masked(answer)
-        at = sorted((bare.find(part), part) for part in PARTS if part in bare)
-        parts = {}
-        for i, (start, part) in enumerate(at):
-            end = at[i + 1][0] if i + 1 < len(at) else len(answer)
-            parts[part] = answer[start + len(part):end].strip()
-        if "Undo:" in parts:
-            parts["Undo:"] = DATE.sub("", parts["Undo:"])
-        rows.append((cells[0], cells[1], parts))
-    return rows
+        name = cells[0]
+        if len(cells) != 7:
+            problems.append("%s  the row has %d cells, a ledger row has 7. "
+                            "Write a pipe inside a cell as \\|, and end the row with a pipe." % (name, len(cells)))
+        elif not ID.match(name):
+            problems.append('%s  the ID reads "%s". Write it as %s.' % (name, name, name.upper()))
+        elif cells[5] != "Decided alone":
+            problems.append('%s  the Status reads "%s". Write it as Decided alone.' % (name, cells[5]))
+        else:
+            rows.append(row_parts(cells))
+    return rows, problems
+
+
+def row_parts(cells):
+    answer = cells[6]
+    bare = masked(answer)
+    at = sorted((bare.find(part), part) for part in PARTS if part in bare)
+    parts = {}
+    for i, (start, part) in enumerate(at):
+        end = at[i + 1][0] if i + 1 < len(at) else len(answer)
+        parts[part] = answer[start + len(part):end].strip()
+    if "Undo:" in parts:
+        parts["Undo:"] = DATE.sub("", parts["Undo:"])
+    return (cells[0], cells[1], parts)
 
 
 def listed(article, labels):
@@ -151,7 +172,8 @@ def read(path):
     problems = []
     if "Open items" not in found:
         problems.append("No '## Open items' section in the spec.")
-    rows = decided(found.get("Open items", []))
+    rows, unreadable = decided(found.get("Open items", []))
+    problems += unreadable
     for row_id, _, parts in rows:
         gone = [part for part in PARTS if part not in parts]
         empty = [part for part in PARTS if part in parts and not parts[part]]

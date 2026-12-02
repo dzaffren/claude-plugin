@@ -116,6 +116,54 @@ write_spec escaped "$run1" '| O7 | Scenario 3 said "total \| VAT". | flag | buil
 run check escaped
 expect_exit 0 "$status" "check: an escaped pipe in What does not split the cells"
 
+# --- check: a row it cannot read fails, and says why (N6) ---
+cells8='cells, a ledger row has 7\. Write a pipe inside a cell as \\\|, and end the row with a pipe\.$'
+write_spec pipe-what "$run1" '| O4 | Chose a | b pipe | flag | review | user | Decided alone | Chose: keep the pipe. Other: drop the cell. Undo: git revert 4e1f9a2. 2026-12-02 |'
+run check pipe-what
+expect_exit 1 "$status" "check: a pipe in What fails"
+expect_match "^O4  the row has 8 $cells8" "$out" "check: a pipe in What names the row and the fix"
+run render pipe-what
+expect_exit 1 "$status" "render: a pipe in What fails"
+expect_no_match '.' "$out" "render: a pipe in What prints nothing to stdout"
+
+write_spec pipe-answer "$run1" '| O4 | x | flag | review | user | Decided alone | Chose: a. Other: b. Undo: run a | b. 2026-12-02 |'
+run check pipe-answer
+expect_exit 1 "$status" "check: a pipe in the Answer fails"
+expect_match "^O4  the row has 8 $cells8" "$out" "check: a pipe in the Answer names the row and the fix"
+
+for status_text in 'decided alone' 'Decided Alone' ' DECIDED ALONE '; do
+  write_spec case "$run1" "| O5 | Scenario 3 had no VAT field. | flag | build | user | $status_text | Chose: drop it. Other: add it. Undo: git revert 9c1d2e3. 2026-12-02 |"
+  run check case
+  expect_exit 1 "$status" "check: the Status '$status_text' fails"
+  expect_match '^O5  the Status reads "'"$(echo "$status_text" | sed 's/^ *//; s/ *$//')"'"\. Write it as Decided alone\.$' "$out" "check: the Status '$status_text' names the row and the fix"
+done
+
+write_spec short "$run1" '| O6 | x | flag | build | Decided alone | Chose: a. Other: b. Undo: c. 2026-12-02 |'
+run check short
+expect_exit 1 "$status" "check: a row with 6 cells fails"
+expect_match '^O6  the row has 6 cells, a ledger row has 7\. ' "$out" "check: a short row names the row and the count"
+
+write_spec no-end "$run1" '| O6 | x | flag | build | user | Decided alone | Chose: a. Other: b. Undo: c. 2026-12-02'
+run check no-end
+expect_exit 1 "$status" "check: a row with no closing pipe fails"
+expect_match '^O6  the row has 6 cells' "$out" "check: a row with no closing pipe names the count"
+
+write_spec low-id "$run1" '| o7 | x | flag | build | user | Decided alone | Chose: a. Other: b. Undo: c. 2026-12-02 |'
+run check low-id
+expect_exit 1 "$status" "check: an ID in lower case fails"
+expect_match '^o7  the ID reads "o7"\. Write it as O7\.$' "$out" "check: a lower-case ID names the row and the fix"
+
+# A pipe escaped with a backslash reads whole, and a row that only mentions
+# the words in a longer cell is not a Decided alone row.
+write_spec escaped-answer "$run1" '| O8 | x | flag | review | user | Decided alone | Chose: run a \| b. Other: c. Undo: d. 2026-12-02 |' \
+  '| O9 | The build decided alone to skip a test. | flag | build | user | Resolved | Yes, as chosen. 2026-12-02 |'
+run check escaped-answer
+expect_exit 0 "$status" "check: an escaped pipe and a row that only mentions the words pass"
+expect_match '^Decided alone: 1 row, with Chose, Other and Undo$' "$out" "check: only O8 is a Decided alone row"
+run render escaped-answer
+expect_match '^\| O8 \| x \| run a \\\| b\. \| c\. \| d\. \|$' "$out" "render: the escaped pipe stays in Chose"
+expect_no_match 'O9' "$out" "render: a row that only mentions the words is not in Your call"
+
 # --- check: the Review section ---
 write_spec no-review - "$o7"
 run check no-review

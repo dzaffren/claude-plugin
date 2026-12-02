@@ -143,8 +143,10 @@ any other choice that it makes alone, it adds a row too.
 | A `feat` or `fix` commit gets no CHANGELOG line. | Say why in the row. |
 
 Add one row for each choice. Its Status is `Decided alone`, its Type is
-`flag`, and Raised at is `build`, `review` or `ship`. The Answer has three
-parts and the date:
+`flag`, and Raised at is `build`, `review` or `ship`. Write the Status as
+`Decided alone`, write a pipe inside a cell as `\|`, and end the row with a
+pipe: `/ship` fails a row that it cannot read. The Answer has three parts and
+the date:
 
 - **Chose:** what you did.
 - **Other:** the choice that you did not make.
