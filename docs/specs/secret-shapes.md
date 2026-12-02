@@ -1,6 +1,6 @@
 # secret-shapes
 
-**Version:** v1 · **Status:** Draft · **Type:** Bug · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Refined · **Type:** Bug · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/strix-findings/shape.md
 **Depends on:** None
@@ -13,15 +13,15 @@ _Updated 2026-12-02 by /spec secret-shapes._
 
 **Where we are**
 
-- Spec written in one stop, because it is a bug fix in 2 files. Your 3 answers are in.
+- Spec is Refined: a bug fix in 2 files, written in one stop. Your 4 answers are in.
 - 4 scenarios, one area: the patterns in `secret-scan.sh`.
 - Slice test passes. I ran the new patterns on 27 sample lines with GNU grep, and each one gave the answer in this spec.
 
 **Your call**
 
-- Accept that I did not run the new patterns with macOS grep, or run a spike first (O4). The CI runners are Linux and Windows.
+- None. You accepted that the new patterns were not run with macOS grep (O4).
 
-**Next:** answer the macOS grep question (O4), then `/build secret-shapes`.
+**Next:** `/build secret-shapes`
 
 ## Goal
 
@@ -258,7 +258,7 @@ Status: active
 | O1 | Which values pass the unquoted `key=value` rule and the URL password rule? | question | spec p1 | user | Resolved | A reference passes: a value that starts with `$`, `{`, `<`, `%` or `(`. In a URL, a literal password of 8 or more characters blocks, and a shorter one passes. 2026-12-02 |
 | O2 | Which key prefixes does the scan add? | question | spec p1 | user | Resolved | `sk_live_`, `rk_live_`, `gho_`, `ghs_`, `ghu_`, `ghr_` and `ASIA`. Stripe test keys still pass. 2026-12-02 |
 | O3 | How does the unquoted rule tell a code line from a secret? | question | spec p1 | user | Resolved | A run of 12 or more token characters with a digit, not followed by `(`. A secret of letters only passes. 2026-12-02 |
-| O4 | I ran the new patterns with GNU grep only. Does macOS grep give the same answers? | unproven | spec p3 | Claude | Open | |
+| O4 | I ran the new patterns with GNU grep only. Does macOS grep give the same answers? | unproven | spec p3 | Claude | Accepted risk | The patterns use only POSIX classes, `{n,}` and alternation, and CI covers Linux and Windows. A Mac user reports a wrong block or a missed key. Accepted by the user 2026-12-02. |
 
 _Never delete this section or its rows. See references/ledger.md._
 
