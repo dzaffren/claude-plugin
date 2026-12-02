@@ -26,11 +26,11 @@ zuko's guards stop every command that the v2.8.0 pentest showed slips past them.
 Done when:
 
 1. **Each bypass blocked.** Each command in the v2.8.0 report's Findings and Needs validation, except N1, has a test that runs the real hook and gets a block.
-   Owed by stdin-git, target-host, fence-git, secret-shapes, decided-rows.
+   Owed by secret-shapes, decided-rows.
 2. **Safe commands still pass.** The release step's own commands and the whole suite pass on each slice's branch.
-   Owed by stdin-git, target-host, fence-git, secret-shapes, decided-rows.
+   Owed by secret-shapes, decided-rows.
 3. **Next pentest clean.** The v2.9.0 report and its Strix run list none of these commands again.
-   Owed by stdin-git, target-host, fence-git, secret-shapes, decided-rows.
+   Owed by secret-shapes, decided-rows.
 
 ## Problem
 
