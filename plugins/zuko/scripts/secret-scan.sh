@@ -170,7 +170,7 @@ pattern='AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{36
 # value is 12 or more token characters, not followed by `(`, with a digit in it:
 # a reference cannot start a token run, and a digit tells a key from a name in code.
 asia='(^|[^A-Z0-9])ASIA[0-9A-Z]{16}([^A-Z0-9]|$)'
-url_login='://[^/?#[:space:]:@]+:[^$<{%(/?#[:space:]@][^/?#[:space:]@]{7,}@'
+url_login='://[^/?#[:space:]:@]*:[^$<{%(/?#[:space:]@][^/?#[:space:]@]{7,}@'
 unquoted='(password|passwd|secret|api[_-]?key|access[_-]?token)["'"'"']?[[:space:]]*[:=][[:space:]]*[A-Za-z0-9+/_=-]{12,}([^(A-Za-z0-9+/_=-]|$)'
 hits=$({
   printf '%s\n' "$added" | grep -aiEn "$pattern"

@@ -284,6 +284,7 @@ shape 0 "ASIAPACIFICREGIONCONFIG" "secret-shapes: a capital word that starts wit
 
 p13="Tr0ub4dor3""xyz"
 shape 2 "DATABASE_URL=$(printf '%s://%s:%s@%s' postgres app "$p13" db.internal:5432/app)" "secret-shapes: a password in a connection URL blocks"
+shape 2 "REDIS_URL=$(printf '%s://:%s@%s' redis "$p13" cache:6379/0)" "secret-shapes: a URL password with no user blocks"
 shape 0 'postgres://app:${DB_PASSWORD}@db/app' "secret-shapes: a reference in a URL passes"
 shape 0 'https://user:pass@example.com/x' "secret-shapes: a short URL password passes"
 shape 0 'git clone https://github.com/org/repo.git' "secret-shapes: a URL with no password passes"
