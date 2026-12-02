@@ -9,19 +9,19 @@ The secret scan blocks an unquoted `key=value` secret, a live Stripe key, every 
 
 ## Brief
 
-_Updated 2026-12-02 by /build secret-shapes._
+_Updated 2026-12-02 by /review secret-shapes._
 
 **Where we are**
 
-- Built in one part, test-first: the unquoted rule, the key prefixes, the URL password and the `ASIA` key.
-- `test-secret-scan.sh` has 108 passing checks, 13 of them new and each red before the code.
+- Built in one part, test-first: the unquoted rule, the key prefixes, the URL password and the `ASIA` key. `/review` found one gap, a Redis URL with no user, and it is fixed.
+- `test-secret-scan.sh` has 109 passing checks, 14 of them new and each red before the code.
 - The whole suite gives 5304 passed, 6 failed, 2 skipped. The 6 failures are the Node tests, red on `main` too (O5).
 
 **Your call**
 
-- The 6 Node tests stay red on this machine (O5). Undo: run the suite on a machine with Node.
+- The Redis fix was my call (O6), and the 6 Node tests stay red here (O5). Each has its undo in the open-items table (ledger).
 
-**Next:** `/review secret-shapes`
+**Next:** `/ship`
 
 ## Goal
 
@@ -133,7 +133,7 @@ Scenario: every form that blocked or passed before still does
 - The unquoted rule (O1, O3). A value blocks when it is 12 or more of the characters `A-Z a-z 0-9 + / _ = -` right after `password`, `passwd`, `secret`, `api_key` or `access_token`, a `:` or `=`, and optional spaces. It must also hold a digit, and the next character must not be `(`. A value that starts with `$`, `{`, `<`, `%` or `(` is a reference, and passes.
 - The prefix list (O2). `sk_live_` and `rk_live_` with 24 or more letters and digits, and `gh` with `p`, `o`, `u`, `s` or `r` and `_` and 36 letters and digits. `ghp_` blocks today, and now its four siblings do too. `sk_test_` still passes.
 - The `ASIA` key, with 16 capitals and digits, read as typed, with no capital or digit before or after it. The other patterns ignore case.
-- The URL password (O1). `://`, a user, `:`, a password of 8 or more characters that does not start with `$`, `{`, `<`, `%` or `(`, then `@`.
+- The URL password (O1). `://`, a user that may be empty, `:`, a password of 8 or more characters that does not start with `$`, `{`, `<`, `%` or `(`, then `@`.
 - The block message lists up to 5 lines from all four checks, in line order.
 
 **Out:**
@@ -232,6 +232,12 @@ Reusing: the test file's `scan` helper and its fixture repo setup (`:6-25`), and
 
 Recorded as D217, D218, D219.
 
+## Review
+
+2026-12-02 · 5 raw findings, 1 survived, 1 fixed.
+
+- correctness · `plugins/zuko/scripts/secret-scan.sh:173` · the URL password rule now accepts an empty user, so a Redis URL blocks · `6121400`
+
 ## Open items
 
 | ID | What | Type | Raised at | Owner | Status | Answer |
@@ -241,6 +247,7 @@ Recorded as D217, D218, D219.
 | O3 | How does the unquoted rule tell a code line from a secret? | question | spec p1 | user | Resolved | A run of 12 or more token characters with a digit, not followed by `(`. A secret of letters only passes. 2026-12-02 |
 | O4 | I ran the new patterns with GNU grep only. Does macOS grep give the same answers? | unproven | spec p3 | Claude | Accepted risk | The patterns use only POSIX classes, `{n,}` and alternation, and CI covers Linux and Windows. A Mac user reports a wrong block or a missed key. Accepted by the user 2026-12-02. |
 | O5 | 6 checks in `test-e2e-chrome-lookup.sh` and `test-e2e-node-lookup.sh` fail, because this machine has no `node`. | flag | build | user | Decided alone | Chose: leave them red, because `origin/main` fails the same checks in the same two files. Other: install Node and run them here. Undo: run `bash plugins/zuko/scripts/tests/run.sh` on a machine with Node. 2026-12-02 |
+| O6 | The URL password rule needed a user, so `redis://:` and a password and `@host`, the usual Redis form, passed. | flag | review | user | Decided alone | Chose: the user part may be empty, so a Redis URL blocks like any other. Other: keep a user required, as the spec said. Undo: change `*` back to `+` in `url_login` in `secret-scan.sh`, and drop the test line for it. 2026-12-02 |
 
 _Never delete this section or its rows. See references/ledger.md._
 
