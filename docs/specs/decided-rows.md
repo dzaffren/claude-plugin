@@ -88,9 +88,9 @@ The reader keeps a row it can read, fails a row that says `decided alone` in any
 ## Acceptance criteria
 
 ```gherkin
-Scenario: a pipe inside a `Decided alone` row fails the gate
+Scenario: a pipe inside a Decided alone row fails the gate
   Given a spec with a Review run line and the row
-    "| O4 | Chose a | b pipe | flag | review | user | `Decided alone` | Chose: keep the pipe. Other: drop the cell. Undo: git revert 4e1f9a2. 2026-12-02 |"
+    "| O4 | Chose a | b pipe | flag | review | user | Decided alone | Chose: keep the pipe. Other: drop the cell. Undo: git revert 4e1f9a2. 2026-12-02 |"
   When "pr_body.py check" and "pr_body.py render" read the spec
   Then each exits 1, and prints "O4  the row has 8 cells, a ledger row has 7. Write a pipe inside a cell as \|, and end the row with a pipe."
   And render prints nothing to stdout
@@ -100,20 +100,20 @@ Scenario: a Status in another case fails the gate
   Given a spec with a Review run line and the row
     "| O5 | Scenario 3 had no VAT field. | flag | build | user | decided alone | Chose: drop it. Other: add it. Undo: git revert 9c1d2e3. 2026-12-02 |"
   When "pr_body.py check" reads the spec
-  Then it exits 1, and prints "O5  the Status reads \"decided alone\". Write it as `Decided alone`."
+  Then it exits 1, and prints "O5  the Status reads \"decided alone\". Write it as Decided alone."
   And "Decided Alone" and " DECIDED ALONE " fail the same way
 
 Scenario: a short row or an ID in lower case fails the gate
   Given a spec with a Review run line
-  When its ledger has "| O6 | x | flag | build | `Decided alone` | Chose: a. Other: b. Undo: c. 2026-12-02 |" (6 cells, no Owner)
+  When its ledger has "| O6 | x | flag | build | Decided alone | Chose: a. Other: b. Undo: c. 2026-12-02 |" (6 cells, no Owner)
   Then "pr_body.py check" exits 1, and prints "O6  the row has 6 cells, a ledger row has 7. ..."
-  And a row "| o7 | x | flag | build | user | `Decided alone` | Chose: a. Other: b. Undo: c. 2026-12-02 |" prints "o7  the ID reads \"o7\". Write it as O7."
+  And a row "| o7 | x | flag | build | user | Decided alone | Chose: a. Other: b. Undo: c. 2026-12-02 |" prints "o7  the ID reads \"o7\". Write it as O7."
 
 Scenario: an escaped pipe, and a row that only mentions the words, pass
   Given a spec with a Review run line
-  When its ledger has "| O8 | x | flag | review | user | `Decided alone` | Chose: run a \| b. Other: c. Undo: d. 2026-12-02 |"
+  When its ledger has "| O8 | x | flag | review | user | Decided alone | Chose: run a \| b. Other: c. Undo: d. 2026-12-02 |"
   And "| O9 | The build decided alone to skip a test. | flag | build | user | Resolved | Yes, as chosen. 2026-12-02 |"
-  Then "pr_body.py check" exits 0 and says "`Decided alone`: 1 row, with Chose, Other and Undo"
+  Then "pr_body.py check" exits 0 and says "Decided alone: 1 row, with Chose, Other and Undo"
   And "pr_body.py render" prints O8's Chose as "run a \| b", and O9 is not in Your call
 
 Scenario: every spec that passed the gate still passes
@@ -126,7 +126,7 @@ Scenario: every spec that passed the gate still passes
 
 **In:**
 
-- `decided()` reads each row of the Open items table. A row with a cell that equals `decided alone` in any case, with spaces around it ignored, must have 7 cells, an ID of `O` and a number, and the Status cell exactly `Decided alone`. When it does not, `check` and `render` print one problem line for it, and exit 1 (O1).
+- `decided()` reads each row of the Open items table. A row with a cell that reads `decided alone` in any case, with any marks or spaces around or between the words (bold, backticks, a full stop), must have 7 cells, an ID of `O` and a number, and the Status cell exactly `Decided alone`. When it does not, `check` and `render` print one problem line for it, and exit 1 (O1).
 - The problem line names the row's first cell, says what is wrong, and says the fix. The three lines are in Scenarios 1 to 3.
 - `ledger.md` › "Deciding alone" says: write the Status as `Decided alone`, write a pipe inside a cell as `\|`, and end the row with a pipe.
 - The docstring of `pr_body.py` says what the reader fails.
@@ -188,7 +188,7 @@ The gate prints the problem and `/ship` stops, so the row is fixed before the pu
 
 | File | What changes | Why |
 | ---- | ------------ | --- |
-| `plugins/zuko/scripts/lib/pr_body.py:75` | `decided(ledger)` returns `(rows, problems)`. For each row line under Open items, it splits the cells as now. A line with a cell that equals `decided alone` after `.strip().casefold()` and a collapse of spaces is "meant". A meant row passes only with 7 cells, an ID that matches `O[0-9]+`, and `cells[5] == "Decided alone"`. A meant row that fails adds one problem. The first failing check wins, in the order cell count, ID, Status. A line that is not meant is skipped as today. `ROW` becomes any line that starts with `\|`, so a row with a bad ID is seen. The header and the separator are skipped by their first cell `ID` and by cells of only `-:` and spaces. | Scenarios 1 to 4, and the fix list in Scope |
+| `plugins/zuko/scripts/lib/pr_body.py:75` | `decided(ledger)` returns `(rows, problems)`. For each row line under Open items, it splits the cells as now. A line with a cell that reads `decided alone` after `casefold()`, with each run of non-word characters turned into one space, is "meant". A meant row passes only with 7 cells, an ID that matches `O[0-9]+`, and `cells[5] == "Decided alone"`. A meant row that fails adds one problem. The first failing check wins, in the order cell count, ID, Status. A line that is not meant is skipped as today. `ROW` becomes any line that starts with `\|`, so a row with a bad ID is seen. The header and the separator are skipped by their first cell `ID` and by cells of only `-:` and spaces. | Scenarios 1 to 4, and the fix list in Scope |
 | `plugins/zuko/scripts/lib/pr_body.py:148` | `read()` takes the problems from `decided()` and adds them to its own list, before the Chose, Other and Undo checks. | Scenarios 1 to 3, for check and render |
 | `plugins/zuko/scripts/lib/pr_body.py:1` | The docstring says what a row must have, and that a row that says `decided alone` and does not match fails. | Keeps the comment true |
 | `plugins/zuko/references/ledger.md:145` | Two lines after the "Deciding alone" row example text, as their own paragraph: write Status as `Decided alone`, write a pipe inside a cell as `\|`, and end each row with a pipe. | The writer is Claude, and the rule is where it reads. |
