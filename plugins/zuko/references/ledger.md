@@ -143,10 +143,8 @@ any other choice that it makes alone, it adds a row too.
 | A `feat` or `fix` commit gets no CHANGELOG line. | Say why in the row. |
 
 Add one row for each choice. Its Status is `Decided alone`, its Type is
-`flag`, and Raised at is `build`, `review` or `ship`. Write the Status as
-`Decided alone`, write a pipe inside a cell as `\|`, and end the row with a
-pipe: `/ship` fails a row that it cannot read. The Answer has three parts and
-the date:
+`flag`, and Raised at is `build`, `review` or `ship`. The Answer has three
+parts and the date:
 
 - **Chose:** what you did.
 - **Other:** the choice that you did not make.
@@ -154,6 +152,9 @@ the date:
   a `git revert` is enough.
 
 When the choice changes a scenario, put its old text in the What column.
+
+Write the Status as `Decided alone`, a pipe inside a cell as `\|`, and end the row
+with a pipe. `/ship` fails a row that it cannot read.
 
 ```markdown
 | O7 | Scenario 3 said "Then the CSV has the columns number, date, total and VAT". The invoices table has no VAT field. | flag | build | user | Decided alone | Chose: drop the VAT column. Other: add a VAT field to invoices. Undo: put back the old scenario 3, and add the field. 2026-10-12 |

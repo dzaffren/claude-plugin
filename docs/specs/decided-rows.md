@@ -1,6 +1,6 @@
 # decided-rows
 
-**Version:** v1 · **Status:** Refined · **Type:** Bug · **Project type:** CLI/Library
+**Version:** v1 · **Status:** Built · **Type:** Bug · **Project type:** CLI/Library
 
 **Shape doc:** docs/specs/strix-findings/shape.md
 **Depends on:** None
@@ -9,19 +9,19 @@ The ship gate fails a choice made without you (a Decided alone row) that it cann
 
 ## Brief
 
-_Updated 2026-12-02 by /spec decided-rows pause 3._
+_Updated 2026-12-02 by /build decided-rows._
 
 **Where we are**
 
-- Specced: `pr_body.py check` and `render` fail a Decided alone row they cannot read, and name the row and the fix.
-- Light path: one stop, no interface pause. 5 scenarios, 3 files.
-- Your open items: none. `check-open-items.sh` ignores a lower-case `open` Status, and that is accepted as a risk (O2).
+- Built: `pr_body.py check` and `render` fail a Decided alone row they cannot read, and name the row and the fix. The gate shows it.
+- `test-pr-body.sh` has 72 passing checks, and `test-e2e-decision-pr.sh` has 21. `check` gives the same result on all 103 other specs as before.
+- D217 is recorded. It is the same number that PR #170 uses for its first entry, so whichever merges second renumbers.
 
 **Your call**
 
-- Read the one drafted entry under Decisions to record. `/build` records it.
+- Nothing waits for you. `check-open-items.sh` still ignores a lower-case `open` Status (O2, accepted risk).
 
-**Next:** `/build decided-rows`
+**Next:** `/review decided-rows`
 
 ## Goal
 
@@ -191,7 +191,7 @@ The gate prints the problem and `/ship` stops, so the row is fixed before the pu
 | `plugins/zuko/scripts/lib/pr_body.py:75` | `decided(ledger)` returns `(rows, problems)`. For each row line under Open items, it splits the cells as now. A line with a cell that equals `decided alone` after `.strip().casefold()` and a collapse of spaces is "meant". A meant row passes only with 7 cells, an ID that matches `O[0-9]+`, and `cells[5] == "Decided alone"`. A meant row that fails adds one problem. The first failing check wins, in the order cell count, ID, Status. A line that is not meant is skipped as today. `ROW` becomes any line that starts with `\|`, so a row with a bad ID is seen. The header and the separator are skipped by their first cell `ID` and by cells of only `-:` and spaces. | Scenarios 1 to 4, and the fix list in Scope |
 | `plugins/zuko/scripts/lib/pr_body.py:148` | `read()` takes the problems from `decided()` and adds them to its own list, before the Chose, Other and Undo checks. | Scenarios 1 to 3, for check and render |
 | `plugins/zuko/scripts/lib/pr_body.py:1` | The docstring says what a row must have, and that a row that says `decided alone` and does not match fails. | Keeps the comment true |
-| `plugins/zuko/references/ledger.md:145` | One line under the "Deciding alone" table: write Status as `Decided alone`, write a pipe inside a cell as `\|`, and end each row with a pipe. | The writer is Claude, and the rule is where it reads. |
+| `plugins/zuko/references/ledger.md:145` | Two lines after the "Deciding alone" row example text, as their own paragraph: write Status as `Decided alone`, write a pipe inside a cell as `\|`, and end each row with a pipe. | The writer is Claude, and the rule is where it reads. |
 | `plugins/zuko/scripts/tests/test-pr-body.sh:48` | Cases for the 5 rows in Problem, the 3 case forms, a row with no closing pipe, the escaped pipe, a row that only mentions the words, and a header-only table. The existing cases stay. | Scenarios 1 to 4 |
 | `plugins/zuko/scripts/tests/test-e2e-decision-pr.sh` | After the existing "no Undo" refusal, run the real gate on a spec with an 8-cell row and on one with `decided alone`, and see exit 1 and the problem line. | Scenarios 1 and 2, through the gate |
 
