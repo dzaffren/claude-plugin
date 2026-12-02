@@ -248,9 +248,9 @@ Recorded as D220.
 
 2026-12-02 · 3 raw findings, 3 survived, 3 fixed.
 
-- A10 Mishandling of Exceptional Conditions · `plugins/zuko/scripts/lib/pr_body.py:90` · a Status in bold, backticks or with a full stop is read as a choice made without you · `c978429`
-- coverage · `plugins/zuko/scripts/lib/pr_body.py:42` · tests for a gap of two spaces, a tab and a non-breaking space between the words · `c978429`
-- quality · `docs/specs/decided-rows.md:93` · the Gherkin rows had backticks that the code does not read, and they are back as written · `7a1bac8`
+- A10 Mishandling of Exceptional Conditions · `plugins/zuko/scripts/lib/pr_body.py:90` · a Status in bold, backticks or with a full stop is read as a choice made without you · `5eb5898`
+- coverage · `plugins/zuko/scripts/lib/pr_body.py:42` · tests for a gap of two spaces, a tab and a non-breaking space between the words · `5eb5898`
+- quality · `docs/specs/decided-rows.md:93` · the Gherkin rows had backticks that the code does not read, and they are back as written · `f335897`
 
 ## Open items
 
