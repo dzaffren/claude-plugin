@@ -1879,6 +1879,7 @@ Status: active
 Why: v2.8.0 N8. The fence found `-m` anywhere and took the first word with no dash as the script, so `python3 e.py -m invoice_cli.cli` and `python3 -W invoice_cli/cli.py e.py` ran an untracked file. Python's list is `-u`, `-B`, `-O` and `-I`. Node, perl, ruby and php have none (spec O3).
 Rejected: a block list of options that load code, such as `--require`, `-M` and `-I` (each option the list misses passes, and it must know which options take a value).
 Source: specs/fence-git.md
+Status: active
 
 ## D217 · 2026-12-02 · The secret scan's unquoted rule blocks a token run of 12 or more characters with a digit, and reads a reference as safe
 
