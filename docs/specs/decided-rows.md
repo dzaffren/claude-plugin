@@ -271,3 +271,4 @@ _Never delete this section or its rows. See references/ledger.md._
 - **Fail closed** — when a check cannot read its input, it fails and says so. It does not pass.
 - **Lenient reading** — reading a malformed row by guessing what the writer meant.
 - **e2e** — end-to-end: one test that walks the whole slice as it really runs.
+- **Pentest** — a test that attacks the code on purpose. `/release` runs one on each release.
